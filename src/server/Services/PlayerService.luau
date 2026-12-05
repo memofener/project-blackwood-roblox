@@ -2,8 +2,11 @@
 	PlayerService
 	Owns the player lifecycle: joining, spawning, death, respawning and leaving.
 
-	- Characters are spawned manually (Players.CharacterAutoLoads = false) so nobody spawns
-	  before the world exists and so death/respawn/revive stay under server control.
+	- Characters are spawned manually (Players.CharacterAutoLoads = false). Nobody spawns
+	  while in the main menu: LobbyService calls EnterGame when a player joins the game.
+	  Death, respawn and (Phase 5) revive stay under server control.
+	- Spawn location: the party house at the start of the game; later (late join, respawn)
+	  next to a living teammate so nobody has to walk back alone, else the house.
 	- Health is mirrored to Player attributes; Player objects always replicate, so party UI
 	  keeps working when a teammate's character is streamed out (StreamingEnabled).
 	- Other services subscribe to CharacterReady instead of CharacterAdded so they receive
@@ -20,6 +23,7 @@ local MovementConfig = require(Shared.Config.Movement)
 local Signal = require(Shared.Modules.Signal)
 local Trove = require(Shared.Modules.Trove)
 
+local SessionService = require(script.Parent.SessionService)
 local WorldService = require(script.Parent.WorldService)
 
 local Attr = Constants.Attributes
@@ -35,6 +39,18 @@ local playerTroves: { [Player]: any } = {}
 local characterTroves: { [Player]: any } = {}
 local respawnThreads: { [Player]: thread } = {}
 local pendingSpawns: { [Player]: CFrame } = {}
+
+-- Candidate spots around a teammate (studs, horizontal).
+local TEAMMATE_OFFSETS = {
+	Vector3.new(-4, 0, 3),
+	Vector3.new(4, 0, 3),
+	Vector3.new(-4, 0, -3),
+	Vector3.new(4, 0, -3),
+	Vector3.new(0, 0, 5),
+	Vector3.new(0, 0, -5),
+}
+-- Height of HumanoidRootPart above the ground for a default R15 character.
+local ROOT_HEIGHT = 3.2
 
 local function spawnSlot(player: Player): number
 	local list = Players:GetPlayers()
@@ -59,11 +75,56 @@ local function syncHealth(player: Player, humanoid: Humanoid)
 	player:SetAttribute(Attr.MaxHealth, math.floor(humanoid.MaxHealth + 0.5))
 end
 
+local function isInGame(player: Player): boolean
+	return player:GetAttribute(Attr.InGame) == true
+end
+
+-- A free spot on the ground next to a living teammate, or nil.
+local function teammateSpawn(player: Player): CFrame?
+	local exclude = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(exclude, other.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = exclude
+
+	for _, other in Players:GetPlayers() do
+		if other == player or not isInGame(other) then
+			continue
+		end
+		local _, humanoid, root = PlayerService.GetAliveCharacter(other)
+		if not humanoid or not root or humanoid.FloorMaterial == Enum.Material.Air then
+			continue
+		end
+		local origin = root.Position
+		for _, offset in TEAMMATE_OFFSETS do
+			local target = origin + root.CFrame:VectorToWorldSpace(offset)
+			-- nothing (a wall) between the teammate and the spot
+			if workspace:Raycast(origin, target - origin, params) then
+				continue
+			end
+			local ground = workspace:Raycast(target + Vector3.new(0, 2, 0), Vector3.new(0, -10, 0), params)
+			if ground and ground.Normal.Y > 0.7 then
+				local position = ground.Position + Vector3.new(0, ROOT_HEIGHT, 0)
+				return CFrame.lookAt(position, Vector3.new(origin.X, position.Y, origin.Z))
+			end
+		end
+	end
+	return nil
+end
+
 function PlayerService.SpawnPlayer(player: Player)
-	if player.Parent ~= Players then
+	if player.Parent ~= Players or not isInGame(player) then
 		return
 	end
-	local spawnCFrame = WorldService.GetSpawnCFrame(spawnSlot(player))
+	local spawnCFrame = nil
+	if SessionService.GetPhase() == Constants.Phases.Playing then
+		spawnCFrame = teammateSpawn(player)
+	end
+	spawnCFrame = spawnCFrame or WorldService.GetSpawnCFrame(spawnSlot(player))
 
 	-- Make sure the destination is streamed in before the character appears there.
 	local ok, err = pcall(function()
@@ -89,12 +150,14 @@ end
 
 local function scheduleRespawn(player: Player)
 	local existing = respawnThreads[player]
-	if existing then
+	if existing and coroutine.status(existing) == "suspended" then
 		task.cancel(existing)
 	end
 	respawnThreads[player] = task.delay(GameConfig.RespawnDelay, function()
 		respawnThreads[player] = nil
-		PlayerService.SpawnPlayer(player)
+		if isInGame(player) then
+			PlayerService.SpawnPlayer(player)
+		end
 	end)
 end
 
@@ -147,20 +210,23 @@ local function onPlayerAdded(player: Player)
 	trove:Connect(player.CharacterAdded, function(character)
 		onCharacterAdded(player, character)
 	end)
+end
 
-	task.spawn(function()
-		WorldService.WaitUntilReady()
-		if player.Character == nil then
-			PlayerService.SpawnPlayer(player)
-		end
-	end)
+-- Spawns a player who has just entered the game (LobbyService sets InGame first).
+function PlayerService.EnterGame(player: Player)
+	WorldService.WaitUntilReady()
+	if player.Parent == Players and isInGame(player) and player.Character == nil then
+		PlayerService.SpawnPlayer(player)
+	end
 end
 
 local function onPlayerRemoving(player: Player)
 	pendingSpawns[player] = nil
 	local thread = respawnThreads[player]
 	if thread then
-		task.cancel(thread)
+		if coroutine.status(thread) == "suspended" then
+			task.cancel(thread)
+		end
 		respawnThreads[player] = nil
 	end
 	local characterTrove = characterTroves[player]

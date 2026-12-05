@@ -28,6 +28,7 @@ end
 	Hinged door filling an opening. `centre` is the opening centre with LookVector pointing
 	outside (as returned by Wall.Build). The hinge is the panel's local -X edge.
 	options = { Locked, LockedMessage, Color, Material, ObjectText, Glass (bool) }
+	ObjectText / LockedMessage are localization keys or proper names (Shared/Localization).
 ]]
 function Interactive.Door(parent: Instance, centre: CFrame, width: number, height: number, options)
 	options = options or {}
@@ -56,7 +57,7 @@ function Interactive.Door(parent: Instance, centre: CFrame, width: number, heigh
 	tag(panel, "Door", {
 		[Attr.Locked] = options.Locked == true,
 		[Attr.LockedMessage] = options.LockedMessage,
-		[Attr.ObjectText] = options.ObjectText or "Door",
+		[Attr.ObjectText] = options.ObjectText or "obj.door",
 	})
 	return panel
 end
@@ -83,9 +84,29 @@ function Interactive.LightSwitch(part: BasePart, group: string, initiallyOn: boo
 	tag(part, "LightSwitch", {
 		[Attr.LightGroup] = group,
 		[Attr.LightOn] = initiallyOn,
-		[Attr.ObjectText] = "Light switch",
+		[Attr.ObjectText] = "obj.light_switch",
 	})
 	return part
+end
+
+--[[
+	A story item: picked up once for the whole party (server/Interactions/StoryItem).
+	documentId: optional document opened for the finder (e.g. Ethan's phone screen).
+]]
+function Interactive.StoryItem(part: BasePart, itemId: string, documentId: string?, objectText: string)
+	tag(part, "StoryItem", {
+		[Attr.ItemId] = itemId,
+		[Attr.DocumentId] = documentId,
+		[Attr.ObjectText] = objectText,
+	})
+	return part
+end
+
+-- Marks an instance the chapter scripts control (found by StoryService.GetProp(propId)).
+function Interactive.StoryProp(instance: Instance, propId: string)
+	instance:SetAttribute(Attr.PropId, propId)
+	Primitives.Tag(instance, Tags.StoryProp)
+	return instance
 end
 
 -- Marks a light (or glowing part) as controlled by a LightSwitch group.

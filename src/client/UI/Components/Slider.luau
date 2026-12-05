@@ -6,10 +6,13 @@
 	  local slider = Slider.new(parent, definition, currentValue, function(value) end)
 	  slider:Set(value)   -- update without firing the callback
 
-	definition = { Label, Min, Max, Step } (see Shared/Config/Settings)
+	definition = { Label (localization key), Min, Max, Step } (see Shared/Config/Settings)
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
 
 local UI = script.Parent.Parent
 local Theme = require(UI.Theme)
@@ -25,7 +28,8 @@ local function format(definition, value: number): string
 	elseif definition.Step >= 1 then
 		return tostring(math.floor(value + 0.5))
 	end
-	return ("%.2f"):format(value)
+	local text = ("%.2f"):format(value)
+	return if Localization.GetLanguage() == "de" then (string.gsub(text, "%.", ",")) else text
 end
 
 local function snap(definition, value: number): number
@@ -45,14 +49,15 @@ function Slider.new(parent: Instance, definition, value: number, onChanged: (num
 		LayoutOrder = definition.LayoutOrder or 0,
 		Parent = parent,
 	})
-	Create.Text({
-		Text = definition.Label,
+	local label = Create.Text({
+		Text = "",
 		Size = UDim2.new(0.42, 0, 1, 0),
 		TextSize = Theme.TextSize.Body - 1,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextWrapped = false,
 		Parent = self.Frame,
 	})
+	Localization.Bind(label, definition.Label)
 	local controls = Create.new("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.44, 0),
@@ -120,9 +125,13 @@ function Slider.new(parent: Instance, definition, value: number, onChanged: (num
 			dragging = nil
 		end
 	end)
+	local languageConnection = Localization.LanguageChanged:Connect(function()
+		self:Set(self.Value) -- decimal separator
+	end)
 	self.Frame.Destroying:Connect(function()
 		self._changedConnection:Disconnect()
 		self._endedConnection:Disconnect()
+		languageConnection:Disconnect()
 	end)
 
 	self:Set(value)

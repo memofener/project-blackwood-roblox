@@ -93,6 +93,14 @@ local function updateBrightness(light: SpotLight, owner: Player, now: number)
 			brightness = base * (0.75 + 0.25 * (1 - weakness))
 		end
 	end
+	-- the ECHO signal (Chapter 1 event) makes every flashlight stutter
+	local signal = workspace:GetAttribute(Attr.SignalInterference)
+	if type(signal) == "number" and signal > 0 then
+		local noise = math.noise(now * 14, owner.UserId % 997 + 0.25)
+		if noise > 0.5 - signal * 0.6 then
+			brightness *= 0.08
+		end
+	end
 	if math.abs(light.Brightness - brightness) > 0.01 then
 		light.Brightness = brightness
 	end

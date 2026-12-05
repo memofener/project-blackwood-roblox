@@ -51,7 +51,7 @@ local accumulator = 0
 local nightLights: { [Light]: boolean } = {}
 local nightLamps: { [BasePart]: Enum.Material } = {}
 local flickerLights: { [Light]: { Base: number, On: boolean, NextSwitch: number } } = {}
-local blinkers: { [Instance]: { Material: Enum.Material?, On: boolean? } } = {}
+local blinkers: { [Instance]: { Material: Enum.Material?, On: boolean?, Seed: number } } = {}
 
 --[[ Clock ----------------------------------------------------------------------------- ]]
 
@@ -130,9 +130,12 @@ local function updateLighting(dt: number)
 		atmosphere.Decay = preset.Decay
 	end
 	if colorCorrection then
+		-- the ECHO signal drains colour and hardens contrast while it lasts
+		local value = workspace:GetAttribute(Attr.SignalInterference)
+		local signal = if type(value) == "number" then value else 0
 		colorCorrection.TintColor = preset.Tint
-		colorCorrection.Saturation = preset.Saturation
-		colorCorrection.Contrast = preset.Contrast
+		colorCorrection.Saturation = preset.Saturation - signal * 0.5
+		colorCorrection.Contrast = preset.Contrast + signal * 0.15
 	end
 end
 
@@ -173,12 +176,18 @@ local function updateFlicker(now: number)
 end
 
 local function updateBlink(now: number)
+	local value = workspace:GetAttribute(Attr.SignalInterference)
+	local signal = if type(value) == "number" then value else 0
 	for instance, state in blinkers do
 		local period = instance:GetAttribute(Attr.BlinkPeriod)
 		if type(period) ~= "number" or period <= 0 then
 			period = EnvironmentConfig.BlinkPeriod
 		end
 		local on = (now % period) < period / 2
+		if signal > 0 then
+			-- the ECHO signal throws every blinking light out of rhythm
+			on = math.noise(now * 7, state.Seed) > 0.35 - signal * 0.7
+		end
 		if on ~= state.On then
 			state.On = on
 			if instance:IsA("Light") then
@@ -240,7 +249,11 @@ function EnvironmentController.Start()
 
 	watchTag(Tags.BlinkLight, function(instance)
 		if instance:IsA("Light") or instance:IsA("BasePart") then
-			blinkers[instance] = { Material = if instance:IsA("BasePart") then instance.Material else nil, On = nil }
+			blinkers[instance] = {
+				Material = if instance:IsA("BasePart") then instance.Material else nil,
+				On = nil,
+				Seed = random:NextNumber(0, 1000),
+			}
 		end
 	end, function(instance)
 		blinkers[instance] = nil

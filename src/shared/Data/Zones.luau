@@ -2,11 +2,12 @@
 	Zones
 	Named areas of Blackwood. The server tracks which zone each player is in (ZoneService)
 	and publishes it as the player's "Zone" attribute. Clients use it for location titles,
-	ambience and fog; the story uses ZoneEntered events (Data/Objectives).
+	ambience and fog; quests use ZoneEntered events (Data/Quests).
 
 	Priority: the highest priority zone containing a point wins.
 	FogAdd:   extra Atmosphere density applied on the client while inside.
 	Interior: true for indoor zones (weather fog is suppressed indoors).
+	DisplayName / Subtitle are localization keys (Shared/Localization).
 ]]
 
 local WorldLayout = require(script.Parent.WorldLayout)
@@ -23,8 +24,8 @@ local logging = WorldLayout.LoggingRoad
 return {
 	{
 		Id = "Blackwood",
-		DisplayName = "BLACKWOOD",
-		Subtitle = "Population 4,212",
+		DisplayName = "zone.blackwood.name",
+		Subtitle = "zone.blackwood.subtitle",
 		Center = Vector3.new(0, 100, -135),
 		Size = Vector3.new(860, 700, 1200),
 		Priority = 0,
@@ -32,8 +33,8 @@ return {
 	},
 	{
 		Id = "Downtown",
-		DisplayName = "MAIN STREET",
-		Subtitle = "Downtown Blackwood",
+		DisplayName = "zone.downtown.name",
+		Subtitle = "zone.downtown.subtitle",
 		Center = Vector3.new(0, 60, 10),
 		Size = Vector3.new(600, 220, 180),
 		Priority = 1,
@@ -41,8 +42,8 @@ return {
 	},
 	{
 		Id = "MapleStreet",
-		DisplayName = "MAPLE STREET",
-		Subtitle = "Residential district",
+		DisplayName = "zone.maple_street.name",
+		Subtitle = "zone.maple_street.subtitle",
 		Center = Vector3.new(-40, 60, 240),
 		Size = Vector3.new(190, 220, 320),
 		Priority = 2,
@@ -50,8 +51,8 @@ return {
 	},
 	{
 		Id = "NorthwayGas",
-		DisplayName = "NORTHWAY GAS",
-		Subtitle = "Open 6 AM - 11 PM",
+		DisplayName = "zone.northway_gas.name",
+		Subtitle = "zone.northway_gas.subtitle",
 		Center = WorldLayout.GasStation.Center + Vector3.new(0, 40, 0),
 		Size = Vector3.new(92, 100, 90),
 		Priority = 3,
@@ -59,8 +60,8 @@ return {
 	},
 	{
 		Id = "Forest",
-		DisplayName = "BLACKWOOD FOREST",
-		Subtitle = "Northfield County",
+		DisplayName = "zone.forest.name",
+		Subtitle = "zone.forest.subtitle",
 		Center = Vector3.new(0, 100, -405),
 		Size = Vector3.new(860, 700, 630),
 		Priority = 1,
@@ -69,8 +70,8 @@ return {
 	},
 	{
 		Id = "LoggingRoad",
-		DisplayName = "OLD LOGGING ROAD",
-		Subtitle = "No vehicles beyond this point",
+		DisplayName = "zone.logging_road.name",
+		Subtitle = "zone.logging_road.subtitle",
 		Center = Vector3.new(logging.X, 100, (logging.StartZ + logging.EndZ) / 2 - 40),
 		Size = Vector3.new(44, 700, math.abs(logging.EndZ - logging.StartZ) - 60),
 		Priority = 2,
@@ -79,8 +80,8 @@ return {
 	},
 	{
 		Id = "RangerLookout",
-		DisplayName = "RANGER STATION 4",
-		Subtitle = "Blackwood State Forest",
+		DisplayName = "zone.ranger_lookout.name",
+		Subtitle = "zone.ranger_lookout.subtitle",
 		Center = lookout + Vector3.new(0, 100, 0),
 		Size = Vector3.new(120, 700, 120),
 		Priority = 3,
@@ -89,8 +90,8 @@ return {
 	},
 	{
 		Id = "Home",
-		DisplayName = "HOME",
-		Subtitle = "Maple Street",
+		DisplayName = "zone.home.name",
+		Subtitle = "zone.home.subtitle",
 		Center = houseCenter,
 		Size = houseSize,
 		Priority = 4,
@@ -99,8 +100,8 @@ return {
 	},
 	{
 		Id = "MilliesDiner",
-		DisplayName = "MILLIE'S DINER",
-		Subtitle = "Open late",
+		DisplayName = "zone.millies_diner.name",
+		Subtitle = "zone.millies_diner.subtitle",
 		Center = Vector3.new(-104, 8, -49),
 		Size = Vector3.new(42, 16, 32),
 		Priority = 4,
@@ -109,8 +110,8 @@ return {
 	},
 	{
 		Id = "CornerMart",
-		DisplayName = "CORNER MART",
-		Subtitle = "Open 24 hours",
+		DisplayName = "zone.corner_mart.name",
+		Subtitle = "zone.corner_mart.subtitle",
 		Center = Vector3.new(-131, 8, 48),
 		Size = Vector3.new(40, 16, 30),
 		Priority = 4,

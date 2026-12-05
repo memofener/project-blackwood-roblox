@@ -5,12 +5,17 @@
 
 	Persistence: values currently last for the session only. Phase 7 (DataService) saves
 	them per player; Set already validates every value so loaded data can go through it.
+
+	It also applies the Language setting (Shared/Localization): "de" (default), "en", or
+	"Auto" = the player's Roblox language when it is supported, otherwise English.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SettingsConfig = require(Shared.Config.Settings)
+local Localization = require(Shared.Localization)
 local Signal = require(Shared.Modules.Signal)
 
 local SettingsController = {}
@@ -65,6 +70,23 @@ function SettingsController.Set(key: string, value: any): boolean
 		SettingsController.Changed:Fire(key, valid)
 	end
 	return true
+end
+
+local function applyLanguage(value: string)
+	local language = value
+	if value == "Auto" then
+		language = Localization.FromLocale(Players.LocalPlayer.LocaleId)
+	end
+	Localization.SetLanguage(language)
+end
+
+function SettingsController.Init()
+	applyLanguage(values.Language)
+	SettingsController.Changed:Connect(function(key, value)
+		if key == "Language" then
+			applyLanguage(value)
+		end
+	end)
 end
 
 return SettingsController

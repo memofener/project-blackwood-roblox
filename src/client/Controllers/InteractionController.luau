@@ -6,6 +6,7 @@
 	key) and still handles the keyboard / gamepad key. This controller only renders the
 	prompt and forwards touch / click presses with InputHoldBegin / InputHoldEnd.
 	Whether anything happens is decided by the server (InteractionService).
+	Prompt texts are localization keys or proper names (Localization.Resolve).
 ]]
 
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -16,8 +17,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
+local Localization = require(Shared.Localization)
 
 local Client = script.Parent.Parent
+local ClientState = require(Client.Modules.ClientState)
 local Theme = require(Client.UI.Theme)
 local Create = require(Client.UI.Create)
 
@@ -31,7 +34,7 @@ local active: { [ProximityPrompt]: { Gui: BillboardGui, Cleanup: () -> () } } = 
 
 local function keyLabel(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType): string
 	if inputType == Enum.ProximityPromptInputType.Touch then
-		return "TAP"
+		return Localization.T("prompt.tap")
 	elseif inputType == Enum.ProximityPromptInputType.Gamepad then
 		return (prompt.GamepadKeyCode.Name:gsub("^Button", ""))
 	end
@@ -51,7 +54,7 @@ local function adorneeFor(prompt: ProximityPrompt): Instance?
 end
 
 local function createPrompt(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType)
-	local connections: { RBXScriptConnection } = {}
+	local connections: { any } = {}
 	local gui = Create.new("BillboardGui", {
 		Name = "BlackwoodPrompt",
 		Adornee = adorneeFor(prompt),
@@ -129,13 +132,15 @@ local function createPrompt(prompt: ProximityPrompt, inputType: Enum.ProximityPr
 	local function refresh()
 		local target = prompt.Parent
 		local locked = target ~= nil and target:GetAttribute(Attr.Locked) == true
-		objectText.Text = prompt.ObjectText .. (if locked then "  (locked)" else "")
-		actionText.Text = prompt.ActionText
+		local object = Localization.Resolve(prompt.ObjectText)
+		objectText.Text = if locked then Localization.T("prompt.locked_suffix", { object = object }) else object
+		actionText.Text = Localization.Resolve(prompt.ActionText)
 		actionText.TextColor3 = if locked then Colors.TextMuted else Colors.Text
 	end
 	refresh()
 	table.insert(connections, prompt:GetPropertyChangedSignal("ActionText"):Connect(refresh))
 	table.insert(connections, prompt:GetPropertyChangedSignal("ObjectText"):Connect(refresh))
+	table.insert(connections, Localization.LanguageChanged:Connect(refresh))
 	if prompt.Parent then
 		table.insert(connections, prompt.Parent:GetAttributeChangedSignal(Attr.Locked):Connect(refresh))
 	end
@@ -216,12 +221,15 @@ local function onHidden(prompt: ProximityPrompt)
 	end
 end
 
--- Hides every prompt while a menu or document is open (also stops E from interacting).
-function InteractionController.SetEnabled(enabled: boolean)
-	ProximityPromptService.Enabled = enabled
-end
-
 function InteractionController.Start()
+	-- Hides every prompt while something blocks them (menus, documents, cutscenes,
+	-- dialogue: ClientState "Prompts"); this also stops E from interacting.
+	ProximityPromptService.Enabled = not ClientState.IsBlocked("Prompts")
+	ClientState.Changed:Connect(function(kind, blocked)
+		if kind == "Prompts" then
+			ProximityPromptService.Enabled = not blocked
+		end
+	end)
 	ProximityPromptService.PromptShown:Connect(onShown)
 	ProximityPromptService.PromptHidden:Connect(onHidden)
 end

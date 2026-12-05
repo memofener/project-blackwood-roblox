@@ -18,6 +18,10 @@ local modules = {
 	Controllers.UIController,
 	Controllers.MovementController,
 	Controllers.CameraController,
+	Controllers.CinematicController,
+	Controllers.MenuController,
+	Controllers.DialogueController,
+	Controllers.TutorialController,
 	Controllers.FlashlightController,
 	Controllers.EnvironmentController,
 }

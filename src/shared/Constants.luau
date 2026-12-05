@@ -14,6 +14,8 @@ Constants.Tags = {
 	FlickerLight = "FlickerLight", -- Light objects that flicker (client-side visual)
 	BlinkLight = "BlinkLight", -- Light/part pairs that blink (traffic signal)
 	SwitchLight = "SwitchLight", -- Lights controlled by a LightSwitch interactable
+	NPC = "NPC", -- NPC models (client draws name tags)
+	StoryProp = "StoryProp", -- world props the story script controls (attribute PropId)
 }
 
 Constants.Attributes = {
@@ -27,6 +29,8 @@ Constants.Attributes = {
 	MaxHealth = "MaxHealth",
 	Alive = "Alive",
 	Zone = "Zone",
+	InGame = "InGame", -- has entered the game world (false while in the main menu)
+	Ready = "Ready", -- lobby ready flag
 
 	-- Character
 	FlashlightOn = "FlashlightOn",
@@ -38,6 +42,7 @@ Constants.Attributes = {
 	ClockStamp = "ClockStamp",
 	ClockScale = "ClockScale",
 	Weather = "Weather",
+	SignalInterference = "SignalInterference", -- 0..1 while the ECHO signal is active
 
 	-- Interactables
 	InteractionType = "InteractionType",
@@ -55,14 +60,38 @@ Constants.Attributes = {
 	BaseBrightness = "BaseBrightness",
 	BlinkPeriod = "BlinkPeriod", -- optional per-instance override for BlinkLight
 	Baked = "Baked",
+	ItemId = "ItemId", -- StoryItem interactables
+	PropId = "PropId", -- StoryProp tag
+
+	-- NPCs
+	NPCId = "NPCId",
+	NameKey = "NameKey", -- localization key of the name currently shown
+	DialogueId = "DialogueId", -- conversation started by the Talk prompt (nil = cannot talk)
 
 	-- Client-local (set and read only on the client, never replicated)
 	ClientLoaded = "ClientLoaded", -- LocalPlayer: the loading screen has finished
 
 	-- Session state (on ReplicatedStorage.SessionState)
 	HostUserId = "HostUserId",
-	ObjectiveId = "ObjectiveId",
+	Phase = "Phase", -- Constants.Phases
+	StartCountdownEndsAt = "StartCountdownEndsAt", -- server time of the lobby auto-start
+	CutsceneId = "CutsceneId",
+	CutsceneStartedAt = "CutsceneStartedAt", -- server time (workspace:GetServerTimeNow)
+	CutsceneSkipVotes = "CutsceneSkipVotes",
+	CutsceneSkipNeeded = "CutsceneSkipNeeded",
+	QuestId = "QuestId",
+	QuestStep = "QuestStep", -- 1-based index into Data/Quests[QuestId].Steps
+	QuestProgress = "QuestProgress", -- requirements met in the current step
+	QuestTotal = "QuestTotal", -- requirements in the current step (0 = none / scripted)
 	FlagPrefix = "Flag_",
+	CounterPrefix = "Counter_",
+}
+
+-- Session phases (SessionState.Phase).
+Constants.Phases = {
+	Lobby = "Lobby", -- main menu, waiting for the host to start
+	Intro = "Intro", -- the opening cinematic is playing
+	Playing = "Playing",
 }
 
 Constants.MovementStates = {
@@ -77,6 +106,8 @@ Constants.Names = {
 	World = "World",
 	FlashlightAttachment = "FlashlightAttachment",
 	FlashlightLight = "Flashlight",
+	NPCs = "NPCs",
+	CutsceneFocus = "CutsceneFocus",
 }
 
 return Constants

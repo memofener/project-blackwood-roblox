@@ -4,7 +4,7 @@
 	world builder: the hinge is on the panel's local -X edge. Decorative parts (knob)
 	are welded to the panel with WeldConstraints and are unanchored, so they follow.
 
-	Attributes: Locked (bool), LockedMessage (string), Open (bool, maintained here)
+	Attributes: Locked (bool), LockedMessage (localization key), Open (bool, maintained here)
 	The door swings away from whoever opens it. The swing is tweened on the server: it is
 	authoritative for collision and replicates to everyone.
 ]]
@@ -26,12 +26,12 @@ local closedCFrames: { [BasePart]: CFrame } = {}
 
 local Door = {}
 
-Door.ActionText = "Open"
+Door.ActionText = "prompt.open"
 
 function Door.Setup(panel: BasePart, prompt: ProximityPrompt)
 	closedCFrames[panel] = panel.CFrame
 	panel:SetAttribute(Attr.Open, false)
-	prompt.ActionText = "Open"
+	prompt.ActionText = "prompt.open"
 	panel.Destroying:Connect(function()
 		closedCFrames[panel] = nil
 	end)
@@ -40,7 +40,7 @@ end
 function Door.Interact(player: Player, panel: BasePart, prompt: ProximityPrompt)
 	if panel:GetAttribute(Attr.Locked) == true then
 		local message = panel:GetAttribute(Attr.LockedMessage) or DoorConfig.LockedMessage
-		NetServer.FireClient("Notify", player, { Text = message, Kind = "Info" })
+		NetServer.FireClient("Notify", player, { Key = message, Kind = "Info" })
 		NetServer.FireAllClients("PlaySound", "DoorLocked", panel.Position)
 		return
 	end
@@ -71,7 +71,7 @@ function Door.Interact(player: Player, panel: BasePart, prompt: ProximityPrompt)
 	end
 
 	panel:SetAttribute(Attr.Open, not isOpen)
-	prompt.ActionText = if isOpen then "Open" else "Close"
+	prompt.ActionText = if isOpen then "prompt.open" else "prompt.close"
 	NetServer.FireAllClients("PlaySound", if isOpen then "DoorClose" else "DoorOpen", panel.Position)
 
 	local tween = TweenService:Create(

@@ -18,10 +18,17 @@ local modules = {
 	Services.SessionService,
 	Services.WorldService,
 	Services.EnvironmentService,
+	Services.FocusService,
 	Services.PlayerService,
 	Services.MovementService,
 	Services.FlashlightService,
+	Services.QuestService,
+	Services.CutsceneService,
+	Services.NPCService,
+	Services.DialogueService,
+	Services.LobbyService,
 	Services.InteractionService,
+	Services.StoryService,
 }
 
 local loaded = {}

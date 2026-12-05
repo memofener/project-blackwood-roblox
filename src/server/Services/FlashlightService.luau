@@ -113,7 +113,7 @@ local function onToggle(player: Player)
 		return
 	end
 	if not state.On and state.Battery <= 0 then
-		NetServer.FireClient("Notify", player, { Text = "The batteries are dead.", Kind = "Warning" })
+		NetServer.FireClient("Notify", player, { Key = "notify.battery_dead", Kind = "Warning" })
 		return
 	end
 	setOn(player, state, not state.On)
@@ -147,10 +147,7 @@ local function drainLoop()
 				publishBattery(player, state)
 				if state.Battery <= 0 then
 					setOn(player, state, false)
-					NetServer.FireClient("Notify", player, {
-						Text = "Your flashlight died. You need batteries.",
-						Kind = "Warning",
-					})
+					NetServer.FireClient("Notify", player, { Key = "notify.flashlight_died", Kind = "Warning" })
 				end
 			end
 		end

@@ -23,6 +23,14 @@ return {
 		LightSwitch = { SoundId = "", Volume = 0.6, Group = "SFX" },
 		HeavyBreathing = { SoundId = "", Volume = 0.5, Group = "SFX" },
 		Heartbeat = { SoundId = "", Volume = 0.6, Group = "SFX" },
+		ItemPickup = { SoundId = "", Volume = 0.6, Group = "SFX" },
+		-- Chapter 1 signal event
+		SignalHum = { SoundId = "", Volume = 0.8, Group = "SFX" },
+		RadioStatic = { SoundId = "", Volume = 0.7, Group = "SFX" },
+		PadlockBreak = { SoundId = "", Volume = 0.8, Group = "SFX" },
+		-- dialogue / cutscenes
+		DialogueBlip = { SoundId = "", Volume = 0.35, Group = "UI" },
+		ChapterCard = { SoundId = "", Volume = 0.6, Group = "UI" },
 	},
 
 	-- Looping ambience per zone id (Data/Zones). Crossfaded by AudioController.

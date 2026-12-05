@@ -32,16 +32,17 @@ local SIDING = {
 	rgb(134, 116, 100), rgb(120, 132, 140), rgb(170, 150, 140),
 }
 local ROOFS = { rgb(52, 50, 54), rgb(70, 58, 52), rgb(56, 64, 70), rgb(80, 74, 70) }
+-- Localization keys (Shared/Localization) shown when knocking on a neighbour's door.
 local KNOCK_MESSAGES = {
-	"No one answers.",
-	"You knock. Somewhere inside, a dog starts barking, then stops.",
-	"Newspapers are piling up on the step. Nobody has been home for days.",
-	"A TV flickers behind the curtains. No one comes to the door.",
-	"Locked. A FOR SALE sign leans in the window.",
-	"You knock. The porch light goes out.",
-	"Locked. Muddy boot prints lead around the back.",
-	"You hear footsteps inside. They stop right behind the door.",
-	"Nobody's home.",
+	"locked.knock_1",
+	"locked.knock_2",
+	"locked.knock_3",
+	"locked.knock_4",
+	"locked.knock_5",
+	"locked.knock_6",
+	"locked.knock_7",
+	"locked.knock_8",
+	"locked.knock_9",
 }
 
 local function houseFrame(lotZ: number, eastSide: boolean): CFrame
@@ -104,7 +105,7 @@ local function buildNeighbourHouse(parent: Instance, cf: CFrame, rng: Random, in
 		Door = {
 			X = doorX, Width = 4, Height = 7.5,
 			LockedMessage = KNOCK_MESSAGES[((index - 1) % #KNOCK_MESSAGES) + 1],
-			ObjectText = "Front door", Color = Color3.fromHSV(rng:NextNumber(), 0.35, 0.35),
+			ObjectText = "obj.front_door", Color = Color3.fromHSV(rng:NextNumber(), 0.35, 0.35),
 		},
 		WindowsPerFloor = 3,
 		WindowWidth = 4,
@@ -168,10 +169,10 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 	local wallColor = rgb(214, 206, 190)
 
 	Interactive.Door(model, building.DoorFrames.Front[1], 4, 7.5, {
-		Locked = false, Color = rgb(70, 44, 36), ObjectText = "Front door",
+		Locked = false, Color = rgb(70, 44, 36), ObjectText = "obj.front_door",
 	})
 	Interactive.Door(model, building.DoorFrames.Back[1], 4, 7.5, {
-		Locked = false, Color = rgb(200, 196, 186), ObjectText = "Back door", Glass = true,
+		Locked = false, Color = rgb(200, 196, 186), ObjectText = "obj.back_door", Glass = true,
 	})
 	Structures.Porch(model, cf, -6, 10, 5, floor, 9, rgb(230, 228, 220), rgb(54, 52, 56))
 
@@ -210,7 +211,7 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 	Props.Table(model, place(9, 6.2), Vector3.new(5, 2.6, 3.5), rgb(150, 120, 90))
 	Props.Chair(model, place(9, 3.2, math.pi))
 	Props.Chair(model, place(9, 9.2))
-	Interactive.Pickup(Props.BatteryPack(model, place(13.5, 13.4) * CFrame.new(0, 3.4, 0)), "Battery", 35, "Batteries")
+	Interactive.Pickup(Props.BatteryPack(model, place(13.5, 13.4) * CFrame.new(0, 3.4, 0)), "Battery", 35, "obj.batteries")
 	local kitchenLight, kitchenBulb = Props.CeilingLight(model, cf:PointToWorldSpace(Vector3.new(10, ceiling, 8)),
 		{ Brightness = 1, Range = 20, Shadows = false })
 	Interactive.SwitchLight(kitchenLight, "PlayerHouse_Kitchen")
@@ -227,7 +228,7 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 	Props.Radio(model, place(-2, 27.9) * CFrame.new(0, 2.6, 0))
 	local note = Props.Paper(model, place(-4, 26.8) * CFrame.new(0, 2.6, 0), rgb(240, 220, 110))
 	note.Name = "EthansNote"
-	Interactive.Readable(note, "ethan_note", "Read note")
+	Interactive.Readable(note, "ethan_note", "prompt.read_note")
 	Props.Bookshelf(model, place(-17.2, 19, -math.pi / 2), rng)
 
 	-- laundry / back room

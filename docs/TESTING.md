@@ -1,16 +1,24 @@
-# Milestone 1 test plan
+# Test plan (Milestone 1 + Phase 4)
 
 **Status:** none of these tests have been run yet. The project was written without access
-to Roblox Studio. Only the static checker (`python3 tools/luau_check.py`) and the unit
-specs' logic (by review) were checked. Please run this plan and record failures in
+to Roblox Studio. Only the static checker (`python3 tools/luau_check.py`) ran; the unit
+specs were checked by review, not executed. Please run this plan and record failures in
 [BUGS.md](BUGS.md).
 
-## Automated (Studio)
+The game is German first. The steps below quote the German texts with the English text in
+brackets. Switch the language under **Einstellungen → Allgemein → Sprache** at any time.
 
-The unit specs in `tests/` run when you press Play in Studio. This is controlled by
+## Automated
+
+**Static checker (no Studio needed):** `python3 tools/luau_check.py` must report
+`0 error(s)`. Besides syntax, requires, module members and remotes, it checks that every
+localization key used in code or built from data exists in German, that German and English
+have the same keys and placeholders, and that every sound the code plays has a slot.
+
+**Unit specs (Studio):** they run when you press Play. This is controlled by
 `Config/Game.RunTestsInStudio`, and they never run on live servers.
 
-**Expected output:** `[Tests] N passed, 0 failed (8 specs)`.
+**Expected output:** `[Tests] N passed, 0 failed (9 specs)`.
 
 | Spec | Covers |
 | --- | --- |
@@ -21,111 +29,156 @@ The unit specs in `tests/` run when you press Play in Studio. This is controlled
 | ZoneQuery | Priority resolution; spawns inside Home; lookout inside its zone |
 | Wall | Wall cutting maths: areas, no overlaps, overlap detection |
 | Forest | Logging road distance maths |
-| DataConsistency | Objectives ↔ documents ↔ zones ↔ audio ↔ settings ↔ remotes cross-references |
+| DataConsistency | Quests ↔ documents ↔ zones ↔ items ↔ dialogues (nodes reachable, every path ends, choices valid, effects known) ↔ cutscenes (timelines inside their duration) ↔ NPCs ↔ audio ↔ settings ↔ remotes, and that all their texts are localized |
+| Localization | German and English have the same keys and placeholders; lookup, fallback, formatting (decimal comma in German), locale mapping, language change signal |
+
+## Studio shortcuts
+
+`src/shared/Config/Game.luau` → `Debug` (honoured only in Studio):
+
+- `SkipLobby = true`: the game starts as soon as the first player has loaded.
+- `SkipIntro = true`: no opening cinematic.
+
+Leave both `false` for the full flow below.
 
 ## Manual, single player (Play)
 
-**Startup:**
+**Loading and main menu:**
 
-1. The loading screen shows **BLACKWOOD / THE MISSING**, a status line and a tip. It fades
-   out once you are standing in the living room of the player's house.
-2. The **CHAPTER ONE / The Disappearance** card fades in and out, then the **HOME** title shows.
-3. The HUD shows HEALTH, STAMINA and LIGHT at the bottom left. The objective at the top left
-   reads *Get your bearings*.
+1. The loading screen shows **BLACKWOOD**, the tagline *„Niemand verschwindet einfach so.“*,
+   a status line and a tip. It fades out once the area behind the menu has loaded.
+2. The main menu appears over a slow camera flight around the lookout tower at night
+   (letterbox off, menu on the left): **BLACKWOOD / VERMISST** [THE MISSING], the status
+   line, the party list (you, *(Host)*, *Nicht bereit*), and the buttons *Spiel starten*,
+   *Bereit*, *Einstellungen*. No HUD, no character, no prompts.
+3. *Einstellungen* opens the settings page of the pause menu. Closing it returns to the
+   menu. Switch **Sprache** to *English*: every menu text changes at once. Switch back.
+4. Press *Bereit* [Ready]: the status shows a 5-second countdown, then the game starts.
+   Press *Nicht mehr bereit* during the countdown to cancel it. *Spiel starten* starts at
+   once.
 
-**Movement and camera:**
+**Intro cinematic (34 s):**
 
-1. Walk (WASD). Hold Shift to sprint: you get faster, the FOV widens slightly and the
-   stamina bar drains. Sprint until empty: the bar turns orange and you drop to walking.
-   You cannot sprint again until it refills to about a third.
-2. C toggles crouch: you move slower and the camera lowers. Jumping costs stamina; with
-   very low stamina you cannot jump.
-3. V switches to first person: the cursor stays locked, your body (not your head) is
-   visible when you look down. V again returns to the shoulder camera at default
-   distance. Mouse wheel zooms between 6 and 13 studs.
-4. Walk along a wall with the camera on the right: the shoulder offset shrinks and the
-   camera never goes inside the wall.
+1. The screen fades in on the forest with the tower's red beacon, then Main Street, then
+   the house on Maple Street and its front door. Four captions appear in turn (date,
+   blackouts, Ethan not answering, the message at home), then the card
+   **KAPITEL EINS / Das Verschwinden**.
+2. Letterbox bars are visible; the HUD is hidden; you cannot move.
+3. Hold Space (or Enter, gamepad A) for about a second: the bar fills and the intro is
+   skipped (with one player, one vote is enough). The skip text shows `(1/1)`.
+4. Afterwards the camera returns to your character in the living room, the HUD appears,
+   the objective reads **Seht euch im Haus um** [Look around the house], and the first
+   tip (*TIPP*) explains movement for your input device.
+5. Studio check: the clock starts at **20:51** whatever time the lobby took (the clock
+   stands still behind the menu). Night lasts roughly 45 real minutes from there.
 
-**Flashlight:**
+**Tips:** shortly after, a flashlight tip appears; later the sprint and interact tips
+(the first time a prompt appears), the journal tip (after reading the first document) and,
+after about four minutes, the camera tip. Each appears once and never during a cutscene,
+menu or conversation. *Einstellungen → Allgemein → Tipps anzeigen* turns them off.
 
-1. Press F: a click (silent, since there is no asset), then a beam that points where the
-   crosshair points, in both camera modes.
-2. The LIGHT bar drains slowly (about 8 minutes from full). Below 18 % the beam flickers. At 0
-   it turns off with *"The batteries are dead."*
+**Chapter 1, step by step:**
 
-**Interaction (in the house):**
+1. Bedroom desk: read the yellow note (*Zettel lesen*). The objective changes to
+   **Trefft Ethan am alten Aussichtsturm** with a *NEUE AUFGABE* highlight.
+2. East end of Main Street → logging road → about 600 studs north → **RANGERSTATION 4**.
+   Entering the clearing shows the caption *„Niemand hier. Ethan hätte längst da sein
+   müssen.“* and the objective **Ethan ist nicht hier**.
+3. At the foot of the tower ladder a phone lies in the grass, screen glowing, a small red
+   LED blinking. *Untersuchen* [Examine] opens **Ethans Handy** in the phone style: missed
+   calls, Mom's message, the unsent draft from 20:47, the damaged voice memo. The phone
+   disappears.
+4. In the ranger cabin read the logbook. When both the phone and the log are found (in any
+   order), the **signal event** starts after about 2.5 s:
+   - caption about a deep hum; flashlights flicker, the camera shakes slightly;
+   - the radio in the tower cab lights up (caption: it switches on by itself);
+   - the padlock on the cab door drops off and the door opens (caption: dial tone, padlock);
+   - the effects fade, caption *„So plötzlich, wie es kam, ist es vorbei.“*
+   No sounds play yet (empty audio slots, ASSETS.md).
+5. Caption about footsteps and a light; objective **Jemand kommt**. A man with a flashlight
+   (Arthur, shown as **Fremder** [Stranger]) walks up the logging road into the clearing and
+   turns towards the nearest player. Objective **Sprecht mit dem Fremden**.
+6. Talk to him (*Sprechen*). The conversation panel appears at the bottom: speaker, the
+   line typing out, a timer bar. Continue with E / Space / Enter / A or a click. Choices
+   with 1–4, a click, or the gamepad.
+   - Choosing *Wer sind Sie?* or asking about Ethan reveals his name: the speaker and the
+     prompt change to **Arthur Blackwell**.
+   - Both answers to the phone question lead on; showing it gives the 2:47 voice memo line.
+   - After his advice the crouch tip appears.
+   - With nobody choosing, a choice resolves by itself after 30 s (first option).
+7. After his goodbye the chapter end cutscene plays (18 s): Arthur's caption about his
+   workshop, then the tower, then **ENDE VON KAPITEL EINS / Demnächst: Der erste Hinweis**.
+   Arthur walks back down the road and disappears. The objective becomes
+   **Erkundet Blackwood**, whose detail line says that Chapter 2 comes in a later update.
 
-1. Doors show a custom prompt (key E, verb and object name). Front and back doors open
-   away from you and close again.
-2. Light switches near the living room and kitchen doorways turn the ceiling lights on and off.
-3. Kitchen counter: **Batteries** → *Batteries: flashlight +35%* (or *already fully
-   charged* if full). The pickup disappears.
-4. Bedroom desk: the yellow note → the document reader opens (handwritten style). Close it
-   with E, Backspace, gamepad B or the button. The objective changes to *Meet Ethan at the
-   old lookout* with a **NEW OBJECTIVE** highlight.
+**Millie (any time):** in Millie's Diner, Millie stands behind the counter. *Sprechen*
+starts a personal conversation (no timer). The question about Arthur only appears after
+the party has met him. Walking more than about 18 studs away or idling for 90 s ends it.
 
-**World:**
+**Milestone 1 checks that still apply:**
 
-1. Maple Street: neighbour doors are locked with a different message each.
-2. Main Street: Millie's Diner (enter it, read the notice at the register and the
-   newspaper in a booth), the Corner Mart (battery on the counter), the bulletin board
-   with the missing poster, the gas station, a blinking amber signal at Maple and Main.
-3. Location titles appear when entering named areas (each at most once per 45 s).
-4. East end of Main Street → logging road gate and sign → about 600 studs north through
-   the forest to **RANGER STATION 4**. Entering the clearing changes the objective to
-   *Ethan isn't here*.
-5. The lookout tower's ladder is climbable, the cab door is padlocked with a message,
-   and the red beacon on top blinks slowly. In the ranger cabin are the logbook and
-   batteries.
-6. The map edges are closed by hills and invisible walls. The road ends are barricaded.
-
-**Time of day:** the session starts at about 20:24 (night).
-
-1. Street lights, gas station canopy and lit windows glow.
-2. To check the day transition quickly, run this in the **server** command bar:
+1. Movement: Shift sprints (stamina drains, FOV widens), C crouches, jumping costs stamina.
+2. V switches first / third person; the mouse wheel zooms the shoulder camera (6–13 studs).
+3. F toggles the flashlight; the LIGHT bar drains; below 18 % it flickers, at 0 it turns
+   off with *„Die Batterien sind leer.“* Batteries recharge it (+35 % in the kitchen).
+4. Doors, light switches, the newspaper and notice in the diner, the missing poster, the
+   neighbours' doors (a different message each, now in German).
+5. P opens the pause menu (*Tagebuch*, *Einstellungen*, *Steuerung*). The journal lists the
+   objectives of the current quest and the documents read; documents re-open from there.
+6. Death (e.g. two falls from the lookout platform): *DIR WIRD SCHWARZ VOR AUGEN*, a
+   countdown, respawn in the house after 6 s.
+7. To check daylight quickly, run in the **server** command bar:
 
    ```lua
-   require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(6, false)
+   require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(10, false)
    ```
-
-**Settings (P):**
-
-1. Change sensitivity, FOV, perspective, shake, bobbing, body visibility, volumes,
-   post-processing and flashlight shadows. Each applies immediately.
-2. The Controls tab lists bindings. The Journal tab lists documents you have read and
-   re-opens them.
-
-**Death:**
-
-1. Jump from the lookout platform (about 34 studs). Fall damage should take a clear
-   chunk of health (roughly 30–60; the server samples fall speed at 10 Hz) and flash the
-   damage vignette. Health does not regenerate (by design,
-   see `src/character/Health.server.luau`), so a second fall kills you.
-2. Below 30 % health a red vignette pulses. On death *YOU BLACKED OUT* shows a countdown
-   and you respawn in the house after 6 s with full health.
 
 ## Manual, multiplayer (Local Server, 2–4 players)
 
-1. Each player spawns at a different spawn point in the living room.
-2. The party list shows the other players with health bars, and the host is marked
-   *(host)*. Close the host's window: host moves to the next player and the
-   *left the session* notification appears for the others.
-3. One player reads Ethan's note: **every** player's objective changes. The others get
-   *"X found something: Sticky note"*.
-4. Doors opened by one player are open for everyone. Batteries picked up by one player
-   disappear for everyone, but only charge that player's flashlight.
-5. Everyone sees every flashlight beam pointing where its owner looks. Beams of players
-   with low batteries flicker for everyone.
-6. **Late join:** with the objective already at *Meet Ethan...*, start an extra client.
-   It shows the current objective, the open or closed state of doors and the time of day.
-7. Abuse check (optional): in a client's command bar, fire a remote in a tight loop, for
-   example `game.ReplicatedStorage.Remotes.ToggleFlashlight:FireServer()` 100 times. The
-   server should drop most calls and log a throttled `[NetServer] dropped` warning.
-   Gameplay for the others should be unaffected.
+**Lobby and start:**
+
+1. The first player is host (*(Host)* in every party list). Only the host sees
+   *Spiel starten*. Everyone sees everyone's ready state live.
+2. When all players press *Bereit*, a shared countdown runs; un-readying cancels it.
+3. Everyone enters the game together and sees the same intro shot at the same moment.
+4. Skip: one player holding Space shows *Warte auf die anderen … (1/2)*; the intro only
+   ends early when **all** players in the game voted.
+
+**Story sync:**
+
+1. Reading the note, the phone or the log advances the objective for everyone; the others
+   get *„X hat etwas gefunden: …“* and the shared documents appear in everyone's journal.
+2. The signal event, Arthur's walk and the end cutscene are seen by everyone at the same
+   time, wherever they are.
+3. Arthur's conversation is a **party conversation**: it opens for every player in the
+   game. A line advances when everyone pressed continue (*„Weiter (1/2 bereit)“*) or after
+   its reading time. Choices are a vote with live counts and a 30 s timer; the majority
+   wins, a tie goes to the host's vote. Close one client while a vote is open: the vote
+   resolves for the rest.
+4. Millie's conversation is personal: two players can talk to her at the same time, each
+   in their own conversation, and nobody else sees it. Her question about Arthur appears
+   for everyone once the party has met him.
+5. Two players with different languages see the same scene in their own language.
+
+**Late join:**
+
+1. Start an extra client while the party is in Chapter 1. It sees the menu with
+   *BISHER GESCHEHEN* [THE STORY SO FAR]: the quest title and a recap of the current step,
+   plus *Beitreten* [Join]. The others get *„X ist der Gruppe beigetreten.“* once it joins.
+2. After *Beitreten* the new player spawns next to a living teammate (not in the house) and
+   sees the current objective, opened doors, the time of day, and Arthur if he is there.
+3. Join while a cutscene runs: the new player jumps into the cutscene at the current moment.
+4. Join while Arthur's party conversation runs: the new player is added to it.
+5. A player who leaves is announced with *„X hat das Spiel verlassen.“*; the host moves on.
+
+**Abuse check (optional):** in a client's command bar, fire a remote in a tight loop, e.g.
+`game.ReplicatedStorage.Remotes.DialogueChoose:FireServer(1, 1)` 100 times. The server
+drops most calls (throttled `[NetServer] dropped` warning), ignores unknown tokens, and the
+game continues normally for everyone.
 
 ## Mobile and gamepad (Studio device emulator)
 
-1. Phone emulation: on-screen buttons for sprint, crouch, flashlight and camera, plus the
-   **II** pause button. Prompts can be tapped. The HUD scales down.
-2. Gamepad: all bindings in the Controls tab work. Menus can be navigated with the
-   d-pad, and B closes the reader.
+1. Phone: the menu buttons, the skip button (tap), dialogue choices and continue (tap the
+   panel) and the on-screen action buttons work. Texts fit on a small screen.
+2. Gamepad: the menu selects *Spiel starten* / *Beitreten* first; dialogue choices can be
+   selected with the d-pad and confirmed with A; B closes the document reader.

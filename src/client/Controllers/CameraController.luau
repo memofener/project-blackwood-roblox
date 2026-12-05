@@ -16,6 +16,10 @@
 	  Camera + 2  FlashlightController aims at the final camera
 
 	Perspective is the "DefaultPerspective" setting; the TogglePerspective key flips it.
+
+	Cinematic mode (SetCinematic): CinematicController owns the camera (cutscenes, main
+	menu background). This controller then only manages the mouse cursor and hands the
+	camera back to the character afterwards.
 ]]
 
 local Players = game:GetService("Players")
@@ -29,15 +33,16 @@ local CameraConfig = require(Shared.Config.Camera)
 local MovementConfig = require(Shared.Config.Movement)
 local Signal = require(Shared.Modules.Signal)
 
+local ClientState = require(script.Parent.Parent.Modules.ClientState)
 local SettingsController = require(script.Parent.SettingsController)
 local InputController = require(script.Parent.InputController)
 local MovementController = require(script.Parent.MovementController)
-local UIController = require(script.Parent.UIController)
 
 local CameraController = {}
 
 CameraController.PerspectiveChanged = Signal.new() -- ("First" | "Third")
 
+local Attr = Constants.Attributes
 local States = Constants.MovementStates
 local Third = CameraConfig.ThirdPerson
 local Bobbing = CameraConfig.Bobbing
@@ -56,6 +61,7 @@ local shoulderBlend = 1
 local cameraOffset = Vector3.zero
 local fieldOfView = CameraConfig.FOV.Default
 local bodyParts: { BasePart } = {}
+local cinematic = false
 
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -105,6 +111,31 @@ function CameraController.SetPerspective(mode: string)
 	CameraController.PerspectiveChanged:Fire(mode)
 end
 
+function CameraController.IsCinematic(): boolean
+	return cinematic
+end
+
+-- true: another controller drives the camera (Scriptable). false: back to the character.
+function CameraController.SetCinematic(active: boolean)
+	if cinematic == active then
+		return
+	end
+	cinematic = active
+	applied = CFrame.identity
+	local camera = workspace.CurrentCamera
+	if active then
+		camera.CameraType = Enum.CameraType.Scriptable
+	else
+		camera.CameraType = Enum.CameraType.Custom
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			camera.CameraSubject = humanoid
+		end
+		applyPerspective()
+	end
+end
+
 -- Adds camera trauma (0..1). Shake strength is trauma squared; it decays over time.
 function CameraController.Shake(amount: number)
 	trauma = math.clamp(trauma + amount, 0, 1)
@@ -121,6 +152,12 @@ end
 
 local function onCharacter(character: Model)
 	cameraOffset = Vector3.zero
+	if not cinematic then
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and not cinematic then
+			workspace.CurrentCamera.CameraSubject = humanoid
+		end
+	end
 	collectBodyParts(character)
 	character.ChildAdded:Connect(function()
 		collectBodyParts(character)
@@ -131,6 +168,10 @@ local function onCharacter(character: Model)
 end
 
 local function beforeCamera()
+	if cinematic then
+		applied = CFrame.identity
+		return
+	end
 	if applied ~= CFrame.identity then
 		local camera = workspace.CurrentCamera
 		camera.CFrame = camera.CFrame * applied:Inverse()
@@ -145,13 +186,20 @@ local function afterCamera(dt: number)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 
 	-- cursor / mouse lock (overrides what the default camera set this frame)
-	if UIController.IsCursorRequested() then
+	if ClientState.IsBlocked("Cursor") then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
+	elseif cinematic then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = false
 	elseif not isTouchOnly() then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		UserInputService.MouseIconEnabled = false
 		gameSettings.RotationType = Enum.RotationType.CameraRelative
+	end
+
+	if cinematic then
+		return -- CinematicController sets CFrame and FieldOfView
 	end
 
 	local mode = MovementController.GetMode()
@@ -206,8 +254,12 @@ local function afterCamera(dt: number)
 	local bobOffset = Vector3.new(math.sin(bobPhase) * amplitude * 0.6, math.sin(bobPhase * 2) * amplitude, 0)
 	local bobRoll = math.sin(bobPhase) * amplitude * 0.25
 
-	-- trauma shake
+	-- trauma shake (the ECHO signal keeps a low tremor going while it lasts)
 	trauma = math.max(0, trauma - Shake.Decay * dt)
+	local signal = workspace:GetAttribute(Attr.SignalInterference)
+	if type(signal) == "number" and signal > 0 then
+		trauma = math.max(trauma, signal * 0.4)
+	end
 	local shakeOffset = Vector3.zero
 	local pitch, yaw, roll = 0, 0, 0
 	if trauma > 0 and SettingsController.Get("CameraShake") then

@@ -10,8 +10,11 @@
 ]]
 
 return {
-	StartClockTime = 20.4, -- the story opens just after dusk
-	DayLengthMinutes = 48, -- real minutes for a full 24h cycle
+	-- The story opens at 20:51 (Ethan's unsent message on his phone is from 20:47, the
+	-- meeting was at 9 PM). The clock stands still in the lobby and is reset to this hour
+	-- when the game starts (LobbyService).
+	StartClockTime = 20.85,
+	DayLengthMinutes = 120, -- real minutes for a full 24h cycle (night lasts ~45 min from the start)
 	FreezeTime = false, -- story beats can freeze the clock (EnvironmentService.SetClock)
 	ClockSyncInterval = 15, -- seconds between authoritative clock broadcasts
 

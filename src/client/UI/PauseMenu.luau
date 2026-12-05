@@ -1,15 +1,21 @@
 --[[
 	PauseMenu
-	Settings, controls and the session journal. The game is multiplayer, so "pause" does
-	not stop the world: it frees the cursor and blocks gameplay input for this player only.
+	Journal, settings and controls. The game is multiplayer, so "pause" does not stop the
+	world: it frees the cursor and blocks gameplay input for this player only.
 
 	Tabs:
-	  Settings - generated from Shared/Config/Settings (Slider / Toggle / Choice rows)
+	  Journal  - the party's current task and the documents found (re-open them)
+	  Settings - generated from Shared/Config/Settings (Slider / Toggle / Choice rows),
+	             grouped by Settings.Categories
 	  Controls - current keyboard / gamepad bindings
-	  Journal  - documents read this session (re-open them)
+
+	Every text is a localization key; the menu follows language changes while open.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
 
 local UI = script.Parent
 local Theme = require(UI.Theme)
@@ -21,20 +27,47 @@ local Toggle = require(UI.Components.Toggle)
 local PauseMenu = {}
 PauseMenu.__index = PauseMenu
 
-local CATEGORY_ORDER = { "Controls", "Camera", "Audio", "Graphics" }
+local TABS = { "Journal", "Settings", "Controls" }
+
+local function clear(container: Instance)
+	for _, child in container:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local function heading(parent: Instance, key: string, order: number)
+	local label = Create.Text({
+		Text = "",
+		Font = Theme.Fonts.Heading,
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Theme.Colors.Accent,
+		Size = UDim2.new(1, 0, 0, 26),
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+		LayoutOrder = order,
+		Parent = parent,
+	})
+	Localization.Bind(label, key)
+	return label
+end
 
 --[[
 	callbacks = {
 		GetSetting(key) -> value, SetSetting(key, value),
-		GetBindings() -> { { Label, Keyboard = {KeyCode}, Gamepad = {KeyCode} } },
-		GetJournal() -> { { Id, Title } }, OpenDocument(id),
-		Resume(),
+		GetBindings() -> { { Label (key), Keyboard = {KeyCode}, Gamepad = {KeyCode} } },
+		GetJournal() -> {
+			Quest = { Title (key), Steps = { { Text (key), Done (bool) } } }?,
+			Documents = { { Id, Title (key) } },
+		},
+		OpenDocument(id), Resume(),
 	}
 ]]
-function PauseMenu.new(root: Instance, definitions, callbacks, versionText: string)
+function PauseMenu.new(root: Instance, definitions, categories: { string }, callbacks, versionText: string)
 	local self = setmetatable({}, PauseMenu)
 	self.Callbacks = callbacks
 	self.Definitions = definitions
+	self.Categories = categories
 	self.IsOpen = false
 	self.Rows = {}
 
@@ -93,10 +126,10 @@ function PauseMenu.new(root: Instance, definitions, callbacks, versionText: stri
 		Size = UDim2.new(1, 0, 1, -146),
 		Parent = panel,
 	})
-	for index, name in { "Settings", "Controls", "Journal" } do
-		self.TabButtons[name] = Button.new(tabs, name, function()
+	for index, name in TABS do
+		self.TabButtons[name] = Button.new(tabs, "pause.tab." .. string.lower(name), function()
 			self:ShowTab(name)
-		end, { Size = UDim2.new(0, 130, 1, 0), LayoutOrder = index })
+		end, { Size = UDim2.new(0, 150, 1, 0), LayoutOrder = index, Name = name })
 		self.Pages[name] = Create.new("ScrollingFrame", {
 			Name = name,
 			Size = UDim2.fromScale(1, 1),
@@ -111,13 +144,13 @@ function PauseMenu.new(root: Instance, definitions, callbacks, versionText: stri
 	end
 
 	-- footer
-	self.ResumeButton = Button.new(panel, "Resume", function()
+	self.ResumeButton = Button.new(panel, "pause.resume", function()
 		callbacks.Resume()
-	end, { Primary = true, Size = UDim2.new(0, 180, 0, 42) })
+	end, { Primary = true, Size = UDim2.new(0, 180, 0, 42), Name = "Resume" })
 	self.ResumeButton.AnchorPoint = Vector2.new(1, 1)
 	self.ResumeButton.Position = UDim2.fromScale(1, 1)
-	Create.Text({
-		Text = "Co-op: other players keep playing while this menu is open.",
+	local note = Create.Text({
+		Text = "",
 		TextColor3 = Theme.Colors.TextMuted,
 		TextSize = Theme.TextSize.Small,
 		AnchorPoint = Vector2.new(0, 1),
@@ -125,26 +158,23 @@ function PauseMenu.new(root: Instance, definitions, callbacks, versionText: stri
 		Size = UDim2.new(1, -200, 0, 42),
 		Parent = panel,
 	})
+	Localization.Bind(note, "pause.coop_note")
 
 	self:_buildSettings()
+	Localization.LanguageChanged:Connect(function()
+		if self.IsOpen and self.ActiveTab then
+			self:ShowTab(self.ActiveTab) -- rebuilds the generated lists in the new language
+		end
+	end)
 	return self
 end
 
 function PauseMenu:_buildSettings()
 	local page = self.Pages.Settings
 	local order = 0
-	for _, category in CATEGORY_ORDER do
+	for _, category in self.Categories do
 		order += 1
-		Create.Text({
-			Text = string.upper(category),
-			Font = Theme.Fonts.Heading,
-			TextSize = Theme.TextSize.Small,
-			TextColor3 = Theme.Colors.Accent,
-			Size = UDim2.new(1, 0, 0, 26),
-			TextYAlignment = Enum.TextYAlignment.Bottom,
-			LayoutOrder = order,
-			Parent = page,
-		})
+		heading(page, "settings.category." .. string.lower(category), order)
 		for _, definition in self.Definitions do
 			if definition.Category == category then
 				order += 1
@@ -175,11 +205,7 @@ end
 
 function PauseMenu:_refreshControls()
 	local page = self.Pages.Controls
-	for _, child in page:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
+	clear(page)
 	local rows = self.Callbacks.GetBindings()
 	for index, binding in rows do
 		local keyboard, gamepad = {}, {}
@@ -195,7 +221,7 @@ function PauseMenu:_refreshControls()
 			LayoutOrder = index,
 			Parent = page,
 		})
-		Create.Text({ Text = binding.Label, Size = UDim2.new(0.4, 0, 1, 0), Parent = row })
+		Create.Text({ Text = Localization.T(binding.Label), Size = UDim2.new(0.4, 0, 1, 0), Parent = row })
 		Create.Text({
 			Text = table.concat(keyboard, " / "),
 			TextColor3 = Theme.Colors.Accent,
@@ -212,7 +238,7 @@ function PauseMenu:_refreshControls()
 		})
 	end
 	Create.Text({
-		Text = "Rebinding from this menu arrives with settings persistence (Phase 7).",
+		Text = Localization.T("pause.rebind_note"),
 		TextColor3 = Theme.Colors.TextMuted,
 		TextSize = Theme.TextSize.Small,
 		Size = UDim2.new(1, 0, 0, 30),
@@ -223,25 +249,63 @@ end
 
 function PauseMenu:_refreshJournal()
 	local page = self.Pages.Journal
-	for _, child in page:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
+	clear(page)
+	local journal = self.Callbacks.GetJournal()
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
 	end
-	local entries = self.Callbacks.GetJournal()
-	if #entries == 0 then
+
+	-- current task
+	heading(page, "pause.journal.tasks", nextOrder())
+	local quest = journal.Quest
+	if quest then
 		Create.Text({
-			Text = "Nothing yet. Notes, papers and logs you read will be kept here.",
+			Text = Localization.T(quest.Title),
+			Font = Theme.Fonts.Heading,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = nextOrder(),
+			Parent = page,
+		})
+		for _, step in quest.Steps do
+			Create.Text({
+				Text = (if step.Done then "✓  " else "•  ") .. Localization.T(step.Text),
+				TextColor3 = if step.Done then Theme.Colors.TextMuted else Theme.Colors.Text,
+				TextSize = Theme.TextSize.Body - 1,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				LayoutOrder = nextOrder(),
+				Parent = page,
+			})
+		end
+	else
+		Create.Text({
+			Text = Localization.T("pause.journal.no_task"),
+			TextColor3 = Theme.Colors.TextMuted,
+			Size = UDim2.new(1, 0, 0, 28),
+			LayoutOrder = nextOrder(),
+			Parent = page,
+		})
+	end
+
+	-- documents
+	heading(page, "pause.journal.documents", nextOrder())
+	if #journal.Documents == 0 then
+		Create.Text({
+			Text = Localization.T("pause.journal.empty"),
 			TextColor3 = Theme.Colors.TextMuted,
 			Size = UDim2.new(1, 0, 0, 40),
+			LayoutOrder = nextOrder(),
 			Parent = page,
 		})
 		return
 	end
-	for index, entry in entries do
+	for _, entry in journal.Documents do
 		Button.new(page, entry.Title, function()
 			self.Callbacks.OpenDocument(entry.Id)
-		end, { LayoutOrder = index, Size = UDim2.new(1, -8, 0, 38) })
+		end, { LayoutOrder = nextOrder(), Size = UDim2.new(1, -8, 0, 38), Name = entry.Id })
 	end
 end
 
@@ -266,10 +330,11 @@ function PauseMenu:RefreshSettings()
 	end
 end
 
-function PauseMenu:Open()
+-- tab: optional tab to open ("Journal" | "Settings" | "Controls")
+function PauseMenu:Open(tab: string?)
 	self.IsOpen = true
 	self:RefreshSettings()
-	self:ShowTab(self.ActiveTab or "Settings")
+	self:ShowTab(tab or self.ActiveTab or "Journal")
 	self.Frame.Visible = true
 end
 

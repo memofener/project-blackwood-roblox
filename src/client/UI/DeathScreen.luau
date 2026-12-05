@@ -5,7 +5,10 @@
 	with a downed state that teammates can revive.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
 
 local UI = script.Parent
 local Theme = require(UI.Theme)
@@ -26,8 +29,8 @@ function DeathScreen.new(root: Instance)
 		ZIndex = 25,
 		Parent = root,
 	})
-	Create.Text({
-		Text = "YOU BLACKED OUT",
+	local title = Create.Text({
+		Text = "",
 		Font = Theme.Fonts.Title,
 		TextSize = 52,
 		TextColor3 = Theme.Colors.Danger,
@@ -37,6 +40,7 @@ function DeathScreen.new(root: Instance)
 		Size = UDim2.new(1, 0, 0, 60),
 		Parent = self.Frame,
 	})
+	Localization.Bind(title, "death.title")
 	self.Countdown = Create.Text({
 		Text = "",
 		Font = Theme.Fonts.Body,
@@ -59,7 +63,9 @@ function DeathScreen:Show(respawnSeconds: number)
 		local endsAt = os.clock() + respawnSeconds
 		while self.Token == token do
 			local remaining = math.max(0, math.ceil(endsAt - os.clock()))
-			self.Countdown.Text = if remaining > 0 then ("Waking up in %d..."):format(remaining) else "Waking up..."
+			self.Countdown.Text = if remaining > 0
+				then Localization.T("death.countdown", { seconds = remaining })
+				else Localization.T("death.waking")
 			task.wait(0.25)
 		end
 	end)

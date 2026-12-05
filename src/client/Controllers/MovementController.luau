@@ -25,6 +25,7 @@ local Signal = require(Shared.Modules.Signal)
 
 local Client = script.Parent.Parent
 local NetClient = require(Client.Net.NetClient)
+local ClientState = require(Client.Modules.ClientState)
 local InputController = require(script.Parent.InputController)
 
 local MovementController = {}
@@ -166,7 +167,39 @@ local function onCharacter(character: Model)
 	update()
 end
 
+-- Walking and jumping come from Roblox's PlayerModule; it is switched off while the
+-- main menu, a cutscene, a dialogue or a menu blocks movement (ClientState "Movement").
+local function watchControls()
+	local playerScripts = player:WaitForChild("PlayerScripts")
+	local module = playerScripts:WaitForChild("PlayerModule", 30)
+	if not module then
+		warn("[Movement] PlayerModule not found; movement cannot be blocked during menus")
+		return
+	end
+	local ok, controls = pcall(function()
+		return (require(module :: ModuleScript) :: any):GetControls()
+	end)
+	if not ok or not controls then
+		warn("[Movement] could not access PlayerModule controls:", controls)
+		return
+	end
+	local function apply()
+		if ClientState.IsBlocked("Movement") then
+			controls:Disable()
+		else
+			controls:Enable()
+		end
+	end
+	ClientState.Changed:Connect(function(kind)
+		if kind == "Movement" then
+			apply()
+		end
+	end)
+	apply()
+end
+
 function MovementController.Start()
+	task.spawn(watchControls)
 	InputController.Bind("Sprint", function(state)
 		sprintHeld = state == Enum.UserInputState.Begin
 		if sprintHeld then

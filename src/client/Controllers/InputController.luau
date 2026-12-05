@@ -5,9 +5,10 @@
 
 	  InputController.Bind("Flashlight", function(state) if state == Enum.UserInputState.Begin then ... end end)
 
-	Handlers receive Begin / End (Cancel is reported as End). While a menu is open,
-	UIController calls SetGameplayEnabled(false): gameplay actions pass through to the UI
-	and any held action (e.g. sprint) receives a synthetic End so nothing gets stuck.
+	Handlers receive Begin / End (Cancel is reported as End). While anything blocks
+	gameplay (ClientState "Gameplay": menus, cutscenes, dialogue), gameplay actions pass
+	through to the UI and any held action (e.g. sprint) receives a synthetic End so nothing
+	gets stuck. Touch button titles are localization keys.
 	ContextActionService already ignores keys typed into a TextBox (chat).
 ]]
 
@@ -17,7 +18,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Keybinds = require(Shared.Config.Keybinds)
+local Localization = require(Shared.Localization)
 local Signal = require(Shared.Modules.Signal)
+
+local ClientState = require(script.Parent.Parent.Modules.ClientState)
 
 local InputController = {}
 
@@ -84,7 +88,7 @@ local function bindAction(action: string, binding)
 		return Enum.ContextActionResult.Sink
 	end, binding.Touch == true, table.unpack(inputs))
 	if binding.Touch then
-		ContextActionService:SetTitle(name, binding.Label)
+		ContextActionService:SetTitle(name, Localization.T(binding.Label))
 		if binding.TouchPosition then
 			ContextActionService:SetPosition(name, binding.TouchPosition)
 		end
@@ -109,7 +113,7 @@ function InputController.GetInputType(): string
 	return inputType
 end
 
-function InputController.SetGameplayEnabled(enabled: boolean)
+local function setGameplayEnabled(enabled: boolean)
 	if gameplayEnabled == enabled then
 		return
 	end
@@ -121,6 +125,10 @@ function InputController.SetGameplayEnabled(enabled: boolean)
 			end
 		end
 	end
+end
+
+function InputController.IsGameplayEnabled(): boolean
+	return gameplayEnabled
 end
 
 -- Runtime rebinding (used by the future controls menu). Pass nil to keep a device's keys.
@@ -146,6 +154,19 @@ function InputController.Start()
 	for action, binding in bindings do
 		bindAction(action, binding)
 	end
+	setGameplayEnabled(not ClientState.IsBlocked("Gameplay"))
+	ClientState.Changed:Connect(function(kind, blocked)
+		if kind == "Gameplay" then
+			setGameplayEnabled(not blocked)
+		end
+	end)
+	Localization.LanguageChanged:Connect(function()
+		for action, binding in bindings do
+			if binding.Touch then
+				ContextActionService:SetTitle(ACTION_PREFIX .. action, Localization.T(binding.Label))
+			end
+		end
+	end)
 	local function refreshInputType(lastInput: Enum.UserInputType)
 		local kind = classify(lastInput)
 		if kind and kind ~= inputType then

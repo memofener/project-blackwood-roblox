@@ -426,6 +426,7 @@ function Props.Radio(parent: Instance, base: CFrame)
 		rgb(140, 220, 120), DECOR)
 	Primitives.Light(dial, "PointLight", { Brightness = 0.4, Range = 4, Color = rgb(140, 220, 120), Shadows = false })
 	Box(parent, at(base, 0.8, 1.9, 0.3), Vector3.new(0.08, 2.4, 0.08), M.Metal, rgb(160, 160, 160), DECOR)
+	return dial -- the lit dial (with its PointLight), for story props
 end
 
 -- A loose sheet of paper lying flat (readable notes).

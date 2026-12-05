@@ -1,13 +1,18 @@
 --[[
 	Hud
-	In-game overlay: status bars, objective tracker, party panel, crosshair, location
-	title, damage / low-health vignette and the chapter title card.
+	In-game overlay: status bars, quest objective tracker, party panel, crosshair,
+	location title and the damage / low-health vignettes. (Chapter title cards are part of
+	the cinematic overlay, CinematicController.)
 
 	The HUD only DISPLAYS state. UIController feeds it from replicated attributes
-	(player Health / Stamina / FlashlightBattery, SessionState objective, Zone).
+	(player Health / Stamina / FlashlightBattery, SessionState quest, Zone).
+	All texts are localization keys and follow language changes.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
 
 local UI = script.Parent
 local Theme = require(UI.Theme)
@@ -87,9 +92,9 @@ function Hud.new(root: Instance)
 	})
 	Create.Padding(8, 12).Parent = status
 	Create.List(4).Parent = status
-	self.HealthBar = Bar.new(status, { Label = "HEALTH", Color = Colors.Health, LayoutOrder = 1 })
-	self.StaminaBar = Bar.new(status, { Label = "STAMINA", Color = Colors.Stamina, LayoutOrder = 2 })
-	self.BatteryBar = Bar.new(status, { Label = "LIGHT", Color = Colors.Battery, LayoutOrder = 3 })
+	self.HealthBar = Bar.new(status, { Label = "hud.health", Color = Colors.Health, LayoutOrder = 1 })
+	self.StaminaBar = Bar.new(status, { Label = "hud.stamina", Color = Colors.Stamina, LayoutOrder = 2 })
+	self.BatteryBar = Bar.new(status, { Label = "hud.light", Color = Colors.Battery, LayoutOrder = 3 })
 	self.StaminaFull = true
 
 	-- left column (below the Roblox top bar): objective, then the party
@@ -112,7 +117,7 @@ function Hud.new(root: Instance)
 	Create.Padding(10, 14).Parent = objective
 	Create.List(3).Parent = objective
 	self.ObjectiveHeader = Create.Text({
-		Text = "OBJECTIVE",
+		Text = "",
 		Font = Theme.Fonts.Heading,
 		TextSize = Theme.TextSize.Small - 1,
 		TextColor3 = Colors.Accent,
@@ -139,6 +144,17 @@ function Hud.new(root: Instance)
 		LayoutOrder = 3,
 		Parent = objective,
 	})
+	self.ObjectiveProgress = Create.Text({
+		Text = "",
+		Font = Theme.Fonts.Small,
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Colors.Accent,
+		Size = UDim2.new(1, 0, 0, 16),
+		LayoutOrder = 4,
+		Visible = false,
+		Parent = objective,
+	})
+	Localization.Bind(self.ObjectiveHeader, "hud.objective")
 	self.ObjectivePanel = objective
 	objective.Visible = false
 
@@ -194,38 +210,6 @@ function Hud.new(root: Instance)
 		Parent = self.Location,
 	})
 
-	-- chapter card
-	self.Chapter = Create.new("CanvasGroup", {
-		Name = "ChapterCard",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 1,
-		GroupTransparency = 1,
-		Visible = false,
-		Parent = self.Frame,
-	})
-	self.ChapterLabel = Create.Text({
-		Text = "",
-		Font = Theme.Fonts.Heading,
-		TextSize = Theme.TextSize.Body,
-		TextColor3 = Colors.Accent,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.44),
-		Size = UDim2.new(1, 0, 0, 24),
-		Parent = self.Chapter,
-	})
-	self.ChapterTitle = Create.Text({
-		Text = "",
-		Font = Theme.Fonts.Title,
-		TextSize = 54,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.new(1, 0, 0, 64),
-		Parent = self.Chapter,
-	})
-
 	return self
 end
 
@@ -267,22 +251,45 @@ function Hud:FlashDamage(amount: number)
 	tween(self.Damage, 0.9, { GroupTransparency = 1 })
 end
 
--- objective: nil hides the tracker. announce = play the "updated" highlight.
+--[[
+	objective = nil hides the tracker, otherwise
+	  { Text = key, Detail = key?, Progress = number?, Total = number? }
+	announce = play the "new objective" highlight.
+]]
 function Hud:SetObjective(objective, announce: boolean)
 	if not objective then
 		self.ObjectivePanel.Visible = false
+		self.ObjectiveText = nil
 		return
 	end
 	self.ObjectivePanel.Visible = true
-	self.ObjectiveTitle.Text = objective.Title
-	self.ObjectiveDetail.Text = objective.Detail or ""
+	self.ObjectiveText = objective.Text
+	Localization.Bind(self.ObjectiveTitle, objective.Text)
+	if objective.Detail then
+		Localization.Bind(self.ObjectiveDetail, objective.Detail)
+		self.ObjectiveDetail.Visible = true
+	else
+		Localization.Unbind(self.ObjectiveDetail)
+		self.ObjectiveDetail.Text = ""
+		self.ObjectiveDetail.Visible = false
+	end
+	local total = objective.Total or 0
+	if total > 1 then
+		Localization.Bind(self.ObjectiveProgress, "hud.objective_progress",
+			{ done = objective.Progress or 0, total = total })
+		self.ObjectiveProgress.Visible = true
+	else
+		Localization.Unbind(self.ObjectiveProgress)
+		self.ObjectiveProgress.Visible = false
+	end
 	if announce then
-		self.ObjectiveHeader.Text = "NEW OBJECTIVE"
+		local text = objective.Text
+		Localization.Bind(self.ObjectiveHeader, "hud.objective_new")
 		self.ObjectiveHeader.TextColor3 = Colors.Text
 		tween(self.ObjectiveHeader, 2.5, { TextColor3 = Colors.Accent })
 		task.delay(4, function()
-			if self.ObjectiveTitle.Text == objective.Title then
-				self.ObjectiveHeader.Text = "OBJECTIVE"
+			if self.ObjectiveText == text then
+				Localization.Bind(self.ObjectiveHeader, "hud.objective")
 			end
 		end)
 	end
@@ -305,7 +312,7 @@ function Hud:SetParty(entries)
 			Parent = self.Party,
 		})
 		Create.Text({
-			Text = entry.Name .. (if entry.IsHost then "  (host)" else ""),
+			Text = entry.Name .. (if entry.IsHost then "  " .. Localization.T("hud.host_tag") else ""),
 			Font = Theme.Fonts.Body,
 			TextSize = Theme.TextSize.Small,
 			TextColor3 = if entry.Alive then Colors.Text else Colors.TextMuted,
@@ -333,7 +340,7 @@ function Hud:SetParty(entries)
 	end
 end
 
--- Big location title; each zone shows at most once per `cooldown` seconds.
+-- Big location title (keys); each zone shows at most once per `cooldown` seconds.
 function Hud:ShowLocation(id: string, title: string, subtitle: string?, cooldown: number)
 	local now = os.clock()
 	local last = self.LocationShownAt[id]
@@ -341,8 +348,8 @@ function Hud:ShowLocation(id: string, title: string, subtitle: string?, cooldown
 		return
 	end
 	self.LocationShownAt[id] = now
-	self.LocationTitle.Text = title
-	self.LocationSubtitle.Text = subtitle or ""
+	self.LocationTitle.Text = Localization.T(title)
+	self.LocationSubtitle.Text = if subtitle then Localization.T(subtitle) else ""
 	local token = {}
 	self.LocationToken = token
 	tween(self.Location, 1.2, { GroupTransparency = 0 })
@@ -350,19 +357,6 @@ function Hud:ShowLocation(id: string, title: string, subtitle: string?, cooldown
 		if self.LocationToken == token then
 			tween(self.Location, 1.8, { GroupTransparency = 1 })
 		end
-	end)
-end
-
-function Hud:ShowChapterCard(label: string, title: string)
-	self.ChapterLabel.Text = label
-	self.ChapterTitle.Text = title
-	self.Chapter.Visible = true
-	self.Chapter.GroupTransparency = 1
-	tween(self.Chapter, 1.6, { GroupTransparency = 0 }, Enum.EasingStyle.Sine)
-	task.delay(5, function()
-		local fade = tween(self.Chapter, 2, { GroupTransparency = 1 }, Enum.EasingStyle.Sine)
-		fade.Completed:Wait()
-		self.Chapter.Visible = false
 	end)
 end
 

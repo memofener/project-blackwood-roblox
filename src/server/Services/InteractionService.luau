@@ -12,8 +12,10 @@
 	  - per-player cooldown
 	  - the instance is not already busy (e.g. a door mid-swing)
 
+	Prompt texts are localization keys (or proper names); the client translates them.
+
 	Handler module contract (see server/Interactions/*.luau):
-	  ActionText: string                     default prompt verb
+	  ActionText: string                     default prompt verb (localization key)
 	  HoldDuration: number?                  seconds to hold (default 0)
 	  Setup(instance, prompt)?               called once when the prompt is created
 	  Interact(player, instance, prompt)     does the work (may yield)
@@ -100,7 +102,7 @@ local function setup(instance: Instance)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = PROMPT_NAME
 	prompt.Style = Enum.ProximityPromptStyle.Custom
-	prompt.ActionText = instance:GetAttribute(Attr.ActionText) or handler.ActionText or "Use"
+	prompt.ActionText = instance:GetAttribute(Attr.ActionText) or handler.ActionText or "prompt.use"
 	prompt.ObjectText = instance:GetAttribute(Attr.ObjectText) or ""
 	prompt.HoldDuration = instance:GetAttribute(Attr.HoldDuration) or handler.HoldDuration or 0
 	prompt.MaxActivationDistance = InteractionConfig.MaxActivationDistance

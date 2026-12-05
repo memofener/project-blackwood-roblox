@@ -1,14 +1,19 @@
 --[[
 	UIController
-	Owns the Blackwood ScreenGui and wires replicated state into the UI modules:
+	Owns the Blackwood ScreenGuis and wires replicated state into the UI modules:
 
 	  Player attributes   Health/MaxHealth/Alive, Stamina/Exhausted, FlashlightBattery, Zone
-	  SessionState        ObjectiveId (shared party objective), HostUserId
-	  Remotes             Notify, OpenDocument
+	  SessionState        QuestId/QuestStep/QuestProgress/QuestTotal (party quest),
+	                      HostUserId, Flag_* (shared journal entries)
+	  Remotes             Notify (key + args), OpenDocument
 
-	It also manages modal screens (pause menu, document reader): while one is open the
-	cursor is free (CameraController asks IsCursorRequested), gameplay input is passed
-	through and interaction prompts are hidden.
+	Two ScreenGuis:
+	  BlackwoodUI       (DisplayOrder 5)   HUD, notifications, death screen
+	  BlackwoodOverlay  (DisplayOrder 20)  document reader and pause menu, above the main
+	                                       menu, cutscenes and dialogue
+
+	Modal screens (pause menu, document reader) block gameplay input, movement and prompts
+	and free the cursor through ClientState (reason "Modal").
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -23,13 +28,17 @@ local Constants = require(Shared.Constants)
 local GameConfig = require(Shared.Config.Game)
 local MovementConfig = require(Shared.Config.Movement)
 local FlashlightConfig = require(Shared.Config.Flashlight)
+local SettingsConfig = require(Shared.Config.Settings)
 local Documents = require(Shared.Data.Documents)
-local Objectives = require(Shared.Data.Objectives)
+local Quests = require(Shared.Data.Quests)
 local Zones = require(Shared.Data.Zones)
+local Localization = require(Shared.Localization)
+local Signal = require(Shared.Modules.Signal)
 local ZoneQuery = require(Shared.Modules.ZoneQuery)
 
 local Client = script.Parent.Parent
 local NetClient = require(Client.Net.NetClient)
+local ClientState = require(Client.Modules.ClientState)
 local UI = Client.UI
 local Create = require(UI.Create)
 local Hud = require(UI.Hud)
@@ -42,20 +51,21 @@ local Button = require(UI.Components.Button)
 local SettingsController = require(script.Parent.SettingsController)
 local InputController = require(script.Parent.InputController)
 local AudioController = require(script.Parent.AudioController)
-local InteractionController = require(script.Parent.InteractionController)
 
 local UIController = {}
+
+UIController.PauseClosed = Signal.new()
 
 local Attr = Constants.Attributes
 local CLOSE_ACTION = "Blackwood_CloseUI"
 local LOCATION_COOLDOWN = 45
 local NOTIFY_KINDS = { Info = true, Warning = true, Item = true, Party = true, Story = true }
+local MODAL_BLOCKS = { "Gameplay", "Movement", "Prompts", "Cursor" }
 
 local player = Players.LocalPlayer
 local openModals: { [string]: boolean } = {}
 local journal: { { Id: string, Title: string } } = {}
 
-local root: ScreenGui? = nil
 local hud = nil
 local notifications = nil
 local reader = nil
@@ -63,33 +73,29 @@ local pauseMenu = nil
 local deathScreen = nil
 local wasAlive = false
 local lastHealth: number? = nil
-local chapterShown = false
+local sessionState: Instance? = nil
 
 --[[ Modals ---------------------------------------------------------------------------- ]]
 
-function UIController.IsCursorRequested(): boolean
-	return next(openModals) ~= nil
+local function isInGame(): boolean
+	return player:GetAttribute(Attr.InGame) == true
 end
 
 local function closeHint(): string
 	local kind = InputController.GetInputType()
 	if kind == "Gamepad" then
-		return "Press B to close"
+		return "ui.close_hint.gamepad"
 	elseif kind == "Touch" then
 		return ""
 	end
-	return "Press E or Backspace to close"
+	return "ui.close_hint.keyboard"
 end
 
 local closeTopModal: () -> ()
 
 local function refreshModalState()
 	local anyOpen = next(openModals) ~= nil
-	InputController.SetGameplayEnabled(not anyOpen)
-	InteractionController.SetEnabled(not anyOpen)
-	if hud then
-		hud:SetCrosshairVisible(not anyOpen)
-	end
+	ClientState.Set("Modal", MODAL_BLOCKS, anyOpen)
 	if anyOpen then
 		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
@@ -114,6 +120,10 @@ local function selectForGamepad(target: GuiObject?)
 	end
 end
 
+function UIController.IsModalOpen(): boolean
+	return next(openModals) ~= nil
+end
+
 local function closeDocument()
 	if reader and reader.IsOpen then
 		reader:Close()
@@ -122,9 +132,10 @@ local function closeDocument()
 	end
 end
 
-local function openPause()
+-- tab: optional ("Journal" | "Settings" | "Controls")
+function UIController.OpenPause(tab: string?)
 	if pauseMenu and not pauseMenu.IsOpen then
-		pauseMenu:Open()
+		pauseMenu:Open(tab)
 		setModal("Pause", true)
 		selectForGamepad(pauseMenu.ResumeButton)
 		AudioController.Play("UIOpen")
@@ -136,6 +147,7 @@ local function closePause()
 		pauseMenu:Close()
 		setModal("Pause", false)
 		selectForGamepad(nil)
+		UIController.PauseClosed:Fire()
 	end
 end
 
@@ -147,31 +159,34 @@ closeTopModal = function()
 	end
 end
 
+local function addToJournal(documentId: string)
+	local document = Documents[documentId]
+	if not document or document.Collectible == false then
+		return
+	end
+	for _, entry in journal do
+		if entry.Id == documentId then
+			return
+		end
+	end
+	table.insert(journal, { Id = documentId, Title = "doc." .. documentId .. ".title" })
+end
+
 function UIController.OpenDocument(documentId: string)
 	local document = Documents[documentId]
 	if not document or not reader then
 		return
 	end
-	if document.Collectible ~= false then
-		local known = false
-		for _, entry in journal do
-			if entry.Id == documentId then
-				known = true
-				break
-			end
-		end
-		if not known then
-			table.insert(journal, { Id = documentId, Title = document.Title })
-		end
-	end
-	reader:Open(document, closeHint())
+	addToJournal(documentId)
+	reader:Open(documentId, document, closeHint())
 	setModal("Document", true)
 	selectForGamepad(reader.CloseButton)
 end
 
-function UIController.Notify(text: string, kind: string?)
+-- key: localization key; args: placeholder values (strings may be keys themselves)
+function UIController.Notify(key: string, args: { [string]: any }?, kind: string?)
 	if notifications then
-		notifications:Push(text, kind)
+		notifications:Push(Localization.T(key, args), kind)
 		AudioController.Play("Notification")
 	end
 end
@@ -208,7 +223,7 @@ local function refreshAlive()
 	if alive == wasAlive then
 		return
 	end
-	if not alive then
+	if not alive and isInGame() then
 		lastHealth = nil
 		deathScreen:Show(GameConfig.RespawnDelay)
 	else
@@ -218,30 +233,84 @@ local function refreshAlive()
 end
 
 local function refreshZone()
+	if ClientState.IsBlocked("Hud") or player:GetAttribute(Attr.ClientLoaded) ~= true then
+		return
+	end
 	local zone = ZoneQuery.ById(Zones, player:GetAttribute(Attr.Zone) or "")
-	if zone and zone.DisplayName and player:GetAttribute(Attr.ClientLoaded) == true then
+	if zone and zone.DisplayName then
 		hud:ShowLocation(zone.Id, zone.DisplayName, zone.Subtitle, LOCATION_COOLDOWN)
 	end
 end
 
+local function refreshHudVisible()
+	local visible = not ClientState.IsBlocked("Hud")
+	hud:SetVisible(visible)
+	hud:SetCrosshairVisible(not ClientState.IsBlocked("Cursor"))
+	if visible then
+		task.delay(0.8, refreshZone)
+	end
+end
+
+-- The party quest's current step as HUD data, or nil.
+local function currentObjective()
+	local state = sessionState
+	if not state then
+		return nil, nil
+	end
+	local questId = state:GetAttribute(Attr.QuestId)
+	local stepIndex = state:GetAttribute(Attr.QuestStep)
+	local quest = if type(questId) == "string" then Quests[questId] else nil
+	local step = if quest and type(stepIndex) == "number" then quest.Steps[stepIndex] else nil
+	if not step then
+		return nil, nil
+	end
+	return {
+		Text = step.Text,
+		Detail = step.Detail,
+		Progress = number(state:GetAttribute(Attr.QuestProgress), 0),
+		Total = number(state:GetAttribute(Attr.QuestTotal), 0),
+	}, questId .. ":" .. step.Id
+end
+
+local function journalData()
+	local data = { Quest = nil, Documents = journal }
+	local state = sessionState
+	if state then
+		local questId = state:GetAttribute(Attr.QuestId)
+		local stepIndex = state:GetAttribute(Attr.QuestStep)
+		local quest = if type(questId) == "string" then Quests[questId] else nil
+		if quest and type(stepIndex) == "number" then
+			local steps = {}
+			-- only steps the party has reached: the journal never spoils what comes next
+			for index = 1, math.min(stepIndex, #quest.Steps) do
+				table.insert(steps, { Text = quest.Steps[index].Text, Done = index < stepIndex })
+			end
+			data.Quest = { Title = quest.Title, Steps = steps }
+		end
+	end
+	return data
+end
+
 local function watchSession()
 	local state = ReplicatedStorage:WaitForChild(Constants.Names.SessionState)
-	local currentObjective: string? = nil
+	sessionState = state
+
+	local shownKey: string? = nil
 	local function refreshObjective()
-		local id = state:GetAttribute(Attr.ObjectiveId)
-		local objective = if type(id) == "string" then Objectives[id] else nil
-		local announce = currentObjective ~= nil and id ~= currentObjective
-		currentObjective = id
+		local objective, key = currentObjective()
+		local announce = shownKey ~= nil and key ~= nil and key ~= shownKey
+		shownKey = key
 		hud:SetObjective(objective, announce)
-		if announce and objective then
+		if announce then
 			AudioController.Play("ObjectiveUpdated")
 		end
 	end
+
 	local function refreshParty()
 		local hostId = state:GetAttribute(Attr.HostUserId)
 		local entries = {}
 		for _, other in Players:GetPlayers() do
-			if other ~= player then
+			if other ~= player and other:GetAttribute(Attr.InGame) == true then
 				table.insert(entries, {
 					Name = other.DisplayName,
 					Health = number(other:GetAttribute(Attr.Health), 100),
@@ -260,26 +329,44 @@ local function watchSession()
 		if other == player then
 			return
 		end
-		for _, name in { Attr.Health, Attr.MaxHealth, Attr.Alive } do
+		for _, name in { Attr.Health, Attr.MaxHealth, Attr.Alive, Attr.InGame } do
 			other:GetAttributeChangedSignal(name):Connect(refreshParty)
 		end
 	end
 
-	state:GetAttributeChangedSignal(Attr.ObjectiveId):Connect(refreshObjective)
+	-- shared clues: documents whose JournalFlag the party has set
+	local flagToDocument = {}
+	for documentId, document in Documents do
+		if document.JournalFlag then
+			flagToDocument[Attr.FlagPrefix .. document.JournalFlag] = documentId
+		end
+	end
+	local function checkFlag(attribute: string)
+		local documentId = flagToDocument[attribute]
+		if documentId and state:GetAttribute(attribute) == true then
+			addToJournal(documentId)
+		end
+	end
+
+	for _, name in { Attr.QuestId, Attr.QuestStep, Attr.QuestProgress, Attr.QuestTotal } do
+		state:GetAttributeChangedSignal(name):Connect(refreshObjective)
+	end
 	state:GetAttributeChangedSignal(Attr.HostUserId):Connect(refreshParty)
+	state.AttributeChanged:Connect(checkFlag)
+	for attribute in state:GetAttributes() do
+		checkFlag(attribute)
+	end
 	Players.PlayerAdded:Connect(function(other)
 		watchPlayer(other)
 		refreshParty()
 	end)
-	Players.PlayerRemoving:Connect(function(other)
+	Players.PlayerRemoving:Connect(function()
 		task.defer(refreshParty)
-		if other ~= player then
-			UIController.Notify(("%s left the session."):format(other.DisplayName), "Party")
-		end
 	end)
 	for _, other in Players:GetPlayers() do
 		watchPlayer(other)
 	end
+	Localization.LanguageChanged:Connect(refreshParty)
 	refreshObjective()
 	refreshParty()
 end
@@ -304,33 +391,39 @@ local function updateScale(scale: UIScale)
 	scale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.65, 1.25)
 end
 
-function UIController.Start()
-	task.spawn(disableCoreGui)
-
-	local playerGui = player:WaitForChild("PlayerGui")
+-- A full-screen ScreenGui with the shared UI scale (also used by other controllers).
+function UIController.CreateScreen(name: string, displayOrder: number): ScreenGui
 	local gui = Create.new("ScreenGui", {
-		Name = "BlackwoodUI",
+		Name = name,
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		DisplayOrder = 5,
+		DisplayOrder = displayOrder,
 	})
-	root = gui
 	local scale = Create.new("UIScale", { Parent = gui })
 	updateScale(scale)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		updateScale(scale)
 	end)
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui
+end
+
+function UIController.Start()
+	task.spawn(disableCoreGui)
 
 	Button.OnClick = function()
 		AudioController.Play("UIClick")
 	end
 
+	local gui = UIController.CreateScreen("BlackwoodUI", 5)
+	local overlay = UIController.CreateScreen("BlackwoodOverlay", 20)
+
 	hud = Hud.new(gui)
 	notifications = Notifications.new(gui)
 	deathScreen = DeathScreen.new(gui)
-	reader = DocumentReader.new(gui, closeDocument)
-	pauseMenu = PauseMenu.new(gui, SettingsController.Definitions, {
+	reader = DocumentReader.new(overlay, closeDocument)
+	pauseMenu = PauseMenu.new(overlay, SettingsConfig.Definitions, SettingsConfig.Categories, {
 		GetSetting = SettingsController.Get,
 		SetSetting = SettingsController.Set,
 		GetBindings = function()
@@ -342,15 +435,13 @@ function UIController.Start()
 				end
 			end
 			table.insert(rows, {
-				Label = "Interact",
+				Label = "action.interact",
 				Keyboard = { Enum.KeyCode.E },
 				Gamepad = { Enum.KeyCode.ButtonX },
 			})
 			return rows
 		end,
-		GetJournal = function()
-			return journal
-		end,
+		GetJournal = journalData,
 		OpenDocument = function(id)
 			closePause()
 			UIController.OpenDocument(id)
@@ -365,18 +456,16 @@ function UIController.Start()
 
 	-- mobile pause button (Pause has no on-screen CAS button)
 	if UserInputService.TouchEnabled then
-		local pauseButton = Button.new(gui, "II", function()
+		local pauseButton = Button.new(hud.Frame, "II", function()
 			if pauseMenu.IsOpen then
 				closePause()
-			else
-				openPause()
+			elseif isInGame() then
+				UIController.OpenPause()
 			end
 		end, { Size = UDim2.fromOffset(44, 44), Name = "PauseButton" })
 		pauseButton.AnchorPoint = Vector2.new(1, 0)
 		pauseButton.Position = UDim2.new(1, -16, 0, 64)
 	end
-
-	gui.Parent = playerGui
 
 	InputController.Bind("Pause", function(state)
 		if state ~= Enum.UserInputState.Begin then
@@ -386,18 +475,19 @@ function UIController.Start()
 			closeDocument()
 		elseif pauseMenu.IsOpen then
 			closePause()
-		else
-			openPause()
+		elseif isInGame() then
+			UIController.OpenPause()
 		end
 	end)
 
 	-- server messages
 	NetClient.On("Notify", function(payload)
-		if type(payload) ~= "table" or type(payload.Text) ~= "string" then
+		if type(payload) ~= "table" or type(payload.Key) ~= "string" then
 			return
 		end
+		local args = if type(payload.Args) == "table" then payload.Args else nil
 		local kind = if NOTIFY_KINDS[payload.Kind] then payload.Kind else "Info"
-		UIController.Notify(payload.Text, kind)
+		UIController.Notify(payload.Key, args, kind)
 	end)
 	NetClient.On("OpenDocument", function(documentId)
 		if type(documentId) == "string" then
@@ -415,22 +505,17 @@ function UIController.Start()
 	player:GetAttributeChangedSignal(Attr.FlashlightBattery):Connect(refreshBattery)
 	player:GetAttributeChangedSignal(Attr.Alive):Connect(refreshAlive)
 	player:GetAttributeChangedSignal(Attr.Zone):Connect(refreshZone)
+	player:GetAttributeChangedSignal(Attr.ClientLoaded):Connect(refreshZone)
+	ClientState.Changed:Connect(function(kind)
+		if kind == "Hud" or kind == "Cursor" then
+			refreshHudVisible()
+		end
+	end)
 	refreshHealth()
 	refreshStamina()
 	refreshBattery()
 	refreshAlive()
-
-	-- first spawn after the loading screen: chapter card, then the location title
-	local function onLoaded()
-		if chapterShown or player:GetAttribute(Attr.ClientLoaded) ~= true then
-			return
-		end
-		chapterShown = true
-		hud:ShowChapterCard("CHAPTER ONE", "The Disappearance")
-		task.delay(7.5, refreshZone)
-	end
-	player:GetAttributeChangedSignal(Attr.ClientLoaded):Connect(onLoaded)
-	onLoaded()
+	refreshHudVisible()
 
 	task.spawn(watchSession)
 end

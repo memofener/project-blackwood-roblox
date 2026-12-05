@@ -23,21 +23,19 @@ local Attr = Constants.Attributes
 
 local Pickup = {}
 
-Pickup.ActionText = "Take"
+Pickup.ActionText = "prompt.take"
 
 local effects = {
 	Battery = function(player: Player, instance: Instance): boolean
 		local amount = instance:GetAttribute(Attr.PickupAmount) or InteractionConfig.Pickup.DefaultBatteryAmount
 		local added = FlashlightService.AddBattery(player, amount)
 		if added <= 0 then
-			NetServer.FireClient("Notify", player, {
-				Text = "Your flashlight is already fully charged.",
-				Kind = "Info",
-			})
+			NetServer.FireClient("Notify", player, { Key = "notify.battery_full", Kind = "Info" })
 			return false
 		end
 		NetServer.FireClient("Notify", player, {
-			Text = ("Batteries: flashlight +%d%%"):format(math.floor(added + 0.5)),
+			Key = "notify.battery_added",
+			Args = { amount = math.floor(added + 0.5) },
 			Kind = "Item",
 		})
 		return true

@@ -2,13 +2,17 @@
 	Bar
 	Labelled status bar (health, stamina, battery).
 
-	  local bar = Bar.new(parent, { Label = "HEALTH", Color = Theme.Colors.Health, LayoutOrder = 1 })
+	  local bar = Bar.new(parent, { Label = "hud.health", Color = Theme.Colors.Health, LayoutOrder = 1 })
+	  (Label is a localization key and stays translated when the language changes.)
 	  bar:Set(72, 100)                 -- fraction from value / max, text "72"
 	  bar:Set(40, 100, "40%")          -- custom value text
 	  bar:SetColor(Theme.Colors.BatteryLow)
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
 
 local UI = script.Parent.Parent
 local Theme = require(UI.Theme)
@@ -29,15 +33,16 @@ function Bar.new(parent: Instance, options)
 		LayoutOrder = options.LayoutOrder or 0,
 		Parent = parent,
 	})
-	Create.Text({
+	local label = Create.Text({
 		Name = "Label",
-		Text = options.Label,
+		Text = "",
 		Font = Theme.Fonts.Heading,
 		TextSize = Theme.TextSize.Small - 1,
 		TextColor3 = Theme.Colors.TextMuted,
 		Size = UDim2.new(0, 70, 1, 0),
 		Parent = self.Frame,
 	})
+	Localization.Bind(label, options.Label)
 	local track = Create.new("Frame", {
 		Name = "Track",
 		AnchorPoint = Vector2.new(0, 0.5),

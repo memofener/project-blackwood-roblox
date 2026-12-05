@@ -80,7 +80,7 @@ local function buildDiner(parent: Instance, rng: Random)
 		Locked = false, Glass = true, Color = rgb(120, 40, 34), ObjectText = "Millie's Diner",
 	})
 	Interactive.Door(model, building.DoorFrames.Back[1], 4, 8, {
-		Locked = true, LockedMessage = "Bolted from the outside.", ObjectText = "Back door",
+		Locked = true, LockedMessage = "locked.diner_back", ObjectText = "obj.back_door",
 	})
 
 	Structures.FacadeSign(model, cf, {
@@ -119,7 +119,7 @@ local function buildDiner(parent: Instance, rng: Random)
 	Interactive.Readable(Props.Paper(model, cf * CFrame.new(-6, floor + 3.4, 21.6), rgb(244, 240, 226)),
 		"diner_notice")
 	Interactive.Readable(Props.Paper(model, cf * CFrame.new(6.5, floor + 2.6, 8), rgb(214, 208, 190)),
-		"gazette_blackout", "Read newspaper")
+		"gazette_blackout", "prompt.read_newspaper")
 end
 
 --[[ Corner Mart (enterable) ----------------------------------------------------------- ]]
@@ -157,7 +157,7 @@ local function buildCornerMart(parent: Instance, rng: Random)
 		Locked = false, Glass = true, Color = rgb(60, 66, 70), ObjectText = "Corner Mart",
 	})
 	Interactive.Door(model, building.DoorFrames.Back[1], 4, 8, {
-		Locked = true, LockedMessage = "Storage. Locked.", ObjectText = "Back door",
+		Locked = true, LockedMessage = "locked.mart_back", ObjectText = "obj.back_door",
 	})
 	Structures.FacadeSign(model, cf, {
 		Text = "CORNER MART", Width = 24, Height = 2.6, Y = 10.4,
@@ -180,7 +180,7 @@ local function buildCornerMart(parent: Instance, rng: Random)
 	-- checkout counter by the door, with a battery pack on it
 	Props.Counter(model, cf * CFrame.new(15.5, floor, 13) * CFrame.Angles(0, math.pi / 2, 0), 9, rgb(60, 64, 70))
 	Box(model, cf * CFrame.new(15.5, floor + 4, 15), Vector3.new(1.6, 1.2, 1.4), M.SmoothPlastic, rgb(40, 40, 44))
-	Interactive.Pickup(Props.BatteryPack(model, cf * CFrame.new(15.2, floor + 3.4, 11)), "Battery", 40, "Batteries")
+	Interactive.Pickup(Props.BatteryPack(model, cf * CFrame.new(15.2, floor + 3.4, 11)), "Battery", 40, "obj.batteries")
 
 	for _, position in {
 		Vector3.new(-12, ceiling, 8), Vector3.new(4, ceiling, 8), Vector3.new(-12, ceiling, 24), Vector3.new(4, ceiling, 24),
@@ -199,40 +199,40 @@ local SOLID_BUILDINGS = {
 	{
 		Lot = "PoliceStation", Height = 24, Floors = 2, Material = M.Concrete, Color = rgb(168, 158, 138),
 		TrimColor = rgb(214, 208, 192), LitChance = 0.35, SideWindows = true,
-		Door = { Width = 6, Height = 9, LockedMessage = "Closed for the night. A note on the glass: \"Emergencies: dial 911.\"",
-			ObjectText = "Police Department", Glass = true },
+		Door = { Width = 6, Height = 9, LockedMessage = "locked.police",
+			ObjectText = "obj.police", Glass = true },
 		Sign = { Text = "BLACKWOOD POLICE DEPARTMENT", Width = 40, Height = 2.6, Y = 10.5,
 			Font = Enum.Font.Garamond, TextColor = rgb(222, 196, 120), Background = rgb(28, 32, 40) },
 	},
 	{
 		Lot = "Hardware", Height = 14, Material = M.Brick, Color = rgb(120, 66, 52), Storefront = true,
-		Door = { X = 8, LockedMessage = "Closed. Hours: 8 AM - 6 PM.", ObjectText = "Pine Hardware" },
+		Door = { X = 8, LockedMessage = "locked.hardware", ObjectText = "Pine Hardware" },
 		Sign = { Text = "PINE HARDWARE", Width = 22, Height = 2.4, Y = 12, TextColor = rgb(236, 228, 200),
 			Background = rgb(40, 66, 44) },
 		Awning = rgb(46, 84, 56),
 	},
 	{
 		Lot = "Gazette", Height = 24, Floors = 2, Material = M.Brick, Color = rgb(92, 60, 52), LitChance = 0.15,
-		Door = { X = -9, LockedMessage = "The Gazette office is dark.", ObjectText = "Blackwood Gazette" },
+		Door = { X = -9, LockedMessage = "locked.gazette", ObjectText = "Blackwood Gazette" },
 		Sign = { Text = "THE BLACKWOOD GAZETTE", Width = 26, Height = 2.4, Y = 10.4, Font = Enum.Font.Garamond,
 			TextColor = rgb(232, 226, 210), Background = rgb(20, 20, 22) },
 	},
 	{
 		Lot = "Pharmacy", Height = 14, Material = M.Concrete, Color = rgb(190, 186, 176), Storefront = true,
-		Door = { X = -10, LockedMessage = "Closed. A sign says the pharmacist is \"out sick until further notice.\"",
-			ObjectText = "Pharmacy", Glass = true },
+		Door = { X = -10, LockedMessage = "locked.pharmacy",
+			ObjectText = "obj.pharmacy", Glass = true },
 		Sign = { Text = "PHARMACY", Width = 20, Height = 2.4, Y = 12, TextColor = rgb(120, 220, 140),
 			Background = rgb(22, 30, 26), Glow = true },
 	},
 	{
 		Lot = "ForLease", Height = 13, Material = M.Brick, Color = rgb(104, 92, 84), Storefront = true, LitChance = 0,
-		Door = { LockedMessage = "Empty. Dust on the floor inside.", ObjectText = "Vacant shop" },
+		Door = { LockedMessage = "locked.vacant", ObjectText = "obj.vacant_shop" },
 		Sign = { Text = "FOR LEASE - CALL 555-0198", Width = 18, Height = 1.6, Y = 11.4, TextColor = rgb(30, 30, 30),
 			Background = rgb(226, 220, 204) },
 	},
 	{
 		Lot = "Tavern", Height = 15, Material = M.Brick, Color = rgb(70, 52, 46), LitChance = 0.1,
-		Door = { X = 12, LockedMessage = "Closed. Handwritten: \"Back Monday.\"", ObjectText = "The Hollow Oak" },
+		Door = { X = 12, LockedMessage = "locked.tavern", ObjectText = "The Hollow Oak" },
 		Sign = { Text = "THE HOLLOW OAK", Width = 22, Height = 2.6, Y = 12.2, Font = Enum.Font.Garamond,
 			TextColor = rgb(255, 186, 96), Background = rgb(26, 20, 16), Glow = true },
 		Awning = rgb(70, 30, 28),
@@ -240,21 +240,21 @@ local SOLID_BUILDINGS = {
 	{
 		Lot = "Laundromat", Height = 13, Material = M.Concrete, Color = rgb(150, 160, 168), Storefront = true,
 		LitChance = 0.7,
-		Door = { X = 10, LockedMessage = "Closed. The machines inside are still turning.", ObjectText = "Laundromat",
+		Door = { X = 10, LockedMessage = "locked.laundromat", ObjectText = "obj.laundromat",
 			Glass = true },
 		Sign = { Text = "SUDS LAUNDROMAT", Width = 22, Height = 2.2, Y = 11, TextColor = rgb(140, 200, 255),
 			Background = rgb(20, 28, 40), Glow = true },
 	},
 	{
 		Lot = "Bank", Height = 22, Floors = 2, Material = M.Concrete, Color = rgb(196, 192, 182), LitChance = 0.05,
-		Door = { Width = 6, Height = 9, LockedMessage = "Locked. The ATM screen reads OUT OF SERVICE.",
+		Door = { Width = 6, Height = 9, LockedMessage = "locked.bank",
 			ObjectText = "First Bank of Blackwood", Glass = true },
 		Sign = { Text = "FIRST BANK OF BLACKWOOD", Width = 30, Height = 2.2, Y = 10.4, Font = Enum.Font.Garamond,
 			TextColor = rgb(40, 40, 44), Background = rgb(214, 210, 198) },
 	},
 	{
 		Lot = "VideoStore", Height = 14, Material = M.Brick, Color = rgb(84, 70, 92), Storefront = true, LitChance = 0,
-		Door = { X = -10, LockedMessage = "Closed for good. Faded movie posters still hang inside.",
+		Door = { X = -10, LockedMessage = "locked.video",
 			ObjectText = "Video World" },
 		Sign = { Text = "VIDEO WORLD", Width = 20, Height = 2.6, Y = 12, Font = Enum.Font.GothamBlack,
 			TextColor = rgb(255, 120, 200), Background = rgb(28, 20, 32) },
@@ -348,7 +348,7 @@ local function buildGasStation(parent: Instance, rng: Random)
 	Structures.Solid(model, CFrame.lookAt(kioskFront, kioskFront + Vector3.new(0, 0, -1)), {
 		Name = "NorthwayKiosk", Width = 26, Depth = 14, Height = 11, Material = M.Concrete, Color = rgb(196, 194, 188),
 		TrimColor = rgb(32, 62, 124), Storefront = true, LitChance = 0.9, Roof = "Flat", Parapet = 1.5,
-		Door = { X = 7, LockedMessage = "Closed at 11. The lights are on inside, but nobody is at the register.",
+		Door = { X = 7, LockedMessage = "locked.foodmart",
 			ObjectText = "Northway Food Mart", Glass = true },
 		Sign = { Text = "FOOD MART", Width = 14, Height = 1.8, Y = 9.6, TextColor = rgb(236, 242, 255),
 			Background = rgb(32, 62, 124), Glow = true },

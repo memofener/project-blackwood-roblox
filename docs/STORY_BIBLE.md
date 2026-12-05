@@ -94,8 +94,8 @@ ECHO runs its long tests on the same schedule. A late-game clue is the test cale
 
 | # | Chapter | Story beats | Revealed to the player |
 | --- | --- | --- | --- |
-| 1 | **The Disappearance** | Find Ethan's note at the house. Go to the lookout at night. Ethan is not there. Find the ranger log. First scare: the tower's radio comes on by itself with the hum. Meet Arthur, who saw your flashlights from the road | Ethan is missing. Blackouts, the hum and "Northfield" are connected somehow. Clara Reyes went missing five years ago |
-| 2 | **The First Clue** | Ethan's phone with the recording. Arthur cleans up the audio in his workshop. Town investigation: the Gazette archive, the police department (they will not help), and Laura Miller | The signal is a repeating engineered pattern, not natural. Earlier disappearances followed blackouts. A Northfield memo signed "R.H." |
+| 1 | **The Disappearance** | Find Ethan's note at the house. Go to the lookout at night. Ethan is not there. Find his phone (damaged recording) and the ranger log. First scare: the tower's radio comes on by itself with the hum. Meet Arthur, who saw your flashlights from the road | Ethan is missing. Blackouts, the hum and "Northfield" are connected somehow. Clara Reyes went missing five years ago |
+| 2 | **The First Clue** | Arthur restores the damaged recording from Ethan's phone in his workshop. Town investigation: the Gazette archive, the police department (they will not help), and Laura Miller | The signal is a repeating engineered pattern, not natural. Earlier disappearances followed blackouts. A Northfield memo signed "R.H." |
 | 3 | **The Forest** | Night expedition north of the lookout. Find Dawes. Survey markers lead to a fenced shaft. First encounter with Northfield security. A Listener walks past the party in a trance | Northfield is moving people through the forest. Listeners are real people. Hayes is named (Dawes saw him at the shaft) |
 | 4 | **ECHO** | Infiltrate the Research Site. Find the ECHO archive. Hayes speaks to the party over the facility PA and knows their names | What ECHO is, and Arthur's name on the 1990s design documents. Hayes appears in person at the end of the chapter |
 | 5 | **Betrayal** | Arthur confronts the party about the archive. Hayes offers Arthur a deal: Clara for the recording and the people who heard it. Arthur accepts and leads security to the party's hideout. The party is captured or escapes depending on play | Clara is Arthur's granddaughter. Arthur betrays the party, and why |
@@ -124,7 +124,8 @@ Hidden state that feeds the endings:
 - **One story per server.** Story progress belongs to the party and is advanced only by
   the server.
 - **Shared beats:** cutscenes and story dialogue play for everyone at once. A late joiner
-  gets a recap card, never a replay.
+  gets a recap in the menu and, if a cutscene is running, joins it at the current moment;
+  nobody gets a replay.
 - **Choices:** a party vote with a timer. A tie goes to the host. In solo play the single
   player decides.
 - **Clues:** readable documents are shared world objects. When one player reads a clue
@@ -133,7 +134,20 @@ Hidden state that feeds the endings:
 - **Personal progress** is saved per player (Phase 7): which chapters each player has
   completed, their own choices, and their collectibles.
 
-## Canon already in the game (Milestone 1)
+## Language
+
+The game is German first, English second (`Shared/Localization/de.luau`, `en.luau`).
+
+- The party is addressed as **„ihr“**; a single player (HUD, tips, personal conversations)
+  as **„du“**. The teenagers say **„Sie“** to adults (Arthur, Millie).
+- Arthur speaks plainly and briefly, a little gruff; Millie calls everyone **„Schätzchen“**
+  ("sweetheart").
+- Place names stay English (Main Street, Millie's Diner, Blackwood Forest), as do the signs
+  in the world: Blackwood is a town in the United States. Generic places are translated
+  (Rangerstation 4, Alter Forstweg).
+- Write German first, then English with the same meaning and the same placeholders.
+
+## Canon already in the game (Milestone 1 + Phase 4)
 
 Keep these consistent:
 
@@ -151,3 +165,44 @@ Keep these consistent:
   Chapter 1 scare opens it).
 - **Signs:** "OLD LOGGING RD — NO VEHICLES BEYOND THIS POINT", "NORTHFIELD ENERGY SURVEY
   AREA — NO TRESPASSING", "RANGER STATION 4 — BLACKWOOD STATE FOREST".
+
+**Added in Phase 4 (Chapter 1 as playable):**
+
+- **Timeline of the evening (Thu Oct 17, 2024):** Ethan buys two burgers to go at Millie's
+  in the afternoon and asks whether the logging road is still passable. Laura texts him at
+  18:31 that she is on night shift from 7. His friends call him six times, the last at
+  20:39; he does not answer. At **20:47** he writes a message he never sends. The game
+  starts at **20:51**; the meeting was set for 9 PM. When the party arrives, he is gone.
+- **The intro** says: Thursday, Oct 17, 2024; the third blackout this month, Northfield
+  blames "aging lines"; Ethan wanted to show the friends something tonight and has not
+  answered his phone for hours; he left them a message at home.
+- **Ethan's phone** lies in the grass at the foot of the tower ladder (screen on, red LED
+  blinking, battery 3 %). Contents: 6 missed calls (last 20:39); Mom at 18:31 "At the
+  hospital from 7, night shift. Food's in the fridge. Love you"; the unsent draft from
+  20:47: "already up here. the signal is WAY stronger up here. there's a radio running in
+  the cab even though everything's locked. come quick"; voice memo **SIGNAL_1017 · 2:47**,
+  "Playback not possible. File damaged." (Arthur restores it in Chapter 2.)
+- **The signal event** happens once the party has the phone and the ranger log: a deep hum
+  from no direction, the radio in the padlocked cab switches itself on, a tone "like a dial
+  tone held too long", the brand-new padlock springs open, then silence. Flashlights
+  flicker while it lasts.
+- **Arthur's introduction:** he saw the flashlights from the road, comes up the logging
+  road with his own flashlight and is first shown as "Stranger". He introduces himself as
+  a man who fixes radios in town and "used to work in radio engineering" (true, but hides
+  ECHO). He taught Ethan to build a radio. He has heard the hum on his equipment for weeks,
+  each time before a blackout, each time stronger. Advice: lights off, get down, no sound;
+  save batteries. If the party refuses to go home: "Five years ago someone said that too.
+  She never came home." (Clara; not explained.) His truck is at the gate; he drives the
+  road once more to look for Ethan. Ending: "Tomorrow morning, at my workshop. And you
+  don't tell anyone about this."
+- **Choices recorded for later chapters:** flag `MetArthur`; `ShowedArthurPhone` (+1
+  `ArthurTrust`) or `HidPhoneFromArthur`; being rude to him (−1 `ArthurTrust`); agreeing to
+  wait until morning (+1 `ArthurTrust`). Chapter 2 should react to `HidPhoneFromArthur`
+  (the party still has to bring him the phone).
+- **Millie** (diner, behind the counter): saw Ethan in the afternoon (see timeline), told
+  him to stay off the roads at night like everyone; on the blackouts: "Northfield says it's
+  old lines", the dogs start first, then the hum; on Arthur: comes in for coffee every few
+  weeks, talks to nobody, used to work for "some big company" and won't talk about it.
+- **After the ending** the beacon on the tower keeps blinking, "as if it were counting".
+- **World details:** the gas station shop is locked although it should be open, lights on,
+  nobody at the register.

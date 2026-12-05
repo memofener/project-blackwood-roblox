@@ -19,7 +19,7 @@ local Attr = Constants.Attributes
 
 local LightSwitch = {}
 
-LightSwitch.ActionText = "Flip switch"
+LightSwitch.ActionText = "prompt.switch"
 
 local function applyGroup(group: string, on: boolean)
 	for _, instance in CollectionService:GetTagged(Constants.Tags.SwitchLight) do

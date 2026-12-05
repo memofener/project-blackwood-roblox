@@ -10,11 +10,15 @@
    (objective, story flags, doors, pickups) lives on the server and replicates to everyone,
    including late joiners.
 3. **Data and tuning live outside code.** `Shared/Config/*` holds balancing values,
-   `Shared/Data/*` holds content (documents, objectives, zones, layout). Systems read
-   them; designers can change them without touching logic.
-4. **Small modules with one job each.** Pure logic (stamina, rate limiting, validation,
+   `Shared/Data/*` holds content (documents, quests, dialogues, cutscenes, NPCs, zones,
+   layout). Systems read them; designers can change them without touching logic.
+4. **Every player-visible text is a localization key.** Code and data reference keys such
+   as `"hud.health"`; `Shared/Localization` turns them into German (primary) or English on
+   each client. The server never formats text: it sends keys plus parameters, so players
+   with different languages share one session.
+5. **Small modules with one job each.** Pure logic (stamina, rate limiting, validation,
    clock maths, wall cutting) is separate from Roblox side effects so it can be unit tested.
-5. **Streaming-aware.** `StreamingEnabled` is on. Clients never assume a world instance
+6. **Streaming-aware.** `StreamingEnabled` is on. Clients never assume a world instance
    exists; tag-driven systems register instances as they stream in and forget them when
    they stream out. Party UI reads `Player` attributes, which always replicate, instead of
    characters.
@@ -27,7 +31,8 @@ ReplicatedFirst
 ReplicatedStorage
   Shared                                   src/shared
     Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds)
-    Data/        content (WorldLayout, Zones, Documents, Objectives)
+    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs)
+    Localization/ init (lookup, formatting, binding) + de (primary) + en
     Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath)
     Net/Remotes  every network message, its direction, rate limit and argument validators
     Constants    tag, attribute and instance names shared by both sides
@@ -38,9 +43,12 @@ ServerScriptService
     Main          bootstrap: require -> Init all -> Start all
     TestRunner    Studio only: runs ServerStorage.Tests
     Net/NetServer remote creation + security pipeline
-    Services/     ZoneService, SessionService, WorldService, EnvironmentService, PlayerService,
-                  MovementService, FlashlightService, InteractionService
-    Interactions/ Door, LightSwitch, Pickup, Readable (handlers for InteractionService)
+    Services/     ZoneService, SessionService, WorldService, EnvironmentService, FocusService,
+                  PlayerService, MovementService, FlashlightService, QuestService,
+                  CutsceneService, NPCService, DialogueService, LobbyService,
+                  InteractionService, StoryService
+    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk (handlers for InteractionService)
+    Story/        Chapter1 (scripted moments of chapter 1)
     World/        WorldBuilder + Builder/ (primitives, walls, structures, props, nature, terrain)
                   + Layout/ (Streets, Downtown, Residential, Forest)
 ServerStorage
@@ -49,8 +57,11 @@ StarterPlayer
   StarterPlayerScripts/Client              src/client
     Main          bootstrap (same pattern as the server)
     Net/NetClient
-    Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Flashlight, Environment
-    UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, DeathScreen, Components/
+    Modules/      ClientState (who blocks gameplay, movement, prompts, cursor, HUD)
+    Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Cinematic, Menu,
+                  Dialogue, Tutorial, Flashlight, Environment
+    UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, DeathScreen,
+                  MainMenu, DialogueBox, HintPanel, Components/
   StarterCharacterScripts/Health           src/character (disables default regeneration)
 Workspace
   World          generated at runtime (or baked, see SETUP.md)
@@ -77,13 +88,36 @@ ModuleScript with optional `Init()` and `Start()`:
 Errors in one module's `Init` or `Start` are caught and logged without stopping the others.
 
 **Server order:** NetServer → ZoneService → SessionService → WorldService →
-EnvironmentService → PlayerService → MovementService → FlashlightService →
-InteractionService.
+EnvironmentService → FocusService → PlayerService → MovementService → FlashlightService →
+QuestService → CutsceneService → NPCService → DialogueService → LobbyService →
+InteractionService → StoryService.
+
+**Client order:** Settings → Input → Audio → Interaction → UI → Movement → Camera →
+Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment.
+
+**Session flow** (`SessionState.Phase`: Lobby → Intro → Playing):
+
+1. A joining player gets **no character**. `Player.InGame = false`; the client shows the
+   loading screen, then the main menu over the looping `menu` camera flight.
+   `FocusService` points the player's `ReplicationFocus` at the menu view, so that area
+   streams in without a character.
+2. **Lobby:** the host starts the game (`LobbyStart`), or all players are ready
+   (`LobbySetReady`) and a short countdown runs. The clock stands still at the story's
+   start hour while the lobby is open.
+3. **Intro:** `LobbyService` resets the clock, puts every player in the game
+   (`InGame = true`, `PlayerService.EnterGame` spawns the character), and plays the `intro`
+   cutscene through `CutsceneService.Play`, which yields until it ends or is skipped.
+4. **Playing:** `LobbyService.GameStarted` fires; `StoryService` starts chapter 1
+   (`QuestService.Start(GameConfig.FirstQuest)`).
+5. **Late join:** a player who arrives later sees a recap in the menu and presses Join
+   (`RequestJoinGame`). They spawn next to a living teammate.
 
 **Player spawn:**
 
-1. `PlayerService` waits for `WorldService` to be ready.
+1. `PlayerService` waits for `WorldService` to be ready and for the player to be in the
+   game (`InGame`).
 2. It streams the area around the spawn point for that player, then loads the character.
+   Spawn point: the house before the story starts, next to a teammate afterwards.
 3. It positions and configures the character and fires `CharacterReady`.
 4. Other services subscribe to `CharacterReady`, not `CharacterAdded`, so they always
    receive a configured, placed character.
@@ -98,9 +132,18 @@ All messages are declared in `Shared/Net/Remotes.luau`:
 | ReportJump | client → server | RemoteEvent | 3, 2 | no arguments |
 | ToggleFlashlight | client → server | RemoteEvent | 4, 4 | no arguments |
 | ReportLook | client → server | UnreliableRemoteEvent | 20, 15 | unit Vector3 (±0.05) |
-| Notify | server → client | RemoteEvent | | |
+| LobbySetReady | client → server | RemoteEvent | 4, 2 | boolean |
+| LobbyStart | client → server | RemoteEvent | 2, 1 | no arguments; host only, lobby only |
+| RequestJoinGame | client → server | RemoteEvent | 2, 1 | no arguments; only after the game started |
+| CutsceneSkipVote | client → server | RemoteEvent | 3, 2 | no arguments; skippable cutscene, player in game |
+| DialogueContinue | client → server | RemoteEvent | 6, 4 | integer token; must be the player's conversation |
+| DialogueChoose | client → server | RemoteEvent | 6, 4 | integer token, choice index 1–8; one vote per choice |
+| Notify | server → client | RemoteEvent | | key + parameters |
 | OpenDocument | server → client | RemoteEvent | | |
 | PlaySound | server → client | RemoteEvent | | |
+| DialogueUpdate | server → client | RemoteEvent | | |
+| ShowCaption | server → client | RemoteEvent | | key, duration, speaker key |
+| StoryEvent | server → client | RemoteEvent | | e.g. `{ Kind = "Hint", Id }` |
 
 `NetServer.On(name, handler)` wraps every client → server handler in three steps:
 
@@ -136,8 +179,54 @@ Handlers then do the work: door tween, battery charge, document open plus party 
 | Health, stamina, battery, movement state, zone | `Player` attributes | Replicate to everyone even when the character is streamed out, so the party UI keeps working |
 | Flashlight on, look direction | Character attributes | Only meaningful while the character is visible |
 | Clock, weather, world ready | `Workspace` attributes | Global; clients extrapolate the clock, so there is no per-frame traffic |
-| Objective, story flags, host | `ReplicatedStorage.SessionState` attributes | Party-wide and late-join safe |
+| Phase, host, quest step and progress, story flags and counters, running cutscene and its start time, skip votes | `ReplicatedStorage.SessionState` attributes | Party-wide and late-join safe |
+| In game, ready | `Player` attributes | The menu and party list show everyone's state |
+| NPC name shown, conversation available | NPC model attributes (`NameKey`, `DialogueId`) | The Talk prompt follows them |
+| Running conversation | `DialogueUpdate` messages per participant | Contains the player's own vote; late joiners of a party conversation get the current state |
 | Doors, pickups, lights | The instances themselves | Normal replication |
+
+## Story systems
+
+All of them run on the server; clients only display.
+
+- **QuestService** runs one party quest at a time (`Data/Quests`). A step completes when
+  all of its required events happened (`DocumentRead`, `ZoneEntered`, `ItemFound`,
+  `DialogueFinished`, `Story`), in any order and including events from before the step
+  started; or, for `Scripted` steps, when the chapter script says so. Progress replicates
+  through SessionState, so the HUD, the journal and the late-join recap all read it.
+- **Effects** are small data tables (`{ SetFlag = "MetArthur", AddCounter = { ArthurTrust = 1 } }`)
+  applied by `SessionService.ApplyEffects`. Flags and counters are built in; other services
+  register their own effect names (`QuestEvent`, `RevealName`, `Hint`), so data files can
+  trigger them without code.
+- **CutsceneService** publishes the cutscene id and its server start time. Each client
+  renders the timeline (`Data/Cutscenes`: shots, fades, captions, cards) from that time,
+  so everyone sees the same moment and late joiners jump in at the right place. Skipping
+  is a vote of every player in the game. `FocusService` moves each viewer's streaming
+  focus along with the camera.
+- **NPCService** builds R15 NPCs from `HumanoidDescription` values with primitive props,
+  walks them along paths (with a teleport fallback when stuck) and turns them towards
+  players. Their name is a key that changes when the party learns it.
+- **DialogueService** runs conversations (`Data/Dialogues`). Party mode: everyone in the
+  game takes part; lines advance when all pressed continue or after a reading time;
+  choices are a timed vote (majority, tie to the host's vote). Personal mode: one player,
+  no timers on lines, ends when they walk away or idle.
+- **StoryService** and `Story/Chapter1` script the chapter's moments (captions, the signal
+  event with `Workspace.SignalInterference`, Arthur's arrival, the ending). Each scripted
+  step completes even if something inside it fails, so a party can never get stuck.
+
+## Localization
+
+- `Shared/Localization/de.luau` is the primary table and contains every key; `en.luau`
+  mirrors it. Missing English text falls back to German; an unknown key shows as written.
+- Keys are lower-case dotted identifiers (`doc.ethan_note.body`). Placeholders are
+  `{name}`; a parameter that is itself a key is translated too (an item name inside a
+  notification).
+- `Localization.Bind(label, key, params)` keeps a label translated when the language
+  changes; `Button` and `Bar` bind automatically when given a key.
+- The Language setting (Deutsch, English, Automatisch = Roblox locale) is applied on the
+  client only.
+- `tools/luau_check.py` fails on a key that is used but missing, on keys that differ
+  between the languages and on mismatched placeholders.
 
 ## World generation
 
@@ -172,19 +261,32 @@ workflow in SETUP.md lets designers move to hand-built geometry without code cha
 | Controller | Responsibility |
 | --- | --- |
 | `SettingsController` | Validated live settings and a `Changed` signal |
-| `InputController` | Named actions via ContextActionService: keyboard, gamepad and touch buttons; gameplay input is suspended while menus are open |
+| `InputController` | Named actions via ContextActionService: keyboard, gamepad and touch buttons; gameplay input is suspended while anything blocks "Gameplay" in `ClientState` |
 | `CameraController` | Wraps the default camera (keeps its input, occlusion and zoom). Adds first / third person, shoulder offset, crouch, FOV, bobbing, shake and first-person body visibility. Render order: Camera−1 undo, Camera default, Camera+1 effects, Camera+2 flashlight aim |
 | `MovementController` | Sprint and crouch with prediction and server reconciliation; jump reporting |
 | `FlashlightController` | Local aim, throttled look reports, remote beam smoothing, low-battery flicker |
 | `InteractionController` | Custom prompt UI and touch / click forwarding |
 | `EnvironmentController` | Lighting from the clock and weather, zone fog, night, flicker and blink lights |
 | `AudioController` | One-shots, zone ambience crossfades, volumes (asset IDs pending) |
-| `UIController` | ScreenGui, HUD wiring, notifications, document reader, pause menu, death screen, modal handling |
+| `UIController` | ScreenGuis, HUD wiring (objective from the quest state), notifications, document reader, pause menu with journal, death screen, modal handling |
+| `CinematicController` | Story cutscenes and the menu camera flight, letterbox, fades, captions, chapter cards, hold-to-skip vote |
+| `MenuController` | Main menu and lobby: party list, ready / start, late-join recap and Join |
+| `DialogueController` | Conversation panel, continue and choice input, vote display |
+| `TutorialController` | One-time contextual tips, adapted to the input device |
+
+`ClientState` decides what is allowed on the client. Each system sets a *reason* with the
+kinds it blocks (`Gameplay`, `Movement`, `Prompts`, `Cursor`, `Hud`): `Menu`, `Cutscene`,
+`Dialogue` and modal windows. Controllers ask `ClientState.IsBlocked(kind)` instead of
+knowing about each other.
 
 ## Conventions
 
 - **Names:** Services are `*Service` (server), controllers are `*Controller` (client).
   Attribute and tag names come from `Shared/Constants`, never string literals.
+- **Texts:** never write player-visible text in code or data: add a key to `de.luau` and
+  `en.luau`. Proper names (Pine Hardware, Millie's Diner) may stay literal.
+- **Threads:** cancel only threads whose `coroutine.status` is `"suspended"`. A signal
+  can resume a waiting thread from inside the thread you would cancel.
 - **Config values** are named with units in comments (studs, seconds, studs/s).
 - **Files:** `*.server.luau` is a Script, `*.client.luau` a LocalScript, `*.luau` a ModuleScript.
 - **Statements:** never start a statement with `(`. Luau may read it as a call on the

@@ -8,6 +8,10 @@
 	click sound without making components depend on the audio system.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
+
 local UI = script.Parent.Parent
 local Theme = require(UI.Theme)
 local Create = require(UI.Create)
@@ -36,6 +40,9 @@ function Button.new(parent: Instance, text: string, onActivated: () -> (), optio
 		Selectable = true,
 		Parent = parent,
 	}, { Create.Corner() })
+	if Localization.LooksLikeKey(text) then
+		Localization.Bind(button, text)
+	end
 	local function setHover(hovered: boolean)
 		button.BackgroundColor3 = if hovered then hoverColor else baseColor
 	end

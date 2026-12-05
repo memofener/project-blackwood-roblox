@@ -1,13 +1,18 @@
 --[[
 	DocumentReader
-	Full-screen reader for notes, newspapers, posters and logs (Shared/Data/Documents).
-	Each Style gets its own paper colour and typeface so documents feel physical.
+	Full-screen reader for notes, newspapers, posters, logs and phone screens
+	(Shared/Data/Documents). Each Style gets its own paper colour and typeface so documents
+	feel physical. Texts come from the language tables (doc.<id>.title / .subtitle / .body)
+	and follow language changes while the reader is open.
 
 	The reader is opened by the server's OpenDocument remote (the server decides what a
 	player may read) or from the journal in the pause menu.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
 
 local UI = script.Parent
 local Theme = require(UI.Theme)
@@ -54,6 +59,16 @@ local STYLES = {
 		BodySize = 18,
 		Width = 560,
 	},
+	-- a phone lock screen / notification list (dark, narrow, rounded)
+	Phone = {
+		Paper = rgb(16, 18, 24),
+		Ink = rgb(226, 230, 238),
+		TitleFont = Enum.Font.GothamMedium,
+		BodyFont = Enum.Font.Gotham,
+		BodySize = 17,
+		Width = 360,
+		Corner = 26,
+	},
 }
 
 function DocumentReader.new(root: Instance, onCloseRequested: () -> ())
@@ -78,9 +93,10 @@ function DocumentReader.new(root: Instance, onCloseRequested: () -> ())
 		BorderSizePixel = 0,
 		Parent = self.Frame,
 	}, {
-		Create.Corner(UDim.new(0, 3)),
 		Create.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 640) }),
 	})
+	self.Corner = Create.Corner(UDim.new(0, 3))
+	self.Corner.Parent = self.Paper
 	self.Scroll = Create.new("ScrollingFrame", {
 		Name = "Content",
 		Size = UDim2.new(1, 0, 1, 0),
@@ -119,7 +135,7 @@ function DocumentReader.new(root: Instance, onCloseRequested: () -> ())
 		Parent = self.Scroll,
 	})
 
-	self.CloseButton = Button.new(self.Frame, "Close", onCloseRequested, {
+	self.CloseButton = Button.new(self.Frame, "ui.close", onCloseRequested, {
 		Size = UDim2.new(0, 160, 0, 40),
 		Name = "Close",
 	})
@@ -138,23 +154,36 @@ function DocumentReader.new(root: Instance, onCloseRequested: () -> ())
 	return self
 end
 
-function DocumentReader:Open(document, closeHint: string)
+-- documentId: key prefix doc.<id>; closeHint: localization key (or "" for none)
+function DocumentReader:Open(documentId: string, document, closeHint: string)
 	local style = STYLES[document.Style] or STYLES.Note
+	local prefix = "doc." .. documentId
 	self.Paper.BackgroundColor3 = style.Paper
 	self.Paper.Size = UDim2.new(0, style.Width, 0.72, 0)
-	self.Title.Text = document.Title
+	self.Corner.CornerRadius = UDim.new(0, style.Corner or 3)
+	Localization.Bind(self.Title, prefix .. ".title")
 	self.Title.Font = style.TitleFont
-	self.Title.TextSize = if document.Style == "Poster" then 44 else 28
+	self.Title.TextSize = if document.Style == "Poster" then 44 elseif document.Style == "Phone" then 22 else 28
 	self.Title.TextColor3 = style.Ink
-	self.Subtitle.Text = document.Subtitle or ""
+	if Localization.Has(prefix .. ".subtitle") then
+		Localization.Bind(self.Subtitle, prefix .. ".subtitle")
+	else
+		Localization.Unbind(self.Subtitle)
+		self.Subtitle.Text = ""
+	end
 	self.Subtitle.TextColor3 = style.Ink:Lerp(style.Paper, 0.35)
-	self.Body.Text = document.Body
+	Localization.Bind(self.Body, prefix .. ".body")
 	self.Body.Font = style.BodyFont
 	self.Body.TextSize = style.BodySize
 	self.Body.TextColor3 = style.Ink
 	self.Body.TextXAlignment = if document.Style == "Poster" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 	self.Scroll.CanvasPosition = Vector2.zero
-	self.Hint.Text = closeHint
+	if closeHint ~= "" then
+		Localization.Bind(self.Hint, closeHint)
+	else
+		Localization.Unbind(self.Hint)
+		self.Hint.Text = ""
+	end
 
 	self.IsOpen = true
 	self.Frame.Visible = true

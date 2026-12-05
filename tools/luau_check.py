@@ -16,6 +16,11 @@ in hand-written Luau before the code ever reaches Roblox Studio:
   4. Remote names/directions: NetServer/NetClient usages must match Net/Remotes.luau.
   5. Identifier typos: lower-case identifiers used but never declared in the file.
   6. ModuleScripts must end with a top-level `return`.
+  7. Localization: every key-like string literal ("hud.health") and every key built from
+     data (doc.<id>.title, settings.category.<name>, ...) must exist in the German table;
+     German and English must have the same keys and the same {placeholders}.
+  8. Sound names passed to AudioController.Play / the "PlaySound" remote must have a slot
+     in Config/Audio.Sounds.
 
 It is NOT a type checker. Run luau-lsp / selene as well when they are available.
 
@@ -713,6 +718,145 @@ def check_identifiers(toks, rep: FileReport):
 
 # --------------------------------------------------------------------------- main
 
+# --------------------------------------------------------------------------- localization
+
+KEY_RE = re.compile(r"^[a-z_][A-Za-z0-9_]*\.[A-Za-z0-9_.]+$")
+PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_]+)\}")
+LOCALIZATION_DIR = os.path.normpath(os.path.join(ROOT, "src/shared/Localization"))
+
+
+def string_table(toks, rep: FileReport):
+    """Flat `return { ["key"] = "a" .. "b", ... }` -> {key: (text, line)}."""
+    out = {}
+    n = len(toks)
+    for i in range(n - 4):
+        if toks[i].value == "[" and toks[i].kind == "op" and toks[i + 1].kind == "string" \
+                and toks[i + 2].value == "]" and toks[i + 3].value == "=":
+            key = toks[i + 1].value
+            parts = []
+            j = i + 4
+            while j < n and toks[j].kind == "string":
+                parts.append(toks[j].value)
+                if toks[j + 1].value == "..":
+                    j += 2
+                else:
+                    break
+            if not parts:
+                rep.err(toks[i].line, f"localization value for '{key}' is not a plain string")
+            if key in out:
+                rep.err(toks[i].line, f"duplicate localization key '{key}'")
+            out[key] = ("".join(parts), toks[i].line)
+    return out
+
+
+def read_source(rel):
+    path = os.path.join(ROOT, rel)
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def derived_keys():
+    """Keys the code builds at runtime from data ("doc." .. id .. ".title", ...)."""
+    keys = {}
+
+    def need(key, origin):
+        keys.setdefault(key, origin)
+
+    docs = read_source("src/shared/Data/Documents.luau")
+    for doc_id in re.findall(r"^\t([a-z_][a-z0-9_]*) = \{", docs, re.M):
+        need(f"doc.{doc_id}.title", "Data/Documents.luau")
+        need(f"doc.{doc_id}.body", "Data/Documents.luau")
+    settings = read_source("src/shared/Config/Settings.luau")
+    m = re.search(r"Categories = \{([^}]*)\}", settings)
+    for name in re.findall(r'"([A-Za-z]+)"', m.group(1) if m else ""):
+        need(f"settings.category.{name.lower()}", "Config/Settings.luau")
+    pause = read_source("src/client/UI/PauseMenu.luau")
+    m = re.search(r"local TABS = \{([^}]*)\}", pause)
+    for name in re.findall(r'"([A-Za-z]+)"', m.group(1) if m else ""):
+        need(f"pause.tab.{name.lower()}", "UI/PauseMenu.luau")
+    loading = read_source("src/first/LoadingScreen.client.luau")
+    m = re.search(r"local TIP_COUNT = (\d+)", loading)
+    for index in range(1, int(m.group(1)) + 1 if m else 1):
+        need(f"loading.tip.{index}", "LoadingScreen.client.luau")
+    tutorial = read_source("src/client/Controllers/TutorialController.luau")
+    m = re.search(r"local HINT_ACTIONS = \{(.*?)\n\}", tutorial, re.S)
+    for hint_id in re.findall(r"^\t([a-z_]+) =", m.group(1) if m else "", re.M):
+        need(f"hint.{hint_id}", "TutorialController.luau")
+    for device in ("keyboard", "gamepad", "touch"):
+        need(f"hint.move.{device}", "TutorialController.luau")
+    for root, _, files in os.walk(os.path.join(ROOT, "src")):
+        for fname in files:
+            if fname.endswith(".luau"):
+                src = read_source(os.path.join(root, fname))
+                for item_id in re.findall(r'Interactive\.StoryItem\([^,]+,\s*"([a-z_0-9]+)"', src):
+                    need(f"item.{item_id}", fname)
+    return keys
+
+
+def check_localization(parsed, reports):
+    tables = {}
+    for lang in ("de", "en"):
+        path = os.path.join(LOCALIZATION_DIR, lang + ".luau")
+        entry = parsed.get(path)
+        if entry is None:
+            PROJECT_ERRORS.append(f"src/shared/Localization/{lang}.luau: missing language table")
+            return
+        tables[lang] = (string_table(entry[0], entry[3]), entry[3])
+    de, de_rep = tables["de"]
+    en, en_rep = tables["en"]
+
+    for key, (text, line) in de.items():
+        if not KEY_RE.match(key):
+            de_rep.err(line, f"'{key}' is not a valid localization key (lower-case dotted)")
+        if key not in en:
+            de_rep.err(line, f"key '{key}' is missing in en.luau")
+        elif set(PLACEHOLDER_RE.findall(text)) != set(PLACEHOLDER_RE.findall(en[key][0])):
+            en_rep.err(en[key][1], f"placeholders of '{key}' differ from de.luau")
+    for key, (_, line) in en.items():
+        if key not in de:
+            en_rep.err(line, f"key '{key}' does not exist in de.luau (German is the primary table)")
+
+    used = set()
+    for fpath, (toks, _, _, rep) in parsed.items():
+        if os.path.normpath(os.path.dirname(fpath)) == LOCALIZATION_DIR:
+            continue
+        for t in toks:
+            if t.kind == "string" and KEY_RE.match(t.value) and not t.value.endswith("."):
+                used.add(t.value)
+                if t.value not in de:
+                    rep.err(t.line, f"localization key '{t.value}' does not exist in de.luau")
+    for key, origin in derived_keys().items():
+        used.add(key)
+        if key not in de:
+            PROJECT_ERRORS.append(f"{origin}: derived localization key '{key}' does not exist in de.luau")
+    optional = re.compile(r"^doc\.[a-z0-9_]+\.subtitle$")
+    unused = sorted(k for k in de if k not in used and not optional.match(k))
+    for key in unused:
+        print(f"note: localization key '{key}' is never referenced")
+
+
+def check_sounds(parsed):
+    audio = read_source("src/shared/Config/Audio.luau")
+    m = re.search(r"\n\tSounds = \{(.*?)\n\t\}", audio, re.S)
+    slots = set(re.findall(r"^\t\t([A-Za-z0-9_]+) = \{", m.group(1) if m else "", re.M))
+    if not slots:
+        PROJECT_ERRORS.append("src/shared/Config/Audio.luau: could not read the Sounds table")
+        return
+    for fpath, (toks, _, _, rep) in parsed.items():
+        for i, t in enumerate(toks[:-5]):
+            name = None
+            if t.value == "AudioController" and toks[i + 1].value == "." and toks[i + 2].value == "Play" \
+                    and toks[i + 3].value == "(" and toks[i + 4].kind == "string":
+                name = toks[i + 4].value
+            elif t.kind == "string" and t.value == "PlaySound" and toks[i + 1].value == "," \
+                    and toks[i + 2].kind == "string":
+                name = toks[i + 2].value
+            if name is not None and name not in slots:
+                rep.err(t.line, f"sound '{name}' has no slot in Config/Audio.Sounds")
+
+
 def main():
     verbose = "--verbose" in sys.argv
     with open(os.path.join(ROOT, "default.project.json"), encoding="utf-8") as fh:
@@ -830,6 +974,9 @@ def main():
                 if toks[j + 1].value == ":":
                     break
                 j += 2
+
+    check_localization(parsed, reports)
+    check_sounds(parsed)
 
     total = 0
     for e in PROJECT_ERRORS:

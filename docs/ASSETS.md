@@ -21,6 +21,13 @@ are licensed to use (Roblox-uploaded or Creator Store, with distribution allowed
 | DoorOpen, DoorClose, DoorLocked | Wooden door creak, latch, a locked handle rattle |
 | LightSwitch | Wall switch |
 | HeavyBreathing, Heartbeat | Exhaustion and fear layers (not yet triggered; Phase 5) |
+| ItemPickup | Picking up a story item (Ethan's phone): cloth, plastic, a short low tone |
+| SignalHum | The ECHO signal: a deep, slowly swelling hum, 8–10 s, positional at the tower cab |
+| RadioStatic | An old radio switching on by itself: click, static, a tone "held too long" |
+| PadlockBreak | A padlock springing open and dropping on wooden boards |
+| DialogueBlip | Very soft tick when a new conversation line appears |
+| ChapterCard | Low, dark sting under the chapter title card (2–3 s) |
+| Music (none yet) | Menu theme and an intro score would help the intro a lot; no slot exists yet |
 | Ambience: Default, Downtown, MapleStreet | Night town: distant traffic, buzzing lights, a dog far away |
 | Ambience: Forest, LoggingRoad | Wind in conifers, crickets, owl, branches |
 | Ambience: RangerLookout | Wind, creaking tower, a faint electrical hum (story signal) |
@@ -48,6 +55,29 @@ Roblox built-in materials are used: Brick, Concrete, WoodPlanks, Asphalt, Slate,
 Fabric, Metal, Glass, Neon, plus terrain Grass, LeafyGrass, Ground, Mud and Rock. A
 `MaterialVariant` pack for asphalt, siding and wet concrete would add a lot of realism.
 
+## NPCs — faceless placeholders
+
+Arthur and Millie are R15 characters built from a `HumanoidDescription` with **body part
+colours only** (colours stand in for clothes) and simple primitive props (`NPCService`:
+cap, apron, flashlight). No clothing, face, hair or accessory asset is referenced, so they
+have the default blank head.
+
+| Needed | For |
+| --- | --- |
+| Clothing (shirts, pants) and hair accessories for Arthur (68, canvas work jacket, cap) and Millie (diner uniform) | Recognisable characters |
+| Faces (dynamic heads or decals) | Close-ups in conversations and cutscenes |
+| Talking / gesture animations | Conversations (today they only stand and turn) |
+
+NPC idle and walk use the IDs of Roblox's default `Animate` script
+(`rbxassetid://507766388` idle, `rbxassetid://507777826` walk). They are expected to work
+for any R15 rig, but have not been verified in this place yet (BUGS.md).
+
+## Cutscenes
+
+Camera shots are code (`Shared/Data/Cutscenes.luau`), chosen from the world layout
+coordinates. They have not been reviewed in Studio and will need adjusting once someone
+looks at them (BUGS.md).
+
 ## Animations — none custom yet
 
 | Needed | Used by | Current behaviour |
@@ -56,6 +86,7 @@ Fabric, Metal, Glass, Neon, plus terrain Grass, LeafyGrass, Ground, Mud and Rock
 | Strafe left and right (third person) | Shoulder camera | Forward walk animation (BUGS B-006) |
 | Flashlight hold (arm raised) | FlashlightController | Light comes from the head, no arm pose |
 | Interact (reach, open door, pick up) | InteractionService | None |
+| NPC talk, gestures, look-at | NPCService | NPCs stand idle and turn to face players |
 | Combat set, hit reactions, downed and revive | Phase 5 | n/a |
 
 ## UI
@@ -70,3 +101,5 @@ Fabric, Metal, Glass, Neon, plus terrain Grass, LeafyGrass, Ground, Mud and Rock
 ## Fonts and text in the world
 
 Signs use `SurfaceGui` with built-in fonts (`Primitives.Sign`), so no decals are needed.
+Sign texts in the world stay English on purpose: Blackwood is a town in the United States.
+Everything the UI shows is localized (German first, English second).

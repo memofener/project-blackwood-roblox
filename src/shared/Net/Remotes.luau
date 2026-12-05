@@ -44,8 +44,63 @@ return {
 		Args = { Guard.UnitVector(0.05) },
 	},
 
+	-- Lobby and session flow --------------------------------------------------------
+	LobbySetReady = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 4, PerSecond = 2 },
+		Args = { Guard.Boolean() },
+	},
+	LobbyStart = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 2, PerSecond = 1 },
+		Args = {},
+	},
+	RequestJoinGame = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 2, PerSecond = 1 },
+		Args = {},
+	},
+	CutsceneSkipVote = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 3, PerSecond = 2 },
+		Args = {},
+	},
+
+	-- Dialogue -------------------------------------------------------------------------
+	-- The token identifies the conversation, so a late or repeated click can never
+	-- affect a different conversation.
+	DialogueContinue = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 6, PerSecond = 4 },
+		Args = { Guard.Integer(1, 2 ^ 30) },
+	},
+	DialogueChoose = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 6, PerSecond = 4 },
+		Args = { Guard.Integer(1, 2 ^ 30), Guard.Integer(1, 8) },
+	},
+	DialogueUpdate = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+
 	-- UI / feedback --------------------------------------------------------------------
+	-- Payloads carry localization keys, never finished text (Shared/Localization).
 	Notify = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+	ShowCaption = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+	StoryEvent = {
 		Direction = "ToClient",
 		Kind = "RemoteEvent",
 	},

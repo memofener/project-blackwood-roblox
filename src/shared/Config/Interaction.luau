@@ -13,7 +13,7 @@ return {
 	Door = {
 		OpenAngle = 95,
 		TweenTime = 0.55,
-		LockedMessage = "It's locked.",
+		LockedMessage = "locked.default", -- localization key
 	},
 
 	Pickup = {

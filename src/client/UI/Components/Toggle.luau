@@ -17,10 +17,10 @@ Toggle.__index = Toggle
 
 local function display(definition, value: any): string
 	if definition.Type == "Toggle" then
-		return if value then "ON" else "OFF"
+		return Localization.T(if value then "ui.on" else "ui.off")
 	end
 	local labels = definition.OptionLabels
-	return if labels and labels[value] then labels[value] else tostring(value)
+	return if labels and labels[value] then Localization.Resolve(labels[value]) else tostring(value)
 end
 
 local function nextValue(definition, value: any): any
@@ -43,14 +43,15 @@ function Toggle.new(parent: Instance, definition, value: any, onChanged: (any) -
 		LayoutOrder = definition.LayoutOrder or 0,
 		Parent = parent,
 	})
-	Create.Text({
-		Text = definition.Label,
+	local label = Create.Text({
+		Text = "",
 		Size = UDim2.new(0.42, 0, 1, 0),
 		TextSize = Theme.TextSize.Body - 1,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextWrapped = false,
 		Parent = self.Frame,
 	})
+	Localization.Bind(label, definition.Label)
 	self.Button = Button.new(self.Frame, "", function()
 		self:Set(nextValue(definition, self.Value))
 		onChanged(self.Value)
@@ -58,6 +59,12 @@ function Toggle.new(parent: Instance, definition, value: any, onChanged: (any) -
 	self.Button.Position = UDim2.new(0.44, 0, 0.5, -15)
 
 	self:Set(value)
+	local connection = Localization.LanguageChanged:Connect(function()
+		self:Set(self.Value)
+	end)
+	self.Frame.Destroying:Connect(function()
+		connection:Disconnect()
+	end)
 	return self
 end
 

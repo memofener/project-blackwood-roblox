@@ -8,48 +8,82 @@ single-player code path.
 
 | Concern | Owner | Notes |
 | --- | --- | --- |
-| Spawning, death, respawn | Server (`PlayerService`) | `CharacterAutoLoads` is off; party spawn slots in the player's house |
+| Session phase, starting the game, joining a running game | Server (`LobbyService`) | Only the host may start; everyone may ready up; joining is a request the server grants |
+| Spawning, death, respawn | Server (`PlayerService`) | `CharacterAutoLoads` is off; no character in the menu; party spawn slots in the house before the story starts, next to a teammate afterwards |
 | Health | Server | Damage only from server code (fall damage today, combat in Phase 5) |
 | Stamina, sprint permission | Server (`MovementService`) | Client predicts and the server confirms or rolls back |
 | Flashlight on/off, battery | Server (`FlashlightService`) | Aim direction is the only client input (visual only) |
 | Interactions | Server (`InteractionService`) | Range, cooldown, busy and alive checks before any handler runs |
-| Shared objective and story flags | Server (`SessionService`) | Advanced only by server-side rules (document `OnRead`, zone `AdvanceOn`) |
+| Quest progress, story flags, counters | Server (`QuestService`, `SessionService`) | Advanced only by server-side events (document read, zone entered, item found, conversation finished) and chapter scripts |
+| Cutscenes | Server (`CutsceneService`) | The server picks the cutscene and its start time; clients only render; skipping needs every player's vote |
+| Conversations, dialogue votes | Server (`DialogueService`) | Clients send continue / vote with a token; the server counts, times out and decides |
+| NPCs | Server (`NPCService`) | Spawned, moved and named by the server |
 | Time of day, weather | Server (`EnvironmentService`) | Clients render it locally from compact attributes |
 | Character movement | Owning client (Roblox physics ownership) | Server limits WalkSpeed per state and logs implausible speeds |
 
 ## Party state vs personal state
 
-- **Party (shared):** current objective, story flags and world state such as doors and
-  pickups. It lives on the server and in `ReplicatedStorage.SessionState`. When one
-  player reads Ethan's note, the objective advances for the **whole party** and the others
-  get a notification.
-- **Personal:** health, stamina, flashlight battery and settings. Inventory and progression
-  arrive in Phase 6 / 7. These live per player and are never merged into another
-  player's data.
+- **Party (shared):** the quest and its step, story flags and counters (e.g. Arthur's
+  trust), shared clues in the journal, cutscenes, party conversations and world state
+  such as doors and pickups. It lives on the server and in
+  `ReplicatedStorage.SessionState`. When one player reads Ethan's note, the objective
+  advances for the **whole party** and the others get a notification.
+- **Personal:** health, stamina, flashlight battery, settings (including the language),
+  conversations with side characters (Millie) and the tutorial tips. Inventory and
+  progression arrive in Phase 6 / 7. These live per player and are never merged into
+  another player's data.
 
 A pickup such as a battery is a shared world object: whoever takes it removes it for
 everyone, and its effect goes to that player only. Story-critical items (Phase 6) will be
 granted to the party, so nobody can "steal" progress from the others.
 
+## Lobby and game start
+
+- Every player arrives in the main menu without a character (`Player.InGame = false`).
+- **Before the game starts** (phase Lobby): the host can start at once; otherwise the
+  game starts after a short countdown when everyone is ready. Un-readying cancels it.
+- **Start:** everyone in the menu enters the game together; the intro plays for all of
+  them in sync.
+
+## Story moments in co-op
+
+- **Cutscenes** are seen by everyone in the game at the same moment. Skipping needs a vote
+  from every player in the game, so nobody misses a scene because someone else was
+  impatient. Leaving players are removed from the count.
+- **Party conversations** (Arthur): everyone in the game takes part, wherever they stand.
+  A line advances when all pressed continue, or after its reading time, so one AFK player
+  never blocks the party. Choices are a vote with a 30 s timer: majority wins, a tie goes
+  to the host's vote if the host voted for one of the tied options, otherwise to the first
+  option. Consequences (flags, trust) apply to the party.
+- **Personal conversations** (Millie) belong to one player and change nothing for the
+  others, except shared flags they may set.
+- **Scripted events** (the signal event, Arthur's arrival) run on the server and are seen
+  by everyone. Each scripted step completes even if something inside fails, so the party
+  can never get stuck.
+- Every player sees texts in their own language.
+
 ## Late join
 
 Everything a joining player needs is replicated state, not a one-off event:
 
-- **Objective, flags, host:** attributes on `SessionState`, read on join.
+- **Quest step, flags, host, phase:** attributes on `SessionState`, read on join. The menu
+  shows the quest title and a recap of the current step, then *Join*.
+- **A running cutscene:** its id and server start time; the new player jumps in at the
+  current moment. Nobody else re-watches or skips anything because of them.
+- **A running party conversation:** the new player is added and sees the current line or
+  vote.
+- **NPCs:** replicated models with their current name (`NameKey`).
+- **Shared clues:** journal entries come from party flags, so the new player has them too.
 - **Time and weather:** `Workspace` attributes, extrapolated on join.
 - **Doors and removed pickups:** the instances themselves.
-- **Spawn:** the next free party slot in the house.
-
-Story cinematics (Phase 4) will follow the same rule. The server records which beats
-have played. A late joiner gets a short recap card instead of replaying a cutscene the
-party has already seen. A party never re-watches or skips a beat because of one player.
+- **Spawn:** next to a living teammate (raycast to find the ground), or the house if
+  nobody is alive.
 
 ## Host
 
 The host is the earliest-joined player still present (`SessionState.HostUserId`). It
-moves automatically when the host leaves. Nothing in Milestone 1 needs host powers yet.
-It is reserved for party decisions: starting a chapter, choosing in dialogue votes, and
-kicking idle players.
+moves automatically when the host leaves. Host powers today: starting the game from the
+lobby, and breaking ties in dialogue votes. Reserved for later: kicking idle players.
 
 ## Rate limiting and validation
 
@@ -74,15 +108,21 @@ No remote for them exists, and future remotes will carry intent only.
   recorded in the player's data before it is granted, so a crash or retry cannot grant it
   twice.
 
-## Known limitations (Milestone 1)
+## Known limitations (Milestone 1 + Phase 4)
 
 - **Untested in Studio.** Not yet tested with real multiple clients (see TESTING.md).
+- **One session, no restart.** After chapter 1 the party stays in free roam. There is no
+  way to restart the story without a new server, and no chapter select (needs Phase 7).
+- **A player in a personal conversation** when a party conversation starts is not added
+  to it; the party conversation runs without them.
 - **Movement exploits.** Speed and fly exploits are detected only as log output. There is
   no correction or kick yet.
 - **Flashlight look reports.** Throttled and visual only, but a hostile client could aim
   its own beam anywhere. This is harmless.
 - **No revive.** Death respawns after 6 s; the downed / revive state comes in Phase 5.
-- **No persistence.** Leaving the server loses battery, objective and journal.
-- **Objective rules are minimal.** The full party-aware QuestService arrives in Phase 6.
+- **No persistence.** Leaving the server loses battery, story progress, journal and
+  settings.
+- **QuestService v1.** One active party quest at a time; side quests, rewards and
+  multiple active quests arrive in Phase 6.
 - **No matchmaking or party UI.** Players join via Roblox's normal join-friend flow.
   Max Players must be set to 4 in Game Settings.

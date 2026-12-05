@@ -5,13 +5,69 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Whole milestone untested in Roblox Studio
+### B-001 Milestone 1 and Phase 4 untested in Roblox Studio
 
-- **Severity:** blocker for marking Milestone 1 done.
+- **Severity:** blocker for marking Milestone 1 and Phase 4 done.
 - **Description:** The project was written without access to Studio or Rojo. Only the
-  static checker ran. Runtime API mistakes, visual problems and tuning issues are
-  expected on the first playtest.
+  static checker ran; the unit specs were never executed. Runtime API mistakes, visual
+  problems and tuning issues are expected on the first playtest, especially in the new
+  Phase 4 systems (menu without a character, cutscene camera, NPC rigs, dialogue UI).
 - **Action:** run docs/TESTING.md and log results here.
+
+### B-009 Cutscene camera shots not reviewed
+
+- **Severity:** medium (presentation).
+- **Description:** The shots in `Shared/Data/Cutscenes.luau` (menu flight, intro, chapter 1
+  ending) were placed from layout coordinates without seeing them. Expect cameras inside
+  trees or walls, odd framing, or the house door missing from the frame.
+- **Action:** watch each cutscene in Studio and adjust positions and timings.
+
+### B-010 NPC animation IDs unverified
+
+- **Severity:** low.
+- **Description:** NPCs use the default `Animate` IDs (idle 507766388, walk 507777826).
+  If they do not load for this place, NPCs slide without animation. The NPC body falls
+  back to a block figure if `Players:CreateHumanoidModelFromDescription` fails.
+- **Action:** check in Studio; if needed, load the IDs from a fresh R15 `Animate` script.
+
+### B-011 Story beats are silent
+
+- **Severity:** medium (atmosphere).
+- **Description:** The signal event, the phone pickup, chapter cards and dialogue blips
+  call sounds whose slots are empty (ASSETS.md). The signal event is carried by captions,
+  flashlight flicker and camera shake alone.
+- **Action:** fill the audio slots once suitable assets are cleared.
+
+### B-012 Arthur's advice is not a game mechanic yet
+
+- **Severity:** low (expectation).
+- **Description:** Arthur tells the party to turn off the light and get down when they
+  hear the hum. Crouching and the flashlight work, but nothing hears or sees the players
+  yet; stealth arrives with enemies in Phase 5. The crouch tip itself only promises what
+  exists (smaller and slower).
+
+### B-013 Personal conversation blocks joining a party conversation
+
+- **Severity:** low.
+- **Description:** A player who is talking to Millie when Arthur's party conversation
+  starts is not added to it, and is not added later either.
+- **Action:** add them when their personal conversation ends (DialogueService).
+
+### B-014 Long German texts may not fit
+
+- **Severity:** low (unverified).
+- **Description:** Layouts were sized with English lengths in mind. German labels such as
+  *Kameraempfindlichkeit* or long party-list states may be truncated or wrap on small
+  screens.
+- **Action:** check every screen in German at phone size.
+
+### B-015 Main menu streaming without a character
+
+- **Severity:** unknown (untested).
+- **Description:** In the menu the player has no character; the menu area streams in
+  through `Player.ReplicationFocus` (FocusService). If that does not stream the tower
+  area in time, the menu flight shows empty terrain at first. The loading screen waits up
+  to 8 s for ground at the menu view, then continues anyway.
 
 ### B-002 Speed check only logs
 
@@ -63,8 +119,24 @@ actual behaviour, and the place file or commit.
 ### B-008 Studio "Play Here" / non-house spawns
 
 - **Severity:** low.
-- **Description:** Characters always spawn at the party spawn points in the house, by
-  design. "Play Here" in Studio does not place you at the camera.
+- **Description:** Characters spawn at the party spawn points in the house before the
+  story starts and next to a teammate afterwards, by design. "Play Here" in Studio does
+  not place you at the camera. With `Debug.SkipLobby` the game still starts in the house.
+
+## Fixed in Phase 4 (found by review or the static checker, before any playtest)
+
+- `CutsceneService.Play` cancelled its end timer after the cutscene finished. When the
+  timer itself ended the cutscene, the waiting thread resumed inside the timer thread, and
+  cancelling a thread that is not suspended can raise an error. The intro would then
+  never have returned, and the game would not have started. All `task.cancel` calls now check
+  `coroutine.status(thread) == "suspended"` first.
+- The story clock ran from server start, so a long lobby could start chapter 1 at dawn.
+  The clock now stands still in the lobby and is reset to 20:51 when the game starts; a
+  day lasts 120 real minutes instead of 48.
+- Text contradictions found while writing the German texts: the gas station shop said
+  "Closed at 11" although it is open until 11 PM and the story starts before 9 PM (now:
+  locked though it should be open, nobody at the register); Millie said the kitchen was
+  closed while her notice says 10 PM (now: about to close).
 
 ## Fixed (before first commit, found by review or the static checker)
 

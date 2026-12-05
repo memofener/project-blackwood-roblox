@@ -5,13 +5,20 @@
 
 	State lives as attributes on ReplicatedStorage.SessionState, which replicates to every
 	client automatically, including players who join mid-session (late-join safe):
-	  HostUserId    the party host (earliest remaining player)
-	  ObjectiveId   the current shared objective (Data/Objectives)
-	  Flag_<name>   story flags shared by the party
+	  HostUserId      the party host (earliest remaining player)
+	  Phase           Lobby | Intro | Playing (Constants.Phases; LobbyService drives it)
+	  Flag_<name>     story flags shared by the party
+	  Counter_<name>  story counters (e.g. how much the party trusts Arthur)
+	  Quest*, Cutscene*  written by QuestService / CutsceneService through Set()
 
 	Individual progression (inventory, personal unlocks) is NOT stored here; it belongs to
 	per-player data (DataService, Phase 7). Persisting party story progress across
 	sessions is designed in docs/MULTIPLAYER.md.
+
+	Effects: data files (documents, dialogue, quests) describe story consequences as small
+	tables, e.g. { SetFlag = "MetArthur", AddCounter = { ArthurTrust = 1 } }. ApplyEffects
+	handles flags and counters itself; other services register handlers for their own
+	effect names (RegisterEffect), so this module never depends on them.
 ]]
 
 local Players = game:GetService("Players")
@@ -20,23 +27,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local GameConfig = require(Shared.Config.Game)
-local Objectives = require(Shared.Data.Objectives)
 local Signal = require(Shared.Modules.Signal)
-
-local ZoneService = require(script.Parent.ZoneService)
 
 local Attr = Constants.Attributes
 
 local SessionService = {}
 
-SessionService.ObjectiveChanged = Signal.new() -- (newId, oldId)
 SessionService.FlagChanged = Signal.new() -- (name, value)
 SessionService.HostChanged = Signal.new() -- (newHost, oldHost)
+SessionService.PhaseChanged = Signal.new() -- (newPhase, oldPhase)
 
 local stateFolder: Folder
-local objectiveId: string? = nil
 local joinOrder: { Player } = {}
 local host: Player? = nil
+local effectHandlers: { [string]: (any, Player?) -> () } = {}
 
 local function updateHost()
 	local newHost = joinOrder[1]
@@ -56,6 +60,32 @@ function SessionService.IsHost(player: Player): boolean
 	return host == player
 end
 
+-- Generic replicated session value (used by Lobby, Cutscene and Quest services).
+function SessionService.Set(name: string, value: any)
+	stateFolder:SetAttribute(name, value)
+end
+
+function SessionService.Get(name: string): any
+	return stateFolder:GetAttribute(name)
+end
+
+function SessionService.GetPhase(): string
+	return stateFolder:GetAttribute(Attr.Phase) or Constants.Phases.Lobby
+end
+
+function SessionService.SetPhase(phase: string)
+	assert(Constants.Phases[phase], ("unknown phase '%s'"):format(tostring(phase)))
+	local old = SessionService.GetPhase()
+	if old == phase then
+		return
+	end
+	stateFolder:SetAttribute(Attr.Phase, phase)
+	SessionService.PhaseChanged:Fire(phase, old)
+	if GameConfig.DebugLogging then
+		print(("[SessionService] phase %s -> %s"):format(old, phase))
+	end
+end
+
 function SessionService.GetFlag(name: string): any
 	return stateFolder:GetAttribute(Attr.FlagPrefix .. name)
 end
@@ -71,45 +101,70 @@ function SessionService.SetFlag(name: string, value: any)
 	SessionService.FlagChanged:Fire(name, value)
 end
 
-function SessionService.GetObjective(): string?
-	return objectiveId
+function SessionService.GetCounter(name: string): number
+	local value = stateFolder:GetAttribute(Attr.CounterPrefix .. name)
+	return if type(value) == "number" then value else 0
 end
 
-function SessionService.SetObjective(id: string)
-	assert(Objectives[id], ("unknown objective '%s'"):format(tostring(id)))
-	if objectiveId == id then
-		return
-	end
-	local old = objectiveId
-	objectiveId = id
-	stateFolder:SetAttribute(Attr.ObjectiveId, id)
-	SessionService.ObjectiveChanged:Fire(id, old)
-	if GameConfig.DebugLogging then
-		print(("[SessionService] objective %s -> %s"):format(tostring(old), id))
-	end
+function SessionService.AddCounter(name: string, amount: number)
+	stateFolder:SetAttribute(Attr.CounterPrefix .. name, SessionService.GetCounter(name) + amount)
 end
 
--- Moves the objective forward only from the expected step, so effects can never move the
--- party backwards or skip a step that another player has not reached.
-function SessionService.AdvanceObjective(fromId: string, toId: string): boolean
-	if objectiveId ~= fromId then
+-- Checks a data-driven condition, e.g. { Flag = "MetArthur" } or { NotFlag = "X" }.
+function SessionService.CheckCondition(condition): boolean
+	if not condition then
+		return true
+	end
+	if condition.Flag and SessionService.GetFlag(condition.Flag) ~= true then
 		return false
 	end
-	SessionService.SetObjective(toId)
+	if condition.NotFlag and SessionService.GetFlag(condition.NotFlag) == true then
+		return false
+	end
+	if condition.MinCounter then
+		for name, minimum in condition.MinCounter do
+			if SessionService.GetCounter(name) < minimum then
+				return false
+			end
+		end
+	end
 	return true
 end
 
--- Applies a data-driven effect block (e.g. Data/Documents OnRead). Server-side only:
--- clients can never send effects, they only trigger interactions the server validates.
-function SessionService.ApplyEffects(effects)
+-- Registers a handler for an effect name used in data files. handler(value, player?)
+function SessionService.RegisterEffect(name: string, handler: (any, Player?) -> ())
+	assert(effectHandlers[name] == nil, ("effect '%s' registered twice"):format(name))
+	effectHandlers[name] = handler
+end
+
+-- Applies a data-driven effect block. Server-side only: clients can never send effects,
+-- they only trigger interactions and choices that the server validates.
+function SessionService.ApplyEffects(effects, player: Player?)
 	if not effects then
 		return
 	end
-	if effects.SetFlag then
-		SessionService.SetFlag(effects.SetFlag, true)
-	end
-	if effects.AdvanceObjective then
-		SessionService.AdvanceObjective(effects.AdvanceObjective.From, effects.AdvanceObjective.To)
+	for name, value in effects do
+		if name == "SetFlag" then
+			SessionService.SetFlag(value, true)
+		elseif name == "SetFlags" then
+			for _, flag in value do
+				SessionService.SetFlag(flag, true)
+			end
+		elseif name == "AddCounter" then
+			for counter, amount in value do
+				SessionService.AddCounter(counter, amount)
+			end
+		else
+			local handler = effectHandlers[name]
+			if handler then
+				local ok, err = pcall(handler, value, player)
+				if not ok then
+					warn(("[SessionService] effect %s failed: %s"):format(name, tostring(err)))
+				end
+			else
+				warn(("[SessionService] unknown effect '%s'"):format(tostring(name)))
+			end
+		end
 	end
 end
 
@@ -120,6 +175,7 @@ function SessionService.Init()
 	end
 	stateFolder = Instance.new("Folder")
 	stateFolder.Name = Constants.Names.SessionState
+	stateFolder:SetAttribute(Attr.Phase, Constants.Phases.Lobby)
 	stateFolder.Parent = ReplicatedStorage
 
 	Players.PlayerAdded:Connect(function(player)
@@ -139,19 +195,6 @@ function SessionService.Init()
 		end
 	end
 	updateHost()
-end
-
-function SessionService.Start()
-	SessionService.SetObjective(GameConfig.InitialObjective)
-
-	-- Zone-driven objective rules (Data/Objectives AdvanceOn.ZoneEntered).
-	ZoneService.PlayerZoneChanged:Connect(function(_player, zoneId)
-		local current = objectiveId and Objectives[objectiveId]
-		local rule = current and current.AdvanceOn
-		if rule and rule.ZoneEntered and rule.ZoneEntered == zoneId then
-			SessionService.AdvanceObjective(objectiveId :: string, rule.Next)
-		end
-	end)
 end
 
 return SessionService

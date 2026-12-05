@@ -394,35 +394,68 @@ local function buildLookoutTower(parent: Instance, base: Vector3, rng: Random)
 	ladder.Color = rgb(70, 66, 60)
 	ladder.Parent = model
 
-	-- lookout cab on the platform, door facing the ladder
+	-- lookout cab on the platform, door facing the ladder. Padlocked by Northfield; the
+	-- Chapter 1 signal event breaks the lock and switches the radio inside on (Story/Chapter1).
 	local cabFront = base + Vector3.new(0, platformTop, 5)
-	Structures.Solid(model, CFrame.lookAt(cabFront, cabFront + Vector3.new(0, 0, 1)), {
+	local cabCFrame = CFrame.lookAt(cabFront, cabFront + Vector3.new(0, 0, 1))
+	local cabFloor, cabHeight, cabRoofRise = 0.2, 7.6, 3.5
+	local cab = Structures.Enterable(model, cabCFrame, {
 		Name = "LookoutCab",
 		Width = 10,
 		Depth = 10,
-		Height = 8,
-		Material = M.WoodPlanks,
-		Color = rgb(118, 98, 78),
+		Height = cabHeight,
+		FloorTop = cabFloor,
+		Thickness = 0.6,
+		WallMaterial = M.WoodPlanks,
+		WallColor = rgb(118, 98, 78),
 		TrimColor = rgb(200, 192, 176),
-		WindowWidth = 3,
-		WindowHeight = 3.4,
-		WindowsPerFloor = 2,
-		SideWindows = true,
-		LitChance = 0,
+		FoundationColor = rgb(110, 92, 72),
+		FloorMaterial = M.WoodPlanks,
+		FloorColor = rgb(96, 78, 60),
+		CeilingColor = rgb(120, 102, 84),
 		Roof = "Gable",
-		RoofRise = 3.5,
+		RoofRise = cabRoofRise,
 		RoofColor = rgb(60, 56, 54),
-		Door = {
-			X = 0,
-			Width = 3.5,
-			Height = 7,
-			ObjectText = "Lookout cab",
-			LockedMessage = "Padlocked. The lock is brand new - someone has been up here recently.",
+		GlassTransparency = 0.5,
+		Openings = {
+			Front = { { X = 0, Y = 0, Width = 3.5, Height = 6.8, Kind = "Door" } },
+			Back = { { X = 0, Y = 2.8, Width = 5, Height = 3.2, Kind = "Window" } },
+			Left = { { X = 0, Y = 2.8, Width = 4, Height = 3.2, Kind = "Window" } },
+			Right = { { X = 0, Y = 2.8, Width = 4, Height = 3.2, Kind = "Window" } },
 		},
 	}, rng)
+	local cabDoor = Interactive.Door(cab.Model, cab.DoorFrames.Front[1], 3.5, 6.8, {
+		Locked = true,
+		LockedMessage = "locked.lookout_cab",
+		ObjectText = "obj.lookout_cab",
+		Color = rgb(96, 80, 64),
+	})
+	Interactive.StoryProp(cabDoor, "LookoutCabDoor")
+
+	-- the new padlock (outside, next to the knob; welded so it can drop when it breaks)
+	local lockCFrame = cab.DoorFrames.Front[1] * CFrame.new(3.5 / 2 - 0.6, 0.3, -0.27)
+	local padlock = Box(cab.Model, lockCFrame, Vector3.new(0.45, 0.55, 0.2), M.Metal, rgb(196, 198, 202),
+		{ CanCollide = false, CastShadow = false, Name = "Padlock" })
+	padlock.Reflectance = 0.25
+	Interactive.StoryProp(padlock, "LookoutPadlock")
+
+	-- inside: desk with the radio (off until the signal event), stool
+	local function cabPlace(x: number, z: number, yaw: number?): CFrame
+		return cabCFrame * CFrame.new(x, cabFloor, z) * CFrame.Angles(0, yaw or 0, 0)
+	end
+	Props.Table(cab.Model, cabPlace(2, 7.6), Vector3.new(4, 2.6, 2.2), rgb(90, 70, 52))
+	local radioDial = Props.Radio(cab.Model, cabPlace(2.4, 7.8) * CFrame.new(0, 2.6, 0))
+	radioDial.Material = M.SmoothPlastic
+	radioDial.Color = rgb(30, 32, 30)
+	local radioLight = radioDial:FindFirstChildOfClass("PointLight")
+	if radioLight then
+		radioLight.Enabled = false
+	end
+	Interactive.StoryProp(radioDial, "LookoutRadio")
+	Props.Chair(cab.Model, cabPlace(2, 5.2, math.pi))
 
 	-- slow red beacon on a short mast above the roof ridge
-	local ridge = platformTop + 8 + 3.5
+	local ridge = platformTop + cabFloor + cabHeight + 0.5 + cabRoofRise
 	Primitives.Post(model, base + Vector3.new(0, ridge - 0.4, 0), 1.6, 0.25, M.Metal, rgb(60, 60, 60))
 	local beacon = Primitives.Ball(model, base + Vector3.new(0, ridge + 1.5, 0), 0.9, M.Neon,
 		rgb(255, 40, 30), { CanCollide = false, CastShadow = false, Name = "Beacon" })
@@ -473,7 +506,7 @@ local function buildRangerCabin(parent: Instance, front: Vector3, rng: Random)
 	local floor = building.FloorTop
 
 	Interactive.Door(model, building.DoorFrames.Front[1], 4, 7.5, {
-		Locked = false, Color = rgb(72, 56, 42), ObjectText = "Ranger cabin",
+		Locked = false, Color = rgb(72, 56, 42), ObjectText = "obj.ranger_cabin",
 	})
 	-- front step
 	Box(model, cf * CFrame.new(-4, floor / 2 - 0.3, -1.5), Vector3.new(5, floor - 0.2, 3), M.Concrete, rgb(120, 116, 110))
@@ -486,7 +519,7 @@ local function buildRangerCabin(parent: Instance, front: Vector3, rng: Random)
 	Props.Table(model, place(-3.5, 11), Vector3.new(4.4, 2.6, 3), rgb(96, 72, 52))
 	local log = Props.Paper(model, place(-2.2, 11) * CFrame.new(0, 2.6, 0), rgb(214, 204, 170))
 	log.Name = "RangerLog"
-	Interactive.Readable(log, "ranger_log", "Read log")
+	Interactive.Readable(log, "ranger_log", "prompt.read_log")
 	Props.Radio(model, place(-4.4, 11.6) * CFrame.new(0, 2.6, 0))
 	Props.Chair(model, place(-3.5, 8.4, math.pi))
 
@@ -494,7 +527,7 @@ local function buildRangerCabin(parent: Instance, front: Vector3, rng: Random)
 	Props.Bed(model, place(6, 10.5), rgb(70, 82, 62))
 	Props.Table(model, place(1.8, 13.4), Vector3.new(2, 2.4, 2), rgb(90, 66, 48))
 	local batteries = Props.BatteryPack(model, place(1.8, 13.4) * CFrame.new(0, 2.4, 0))
-	Interactive.Pickup(batteries, "Battery", 30, "Batteries")
+	Interactive.Pickup(batteries, "Battery", 30, "obj.batteries")
 	Props.Shelf(model, place(-8.6, 6.5, -math.pi / 2), 6, rng)
 
 	-- hanging lantern (flickers)
@@ -512,8 +545,24 @@ local function buildRangerStation(parent: Instance, rng: Random)
 	local model = Primitives.Model(parent, "RangerStation4")
 	local center = lookout.Center
 
-	buildLookoutTower(model, center + Vector3.new(18, 0, -14), rng)
+	local towerBase = center + Vector3.new(18, 0, -14)
+	buildLookoutTower(model, towerBase, rng)
 	buildRangerCabin(model, center + Vector3.new(-20, 0, 10), rng)
+
+	-- Ethan's phone, dropped in the grass by the foot of the ladder (Chapter 1 story item).
+	-- The faint screen glow and notification LED help players spot it with a flashlight.
+	local phoneSpot = groundAt(towerBase.X + 3.5, towerBase.Z + 12.5)
+	local phoneCFrame = CFrame.new(phoneSpot + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, math.rad(35), 0)
+	local phone = Box(model, phoneCFrame, Vector3.new(0.42, 0.1, 0.86), M.SmoothPlastic, rgb(18, 18, 20),
+		{ CanCollide = false, CastShadow = false, Name = "EthanPhone" })
+	local screen = Box(phone, phoneCFrame * CFrame.new(0, 0.055, 0), Vector3.new(0.36, 0.02, 0.74), M.Neon,
+		rgb(22, 34, 64), { CanCollide = false, CastShadow = false, Name = "Screen" })
+	Primitives.Light(screen, "PointLight", { Brightness = 0.6, Range = 5, Color = rgb(120, 150, 255), Shadows = false })
+	local led = Primitives.Ball(phone, (phoneCFrame * CFrame.new(0.12, 0.07, -0.38)).Position, 0.08, M.Neon,
+		rgb(120, 255, 160), { CanCollide = false, CastShadow = false, Name = "LED" })
+	led:SetAttribute(Constants.Attributes.BlinkPeriod, 3.2)
+	Primitives.Tag(led, Constants.Tags.BlinkLight)
+	Interactive.StoryItem(phone, "ethan_phone", "ethan_phone", "obj.ethan_phone")
 
 	local signBase = center + Vector3.new(14, 0, lookout.ClearingRadius + 2)
 	Props.PostSign(model, CFrame.lookAt(signBase, signBase + Vector3.new(0, 0, 1)),
