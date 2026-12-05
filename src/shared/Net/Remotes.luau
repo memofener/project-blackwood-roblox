@@ -1,0 +1,60 @@
+--[[
+	Remotes
+	Single source of truth for every network message. NetServer creates the instances
+	from this table at startup; NetClient looks them up by name.
+
+	Direction:  "ToServer" (client -> server) or "ToClient" (server -> client)
+	Kind:       "RemoteEvent" | "UnreliableRemoteEvent" | "RemoteFunction"
+	Rate:       token bucket per player (ToServer only). Exceeding it drops the call.
+	Args:       one Guard validator per argument (ToServer only). Any failure, or extra
+	            arguments, drops the call before the handler runs.
+
+	Security rule: clients send *intent* ("I want to sprint"), never *results*
+	("I have 100 stamina"). The server decides the outcome.
+]]
+
+local Guard = require(script.Parent.Parent.Modules.Guard)
+
+return {
+	-- Movement -------------------------------------------------------------------------
+	RequestMovementState = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 10, PerSecond = 8 },
+		Args = { Guard.OneOf({ "Walk", "Sprint", "Crouch" }) },
+	},
+	ReportJump = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 3, PerSecond = 2 },
+		Args = {},
+	},
+
+	-- Flashlight -----------------------------------------------------------------------
+	ToggleFlashlight = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 4, PerSecond = 4 },
+		Args = {},
+	},
+	ReportLook = {
+		Direction = "ToServer",
+		Kind = "UnreliableRemoteEvent",
+		Rate = { Burst = 20, PerSecond = 15 },
+		Args = { Guard.UnitVector(0.05) },
+	},
+
+	-- UI / feedback --------------------------------------------------------------------
+	Notify = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+	OpenDocument = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+	PlaySound = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+}

@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+# Builder/config modules intentionally keep long parameter lists readable.
+shadowing = "allow"

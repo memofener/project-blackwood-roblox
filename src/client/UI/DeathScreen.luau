@@ -1,0 +1,79 @@
+--[[
+	DeathScreen
+	Shown while the local player is dead, with the respawn countdown. The server owns
+	respawning (PlayerService); this is display only. Phase 5 replaces instant death
+	with a downed state that teammates can revive.
+]]
+
+local TweenService = game:GetService("TweenService")
+
+local UI = script.Parent
+local Theme = require(UI.Theme)
+local Create = require(UI.Create)
+
+local DeathScreen = {}
+DeathScreen.__index = DeathScreen
+
+function DeathScreen.new(root: Instance)
+	local self = setmetatable({}, DeathScreen)
+	self.Frame = Create.new("CanvasGroup", {
+		Name = "DeathScreen",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(8, 0, 0),
+		BackgroundTransparency = 0.25,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 25,
+		Parent = root,
+	})
+	Create.Text({
+		Text = "YOU BLACKED OUT",
+		Font = Theme.Fonts.Title,
+		TextSize = 52,
+		TextColor3 = Theme.Colors.Danger,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.new(1, 0, 0, 60),
+		Parent = self.Frame,
+	})
+	self.Countdown = Create.Text({
+		Text = "",
+		Font = Theme.Fonts.Body,
+		TextColor3 = Theme.Colors.TextMuted,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.53),
+		Size = UDim2.new(1, 0, 0, 24),
+		Parent = self.Frame,
+	})
+	return self
+end
+
+function DeathScreen:Show(respawnSeconds: number)
+	local token = {}
+	self.Token = token
+	self.Frame.Visible = true
+	TweenService:Create(self.Frame, TweenInfo.new(1.5), { GroupTransparency = 0 }):Play()
+	task.spawn(function()
+		local endsAt = os.clock() + respawnSeconds
+		while self.Token == token do
+			local remaining = math.max(0, math.ceil(endsAt - os.clock()))
+			self.Countdown.Text = if remaining > 0 then ("Waking up in %d..."):format(remaining) else "Waking up..."
+			task.wait(0.25)
+		end
+	end)
+end
+
+function DeathScreen:Hide()
+	self.Token = nil
+	local fade = TweenService:Create(self.Frame, TweenInfo.new(0.8), { GroupTransparency = 1 })
+	fade:Play()
+	fade.Completed:Connect(function()
+		if self.Token == nil then
+			self.Frame.Visible = false
+		end
+	end)
+end
+
+return DeathScreen

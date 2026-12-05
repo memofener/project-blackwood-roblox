@@ -1,0 +1,149 @@
+{
+  "name": "Blackwood",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "LoadingScreen": {
+        "$path": "src/first/LoadingScreen.client.luau"
+      }
+    },
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "Tests": {
+        "$path": "tests"
+      }
+    },
+
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CameraMaxZoomDistance": 13,
+        "CameraMinZoomDistance": 0.5,
+        "EnableMouseLockOption": false,
+        "CharacterWalkSpeed": 12,
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 6
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "src/client"
+        }
+      },
+      "StarterCharacterScripts": {
+        "$className": "StarterCharacterScripts",
+        "$path": "src/character"
+      }
+    },
+
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 96,
+        "StreamingTargetRadius": 448,
+        "StreamOutBehavior": "Opportunistic"
+      }
+    },
+
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 20.5,
+        "GeographicLatitude": 45,
+        "Brightness": 1.2,
+        "Ambient": [0.08, 0.09, 0.11],
+        "OutdoorAmbient": [0.22, 0.24, 0.3],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.6,
+        "ExposureCompensation": 0,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.25
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.42,
+          "Offset": 0.15,
+          "Color": [0.42, 0.45, 0.5],
+          "Decay": [0.2, 0.22, 0.27],
+          "Glare": 0,
+          "Haze": 2.2
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0,
+          "Contrast": 0.08,
+          "Saturation": -0.22,
+          "TintColor": [0.95, 0.97, 1]
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.45,
+          "Size": 28,
+          "Threshold": 1.6
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.03,
+          "Spread": 0.6
+        }
+      }
+    },
+
+    "SoundService": {
+      "$className": "SoundService",
+      "$properties": {
+        "AmbientReverb": "NoReverb",
+        "RolloffScale": 1
+      },
+      "Music": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.6 }
+      },
+      "SFX": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.8 }
+      },
+      "Ambience": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.7 }
+      },
+      "UI": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.6 }
+      }
+    }
+  }
+}

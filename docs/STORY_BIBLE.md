@@ -1,0 +1,153 @@
+# Story bible — Blackwood: The Missing
+
+The single source of truth for plot, characters and reveal order. In-game text
+(`src/shared/Data/Documents.luau`, objectives, dialogue) must not reveal anything before
+the chapter listed in the reveal schedule.
+
+> **Status:** the brief fixed the town, the three named characters, the six chapter
+> titles and "multiple endings". Everything else here is a **draft proposal** to build
+> against. Change it here first, then in content.
+
+## Premise
+
+Seventeen-year-old Ethan Miller goes missing from the small town of Blackwood on a
+Thursday night in October. His friends (the players, 1–4) are the last people he
+contacted. Following his trail leads them into the forest, to a radio signal that should
+not exist, and to Northfield Energy's research campus. Underneath it lies the project that
+has been quietly taking people from Blackwood for decades: **ECHO**.
+
+**Tone:** grounded small-town horror. Fear comes from darkness, sound, isolation and
+human cruelty. Nothing supernatural is confirmed; everything strange has a cause that the
+story eventually explains. Violence is never played for fun.
+
+## Setting
+
+- **Blackwood:** population 4,212, Northfield County, a former logging town.
+- **Downtown (Main Street):**
+  - Built: Millie's Diner, Corner Mart, police department, Pine Hardware, Blackwood
+    Gazette, pharmacy, The Hollow Oak (bar), Suds Laundromat, First Bank of Blackwood,
+    Video World, and Northway gas station.
+- **Maple Street (residential):** the players' home base, a house where the friends
+  meet.
+- **Blackwood State Forest:**
+  - The old logging road leads north from the east end of Main Street.
+  - Ranger Station 4 (closed since October 2) sits beside the old fire lookout.
+  - A Northfield "survey area" sign marks land the county no longer patrols.
+- **Northfield Energy research campus:** "off Route 9". Officially a grid research site
+  (Phase 8: Blackwood Research Site).
+- **Underground facility:** beneath the ridge north of the lookout (Phase 8).
+- **Industrial district:** Northfield's substation, the old sawmill and rail yard
+  (Phase 8).
+
+## Timeline
+
+| Date | Event |
+| --- | --- |
+| 1987 | Northfield Energy buys the ridge land. Survey crews find an unusual low-frequency resonance in the rock under the ridge |
+| 1991–1996 | Project ECHO is started at the hidden underground site. Arthur Blackwell is its lead acoustic engineer |
+| 1996 | A test goes wrong; two technicians are lost. Arthur quits. Dr. Richard Hayes takes over ECHO |
+| 1996–2019 | A handful of disappearances around Blackwood, each written off as runaways or hiking accidents |
+| Thu Oct 3, 2019 | Clara Reyes (17), Arthur's granddaughter, vanishes near the Cedar Lake trailhead |
+| Sep 2024 | ECHO enters a new test phase. Its power draw causes blackouts on the north side |
+| Oct 2, 2024 | Ranger R. Dawes logs the signal, is told it is "Northfield's business", and requests a transfer. Station 4 closes |
+| Mon Oct 14, 2024 | The third blackout this month. Residents hear the hum first |
+| Tue Oct 15, 2024 | The Gazette runs the blackout story |
+| **Thu Oct 17, 2024** | **Game start (evening).** Ethan records the signal, leaves a note for his friends at the house, and goes to the lookout ahead of them. He is never seen at 9 PM |
+
+Ethan and Clara both disappear on a Thursday in October. That is not a coincidence:
+ECHO runs its long tests on the same schedule. A late-game clue is the test calendar.
+
+## The truth (for writers only)
+
+- **ECHO** is a transmitter that drives the resonance under the ridge. At full power its
+  signal (heard as a hum, or on radios as "a dial tone held too long") makes susceptible
+  people lose track of themselves and walk toward the source.
+- Northfield security collects those people at the edge of the forest. In the underground
+  facility Hayes studies them as "Listeners": people who will obey the signal.
+  - Long exposure leaves them in a waking trance. Some become violent when the signal
+    changes.
+  - **They are victims, not monsters.** This is the moral weight of combat later in the
+    game.
+- **Hayes's goal:** a version of ECHO that works on a whole town at once. Northfield's
+  backers want it as a product. Blackwood is the test market.
+- **Ethan** is a radio hobbyist who learned from Arthur. His recording of the signal is
+  the first clean capture of the ECHO pattern, and therefore the only evidence. It is
+  also the key to jamming it.
+  - He was taken at the lookout on Oct 17 before his friends arrived.
+  - He is alive, kept apart from the other Listeners because Hayes wants to know who else
+    heard the recording.
+
+## Characters
+
+| Character | Role | Notes |
+| --- | --- | --- |
+| **Ethan Miller** (17) | The missing friend | Curious, stubborn, careful with evidence. Leaves notes in a sticky-note shorthand ("- E"). Appears in recordings, notes, and finally in person (Chapter 6) |
+| **Arthur Blackwell** (68) | Mentor | Retired radio engineer and recluse who taught Ethan radio. Hides that he built ECHO and that Clara is his granddaughter. Helps the party for real, but for his own reason: getting Clara back |
+| **Dr. Richard Hayes** (50s) | Antagonist | Director of Research at Northfield. Calm, polite, certain he is right. Never raises his voice. Revealed indirectly (see the reveal schedule) |
+| Laura Miller | Ethan's mother | Night-shift nurse at the county hospital. "Don't tell my mom" — she does not know Ethan was out |
+| Clara Reyes (17 in 2019) | Earlier victim | Missing poster in town. Alive as a long-term Listener. Her silver headphones are a recurring visual clue |
+| R. Dawes | Forest ranger | Logged the signal and left. Can be found later (Chapter 3) as a frightened witness |
+| Millie | Diner owner | The town's memory. Practical, warm, warns everyone off the north roads |
+| Northfield security | Human enemies | Phase 5's first enemy type. Paid to look away, not fanatics |
+
+## Chapters and reveal schedule
+
+| # | Chapter | Story beats | Revealed to the player |
+| --- | --- | --- | --- |
+| 1 | **The Disappearance** | Find Ethan's note at the house. Go to the lookout at night. Ethan is not there. Find the ranger log. First scare: the tower's radio comes on by itself with the hum. Meet Arthur, who saw your flashlights from the road | Ethan is missing. Blackouts, the hum and "Northfield" are connected somehow. Clara Reyes went missing five years ago |
+| 2 | **The First Clue** | Ethan's phone with the recording. Arthur cleans up the audio in his workshop. Town investigation: the Gazette archive, the police department (they will not help), and Laura Miller | The signal is a repeating engineered pattern, not natural. Earlier disappearances followed blackouts. A Northfield memo signed "R.H." |
+| 3 | **The Forest** | Night expedition north of the lookout. Find Dawes. Survey markers lead to a fenced shaft. First encounter with Northfield security. A Listener walks past the party in a trance | Northfield is moving people through the forest. Listeners are real people. Hayes is named (Dawes saw him at the shaft) |
+| 4 | **ECHO** | Infiltrate the Research Site. Find the ECHO archive. Hayes speaks to the party over the facility PA and knows their names | What ECHO is, and Arthur's name on the 1990s design documents. Hayes appears in person at the end of the chapter |
+| 5 | **Betrayal** | Arthur confronts the party about the archive. Hayes offers Arthur a deal: Clara for the recording and the people who heard it. Arthur accepts and leads security to the party's hideout. The party is captured or escapes depending on play | Clara is Arthur's granddaughter. Arthur betrays the party, and why |
+| 6 | **The Truth** | The underground facility. Free Ethan. Find Clara. Hayes starts the full town broadcast. Final choice | The full truth. The ending depends on the party's decisions |
+
+## Endings
+
+The final choice is made by a party vote (see below), adjusted by hidden state the party
+built up over the game.
+
+| Ending | How | Outcome |
+| --- | --- | --- |
+| **Broadcast** | Use the lookout antenna to send Ethan's recording plus the facility archive to the outside world | Northfield is exposed and Hayes is arrested. Ethan is saved. Whether Arthur and Clara survive depends on earlier choices |
+| **Silence** | Overload the ECHO transmitter | The facility collapses and ECHO is destroyed, but so is the evidence. Hayes is lost in the collapse. The town never learns the truth |
+| **Echo** (bad) | The party fails to stop the broadcast, or chooses to trust Hayes's offer | The town goes quiet. Epilogue: a new missing poster, with one of the players' names |
+| **Homecoming** (best) | Broadcast **plus**: Arthur's betrayal forgiven in Chapter 5 (he returns to help), most Listeners spared, and Clara's headphones found | Ethan and Clara both come home. Arthur testifies against Northfield |
+
+Hidden state that feeds the endings:
+
+- **Evidence collected:** a count of Collectible documents with the `Evidence` tag.
+- **Listeners spared:** non-lethal takedowns once Listeners appear (Phase 5).
+- **Arthur trust:** dialogue choices in Chapters 2, 4 and 5.
+
+## Multiplayer story rules
+
+- **One story per server.** Story progress belongs to the party and is advanced only by
+  the server.
+- **Shared beats:** cutscenes and story dialogue play for everyone at once. A late joiner
+  gets a recap card, never a replay.
+- **Choices:** a party vote with a timer. A tie goes to the host. In solo play the single
+  player decides.
+- **Clues:** readable documents are shared world objects. When one player reads a clue
+  that advances the story, the others get a notification and the entry goes into everyone's
+  journal.
+- **Personal progress** is saved per player (Phase 7): which chapters each player has
+  completed, their own choices, and their collectibles.
+
+## Canon already in the game (Milestone 1)
+
+Keep these consistent:
+
+- **Ethan's note** in the player's house: "Tonight. 9 PM. The old lookout tower… The
+  signal came back… I recorded it this time… Don't tell my mom. - E"
+- **The Gazette, Tuesday, October 15:** third blackout this month, Northfield blames
+  "aging distribution lines", residents hear a hum from the forest first.
+- **Missing poster:** Clara Reyes, 17, last seen October 3, 2019 near the Cedar Lake
+  trailhead (green rain jacket, silver headphones). Handwritten underneath: "FIVE YEARS".
+- **Millie's notice:** the kitchen closes at 10 PM because of the blackouts; "stay off the
+  north roads after dark".
+- **Ranger log, Oct 2:** "like a dial tone held too long", "on every channel at once",
+  "Northfield's business", signed R. Dawes.
+- **The lookout cab** is padlocked with a brand-new lock: Northfield placed it (the
+  Chapter 1 scare opens it).
+- **Signs:** "OLD LOGGING RD — NO VEHICLES BEYOND THIS POINT", "NORTHFIELD ENERGY SURVEY
+  AREA — NO TRESPASSING", "RANGER STATION 4 — BLACKWOOD STATE FOREST".

@@ -1,0 +1,63 @@
+--[[
+	WorldBuilder
+	Generates the Blackwood blockout (terrain + parts) from the layout modules.
+
+	Build order matters:
+	  1. Terrain first (base, forest floor, logging road, mounds, edge hills) so that tree
+	     placement can read the analytic ground height recorded by TerrainBuilder.
+	  2. Parts are built into an UNPARENTED folder and parented to Workspace once, at the
+	     end: one replication burst instead of thousands, and CollectionService tag signals
+	     (interactables, lights) fire only when the finished world appears.
+
+	Each area gets its own seeded Random stream, so changing one area never reshuffles
+	the trees and props of another. Same seeds -> identical world on every server.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared.Constants)
+local WorldLayout = require(Shared.Data.WorldLayout)
+
+local Builder = script.Parent.Builder
+local Primitives = require(Builder.Primitives)
+local TerrainBuilder = require(Builder.TerrainBuilder)
+local Layout = script.Parent.Layout
+local Streets = require(Layout.Streets)
+local Downtown = require(Layout.Downtown)
+local Residential = require(Layout.Residential)
+local Forest = require(Layout.Forest)
+
+local WorldBuilder = {}
+
+local SEED = 1887 -- the year Blackwood was founded
+
+function WorldBuilder.Build(): Folder
+	local started = os.clock()
+	local bounds = WorldLayout.Bounds
+
+	TerrainBuilder.Reset()
+	TerrainBuilder.Base(bounds.MinX - 60, bounds.MaxX + 60, bounds.MinZ - 60, bounds.MaxZ + 60, Enum.Material.Grass)
+	Forest.Terrain(Random.new(SEED + 1))
+	local terrainTime = os.clock() - started
+
+	local world = Instance.new("Folder")
+	world.Name = Constants.Names.World
+	world:SetAttribute(Constants.Attributes.Baked, false)
+
+	local before = Primitives.GetCreatedCount()
+	Streets.Build(world, Random.new(SEED + 2))
+	Downtown.Build(world, Random.new(SEED + 3))
+	Residential.Build(world, Random.new(SEED + 4))
+	local _, treeCount = Forest.Build(world, Random.new(SEED + 5))
+	local partCount = Primitives.GetCreatedCount() - before
+
+	TerrainBuilder.SetDecoration(true)
+	world.Parent = workspace
+
+	print(("[WorldBuilder] terrain %.2fs, %d parts, %d trees, total %.2fs"):format(terrainTime, partCount,
+		treeCount, os.clock() - started))
+	return world
+end
+
+return WorldBuilder

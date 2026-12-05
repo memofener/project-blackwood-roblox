@@ -1,0 +1,98 @@
+--[[
+	Interactive
+	Helpers that create tagged interactables for InteractionService. Builders only
+	describe WHAT is interactive; behaviour lives in server/Interactions.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Constants = require(ReplicatedStorage:WaitForChild("Shared").Constants)
+local Primitives = require(script.Parent.Primitives)
+
+local Attr = Constants.Attributes
+local Tags = Constants.Tags
+
+local Interactive = {}
+
+local function tag(instance: Instance, interactionType: string, attributes)
+	instance:SetAttribute(Attr.InteractionType, interactionType)
+	if attributes then
+		for key, value in attributes do
+			instance:SetAttribute(key, value)
+		end
+	end
+	Primitives.Tag(instance, Tags.Interactable)
+end
+
+--[[
+	Hinged door filling an opening. `centre` is the opening centre with LookVector pointing
+	outside (as returned by Wall.Build). The hinge is the panel's local -X edge.
+	options = { Locked, LockedMessage, Color, Material, ObjectText, Glass (bool) }
+]]
+function Interactive.Door(parent: Instance, centre: CFrame, width: number, height: number, options)
+	options = options or {}
+	local panel = Primitives.Box(parent, centre, Vector3.new(width - 0.1, height - 0.05, 0.35),
+		options.Material or Enum.Material.Wood, options.Color or Color3.fromRGB(92, 64, 46),
+		{ Name = "Door" })
+	panel.CanTouch = false
+
+	-- knob on both sides, welded so it follows the swing
+	local knobColor = Color3.fromRGB(190, 172, 120)
+	for _, side in { -1, 1 } do
+		local knob = Primitives.Ball(parent, (centre * CFrame.new(width / 2 - 0.6, -0.4, side * 0.3)).Position,
+			0.35, Enum.Material.Metal, knobColor, { CanCollide = false, CastShadow = false })
+		knob.Parent = panel
+		Primitives.Weld(panel, knob)
+	end
+
+	if options.Glass then
+		local glass = Primitives.Box(parent, centre * CFrame.new(0, height * 0.18, 0),
+			Vector3.new(width * 0.55, height * 0.35, 0.4), Enum.Material.Glass, Color3.fromRGB(80, 90, 96),
+			{ Transparency = 0.4, CanCollide = false, CastShadow = false })
+		glass.Parent = panel
+		Primitives.Weld(panel, glass)
+	end
+
+	tag(panel, "Door", {
+		[Attr.Locked] = options.Locked == true,
+		[Attr.LockedMessage] = options.LockedMessage,
+		[Attr.ObjectText] = options.ObjectText or "Door",
+	})
+	return panel
+end
+
+-- A paper / poster / book part the player can read.
+function Interactive.Readable(part: BasePart, documentId: string, actionText: string?)
+	tag(part, "Readable", {
+		[Attr.DocumentId] = documentId,
+		[Attr.ActionText] = actionText,
+	})
+	return part
+end
+
+function Interactive.Pickup(part: BasePart, pickupId: string, amount: number?, objectText: string?)
+	tag(part, "Pickup", {
+		[Attr.PickupId] = pickupId,
+		[Attr.PickupAmount] = amount,
+		[Attr.ObjectText] = objectText,
+	})
+	return part
+end
+
+function Interactive.LightSwitch(part: BasePart, group: string, initiallyOn: boolean)
+	tag(part, "LightSwitch", {
+		[Attr.LightGroup] = group,
+		[Attr.LightOn] = initiallyOn,
+		[Attr.ObjectText] = "Light switch",
+	})
+	return part
+end
+
+-- Marks a light (or glowing part) as controlled by a LightSwitch group.
+function Interactive.SwitchLight(instance: Instance, group: string)
+	instance:SetAttribute(Attr.LightGroup, group)
+	Primitives.Tag(instance, Tags.SwitchLight)
+	return instance
+end
+
+return Interactive
