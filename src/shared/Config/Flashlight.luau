@@ -14,8 +14,15 @@ return {
 		Shadows = true,
 	},
 
-	-- Attachment offset relative to the head (right, up, forward is -Z).
-	HeadOffset = Vector3.new(0.45, 0.1, -0.9),
+	-- Where the beam starts, relative to the head. Heads differ in size between avatars,
+	-- so the position follows the head's size: right of centre, slightly up, and always in
+	-- front of the face so the head can never block the light (it casts shadows).
+	-- A default 1.2-stud head gives (0.45, 0.1, -0.9).
+	Mount = {
+		SideFraction = 0.375, -- of the head's width, to the right
+		Up = 0.1, -- studs above the head's centre
+		InFront = 0.3, -- studs in front of the face
+	},
 
 	Battery = {
 		Max = 100,

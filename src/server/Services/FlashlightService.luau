@@ -13,10 +13,12 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local FlashlightConfig = require(Shared.Config.Flashlight)
+local GameConfig = require(Shared.Config.Game)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 local PlayerService = require(script.Parent.PlayerService)
@@ -37,6 +39,34 @@ type FlashlightState = {
 }
 
 local states: { [Player]: FlashlightState } = {}
+
+-- Studio only (Config/Game Debug.TraceFlashlight): explains every decision in the Output.
+local tracing = RunService:IsStudio() and GameConfig.Debug.TraceFlashlight == true
+local function trace(player: Player, message: string)
+	if tracing then
+		print(("[Flashlight] %s: %s"):format(player.Name, message))
+	end
+end
+
+-- Hair, hats and glasses sit right next to the beam; as shadow casters they could block it.
+local function isAccessoryPart(instance: Instance): boolean
+	return instance:IsA("BasePart") and instance:FindFirstAncestorOfClass("Accessory") ~= nil
+end
+
+local function clearShadow(instance: Instance)
+	if isAccessoryPart(instance) then
+		local part = instance :: BasePart
+		part.CastShadow = false
+	end
+end
+
+local function keepAccessoriesOutOfBeam(character: Model)
+	for _, descendant in character:GetDescendants() do
+		clearShadow(descendant)
+	end
+	-- accessories keep loading after the character appears
+	character.DescendantAdded:Connect(clearShadow)
+end
 
 local function getState(player: Player): FlashlightState
 	local state = states[player]
@@ -75,12 +105,20 @@ local function attachLight(player: Player, character: Model)
 	local state = getState(player)
 	local head = character:WaitForChild("Head", 5) :: BasePart?
 	if not head or character.Parent == nil then
+		if character.Parent ~= nil then
+			warn(("[FlashlightService] %s's character has no Head; flashlight not attached"):format(player.Name))
+		end
 		return
 	end
+	local old = head:FindFirstChild(Names.FlashlightAttachment)
+	if old then
+		old:Destroy()
+	end
 
+	local mount = FlashlightConfig.Mount
 	local attachment = Instance.new("Attachment")
 	attachment.Name = Names.FlashlightAttachment
-	attachment.Position = FlashlightConfig.HeadOffset
+	attachment.Position = Vector3.new(head.Size.X * mount.SideFraction, mount.Up, -(head.Size.Z / 2 + mount.InFront))
 
 	local lightConfig = FlashlightConfig.Light
 	local light = Instance.new("SpotLight")
@@ -100,23 +138,45 @@ local function attachLight(player: Player, character: Model)
 	state.LastLook = nil
 	-- Respawned players start with the light off; battery charge carries over.
 	setOn(player, state, false)
+	keepAccessoriesOutOfBeam(character)
+	trace(player, ("light attached (head %.1f x %.1f x %.1f, mount %s)"):format(head.Size.X, head.Size.Y,
+		head.Size.Z, tostring(attachment.Position)))
 end
 
 local function onToggle(player: Player)
 	local state = getState(player)
 	local now = os.clock()
 	if now - state.LastToggle < FlashlightConfig.ToggleCooldown then
+		trace(player, "request ignored (pressed again within the cooldown)")
 		return
 	end
 	state.LastToggle = now
-	if not state.HasFlashlight or not state.Light or not PlayerService.GetAliveCharacter(player) then
+	if not state.HasFlashlight then
+		trace(player, "refused: the player has no flashlight")
 		return
 	end
+	local character = PlayerService.GetAliveCharacter(player)
+	if not character then
+		trace(player, "refused: no living character")
+		return
+	end
+	local light = state.Light
+	if not light or not light:IsDescendantOf(character) then
+		-- the head was replaced or the light removed: put a new one on
+		warn(("[FlashlightService] %s's flashlight was missing; attaching a new one"):format(player.Name))
+		attachLight(player, character)
+		if not state.Light or not state.Light:IsDescendantOf(character) then
+			trace(player, "refused: could not attach a light to the character")
+			return
+		end
+	end
 	if not state.On and state.Battery <= 0 then
+		trace(player, "refused: battery empty")
 		NetServer.FireClient("Notify", player, { Key = "notify.battery_dead", Kind = "Warning" })
 		return
 	end
 	setOn(player, state, not state.On)
+	trace(player, ("switched %s (battery %.0f%%)"):format(if state.On then "ON" else "off", state.Battery))
 end
 
 local function onReportLook(player: Player, look: Vector3)

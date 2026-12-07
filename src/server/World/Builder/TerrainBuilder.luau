@@ -1,7 +1,8 @@
 --[[
 	TerrainBuilder
 	Smooth Terrain for the natural ground: grass base, forest floor, dirt roads, mounds and
-	the hills that frame the map edge. Keeps an analytic record of every mound so props
+	the hills that frame the map edge. No grass blades under buildings and roads
+	(ClearGrassUnder). Keeps an analytic record of every mound so props
 	(trees, rocks) can be placed on the surface without raycasting.
 ]]
 
@@ -73,6 +74,63 @@ function TerrainBuilder.GroundHeight(x: number, z: number): number
 		end
 	end
 	return height
+end
+
+-- A level box part that rests on the ground (house foundations, roads, sidewalks, floors).
+-- Returns its world-space horizontal bounds, or nil.
+local function groundFootprint(instance: Instance): (Vector3?, Vector3?)
+	if not instance:IsA("BasePart") or not instance.CanCollide then
+		return nil, nil
+	end
+	if instance:IsA("Part") then
+		if instance.Shape ~= Enum.PartType.Block then
+			return nil, nil -- posts, wheels, balls
+		end
+	elseif not instance:IsA("WedgePart") then
+		return nil, nil
+	end
+	if instance:FindFirstChildWhichIsA("DataModelMesh") then
+		return nil, nil -- rocks and bushes: grass around them is wanted
+	end
+	local cf, half = instance.CFrame, instance.Size / 2
+	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+	local ex = math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z
+	local ey = math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(l.Y) * half.Z
+	local ez = math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(l.Z) * half.Z
+	if ex < 1 or ez < 1 then
+		return nil, nil -- boards and thin walls
+	end
+	local position = cf.Position
+	local ground = TerrainBuilder.GroundHeight(position.X, position.Z)
+	if position.Y - ey > ground + 1.5 or position.Y + ey < ground - 0.5 then
+		return nil, nil -- not touching the ground
+	end
+	return Vector3.new(position.X - ex, ground, position.Z - ez), Vector3.new(position.X + ex, ground, position.Z + ez)
+end
+
+--[[
+	Grass decoration (animated blades) grows through parts that stand on Grass terrain:
+	house floors, roads and sidewalks. Under every level part that rests on the ground
+	the Grass voxels are repainted with `replacement`, a material without blades.
+	ReplaceMaterial only repaints existing voxels, so the ground keeps its shape. Regions
+	snap outwards to the 4-stud voxel grid: a margin of up to one voxel around each
+	footprint gets the replacement material as well. Returns the number of footprints.
+]]
+function TerrainBuilder.ClearGrassUnder(root: Instance, replacement: Enum.Material): number
+	local target = getTerrain()
+	local count = 0
+	for _, instance in root:GetDescendants() do
+		local min, max = groundFootprint(instance)
+		if min and max then
+			local region = Region3.new(min - Vector3.new(0, 4, 0), max + Vector3.new(0, 4, 0)):ExpandToGrid(4)
+			target:ReplaceMaterial(region, 4, Enum.Material.Grass, replacement)
+			count += 1
+			if count % 200 == 0 then
+				task.wait()
+			end
+		end
+	end
+	return count
 end
 
 function TerrainBuilder.SetDecoration(enabled: boolean)

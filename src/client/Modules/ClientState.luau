@@ -35,6 +35,18 @@ function ClientState.IsBlocked(kind: string): boolean
 	return next(reasons) ~= nil
 end
 
+-- The reasons currently blocking a kind, sorted (for diagnostics).
+function ClientState.GetReasons(kind: string): { string }
+	local reasons = blocks[kind]
+	assert(reasons, ("[ClientState] unknown kind '%s'"):format(tostring(kind)))
+	local list = {}
+	for reason in reasons do
+		table.insert(list, reason)
+	end
+	table.sort(list)
+	return list
+end
+
 -- kinds: the kinds to block (ignored when releasing: a release clears every kind).
 function ClientState.Set(reason: string, kinds: { string }?, active: boolean)
 	local wanted = {}

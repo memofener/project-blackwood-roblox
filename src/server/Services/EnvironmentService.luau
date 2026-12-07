@@ -10,10 +10,12 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local EnvironmentConfig = require(Shared.Config.Environment)
+local GameConfig = require(Shared.Config.Game)
 local EnvironmentMath = require(Shared.Modules.EnvironmentMath)
 local Signal = require(Shared.Modules.Signal)
 
@@ -36,13 +38,23 @@ local function normalScale(): number
 	return 24 / (EnvironmentConfig.DayLengthMinutes * 60)
 end
 
+-- Studio only (Config/Game Debug.ForceDaylight): the published clock stands at 13:00.
+local DEBUG_DAYLIGHT_HOUR = 13
+local function daylightForced(): boolean
+	return RunService:IsStudio() and GameConfig.Debug.ForceDaylight == true
+end
+
 local function publishClock()
-	workspace:SetAttribute(Attr.ClockTime, baseClock)
+	local forced = daylightForced()
+	workspace:SetAttribute(Attr.ClockTime, if forced then DEBUG_DAYLIGHT_HOUR else baseClock)
 	workspace:SetAttribute(Attr.ClockStamp, baseStamp)
-	workspace:SetAttribute(Attr.ClockScale, scale)
+	workspace:SetAttribute(Attr.ClockScale, if forced then 0 else scale)
 end
 
 function EnvironmentService.GetClockTime(): number
+	if daylightForced() then
+		return DEBUG_DAYLIGHT_HOUR
+	end
 	return EnvironmentMath.ClockAt(baseClock, baseStamp, scale, workspace:GetServerTimeNow())
 end
 

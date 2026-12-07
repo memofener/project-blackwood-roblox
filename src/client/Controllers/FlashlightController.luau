@@ -16,13 +16,16 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local FlashlightConfig = require(Shared.Config.Flashlight)
+local GameConfig = require(Shared.Config.Game)
 
 local Client = script.Parent.Parent
 local NetClient = require(Client.Net.NetClient)
+local ClientState = require(Client.Modules.ClientState)
 local SettingsController = require(script.Parent.SettingsController)
 local InputController = require(script.Parent.InputController)
 local AudioController = require(script.Parent.AudioController)
@@ -53,6 +56,66 @@ local function findFlashlight(character: Model?): (Attachment?, SpotLight?)
 	end
 	local light = attachment:FindFirstChild(Names.FlashlightLight)
 	return attachment, if light and light:IsA("SpotLight") then light else nil
+end
+
+--[[ Diagnostics (Studio only, Config/Game Debug.TraceFlashlight) ------------------------- ]]
+
+local tracing = RunService:IsStudio() and GameConfig.Debug.TraceFlashlight == true
+
+local function trace(message: string)
+	if tracing then
+		print("[Flashlight] " .. message)
+	end
+end
+
+local function describeLight(character: Model?): string
+	local attachment, light = findFlashlight(character)
+	if not character then
+		return "no character"
+	elseif not attachment then
+		return "no FlashlightAttachment in the Head"
+	elseif not light then
+		return "no SpotLight in the attachment"
+	end
+	return ("SpotLight enabled=%s brightness=%.2f range=%.0f angle=%.0f shadows=%s aim=%s"):format(
+		tostring(light.Enabled), light.Brightness, light.Range, light.Angle, tostring(light.Shadows),
+		tostring(attachment.WorldCFrame.LookVector))
+end
+
+local function startTracing()
+	local keys = {}
+	for _, keyCode in InputController.GetBindings().Flashlight.Keyboard or {} do
+		keys[keyCode] = true
+	end
+	UserInputService.InputBegan:Connect(function(input, typing)
+		if not keys[input.KeyCode] then
+			return
+		end
+		local reasons = ClientState.GetReasons("Gameplay")
+		if typing then
+			trace("key pressed while typing in a text box: ignored")
+		elseif InputController.IsGameplayEnabled() then
+			trace("key pressed: game input enabled")
+		else
+			trace("key pressed, but game input is BLOCKED by: " .. table.concat(reasons, ", "))
+		end
+	end)
+	local function watch(character: Model)
+		character:GetAttributeChangedSignal(Attr.FlashlightOn):Connect(function()
+			task.wait() -- let the light's own properties replicate as well
+			trace(("server says %s; %s"):format(
+				if character:GetAttribute(Attr.FlashlightOn) == true then "ON" else "off", describeLight(character)))
+		end)
+		task.delay(3, function()
+			if character.Parent then
+				trace("character ready; " .. describeLight(character))
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then
+		watch(player.Character)
+	end
 end
 
 -- Keeps a direction away from straight up/down so CFrame.lookAt stays well defined.
@@ -199,7 +262,11 @@ function FlashlightController.Start()
 		lastToggle = now
 		AudioController.Play("FlashlightClick")
 		NetClient.Fire("ToggleFlashlight")
+		trace("toggle request sent to the server")
 	end)
+	if tracing then
+		startTracing()
+	end
 
 	RunService:BindToRenderStep("BlackwoodFlashlight", Enum.RenderPriority.Camera.Value + 2, function(dt)
 		local now = os.clock()

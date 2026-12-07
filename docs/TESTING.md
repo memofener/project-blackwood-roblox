@@ -34,7 +34,7 @@ sie nie.
 [Tests] N bestanden, 0 fehlgeschlagen (9 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
-[WorldBuilder] terrain …s, … parts, … trees, total …s
+[WorldBuilder] terrain …s, … parts, … trees, … footprints without grass, total …s
 [WorldService] world generated in …s
 ```
 
@@ -71,8 +71,18 @@ den Zeilen darunter) in den Fehlerbericht.
 
 - `SkipLobby = true`: Das Spiel startet, sobald der erste Spieler geladen hat.
 - `SkipIntro = true`: Die Intro-Sequenz wird übersprungen.
+- `ForceDaylight = true`: Die Uhr steht auf 13:00 Uhr, ohne Nacht und Nachtnebel. So
+  prüfst du, ob die Welt vollständig da ist (Autos, Laternen, Häuser), unabhängig von
+  Dunkelheit und Nebel.
+- `TraceFlashlight = true` (vorübergehend an, siehe BUGS.md B-016): Jeder Schritt der
+  Taschenlampe erscheint im Output-Fenster mit `[Flashlight]`:
+  - Client: Taste gedrückt, ob die Spieleingabe frei ist (sonst: wodurch sie gesperrt
+    ist), Anfrage gesendet, was der Server geantwortet hat und in welchem Zustand das
+    Licht danach ist.
+  - Server: ob das Licht angebracht wurde, ob und warum ein Einschalten abgelehnt wurde.
 
-Für den vollständigen Ablauf unten beide auf `false` lassen.
+Für den vollständigen Ablauf unten `SkipLobby`, `SkipIntro` und `ForceDaylight` auf
+`false` lassen.
 
 ## Manuell, ein Spieler (Play)
 
@@ -180,11 +190,16 @@ Für den vollständigen Ablauf unten beide auf `false` lassen.
    Springen kostet Ausdauer.
 2. **Kamera:** V wechselt zwischen Ego- und Third-Person-Perspektive. Das Mausrad zoomt
    die Schulterkamera (6–13 Studs).
-3. **Taschenlampe:** F schaltet sie ein und aus, der LICHT-Balken sinkt. Unter 18 %
+3. **Taschenlampe:** F schaltet sie ein und aus, der LICHT-Balken sinkt (langsam: 8 Minuten
+   für eine volle Ladung). Mit `TraceFlashlight` muss im Output nacheinander stehen:
+   `key pressed: game input enabled`, `toggle request sent to the server`,
+   `…: switched ON (battery 100%)` und `server says ON; SpotLight enabled=true …`. Unter 18 %
    flackert sie, bei 0 geht sie aus mit *„Die Batterien sind leer.“* Batterien laden sie
    auf (+35 % in der Küche).
 4. **Welt:** Türen, Lichtschalter, Zeitung und Aushang im Diner, das Vermisstenplakat,
-   die Türen der Nachbarn (jede mit eigener Meldung).
+   die Türen der Nachbarn (jede mit eigener Meldung). In Häusern, auf Straßen und auf
+   Gehwegen wachsen keine Grashalme. Direkt um Häuser und Straßen herum kann ein bis zu
+   4 Studs breiter Rand aus Blattgras (LeafyGrass, ohne Halme) liegen.
 5. **Pausenmenü:** P öffnet es mit *Tagebuch*, *Einstellungen* und *Steuerung*. Das
    Tagebuch zeigt die Aufgaben der aktuellen Quest und die gelesenen Dokumente; Dokumente
    lassen sich von dort erneut öffnen.

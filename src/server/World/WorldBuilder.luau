@@ -52,11 +52,13 @@ function WorldBuilder.Build(): Folder
 	local _, treeCount = Forest.Build(world, Random.new(SEED + 5))
 	local partCount = Primitives.GetCreatedCount() - before
 
+	-- grass blades would otherwise poke through house floors, roads and sidewalks
+	local footprints = TerrainBuilder.ClearGrassUnder(world, Enum.Material.LeafyGrass)
 	TerrainBuilder.SetDecoration(true)
 	world.Parent = workspace
 
-	print(("[WorldBuilder] terrain %.2fs, %d parts, %d trees, total %.2fs"):format(terrainTime, partCount,
-		treeCount, os.clock() - started))
+	print(("[WorldBuilder] terrain %.2fs, %d parts, %d trees, %d footprints without grass, total %.2fs"):format(
+		terrainTime, partCount, treeCount, footprints, os.clock() - started))
 	return world
 end
 

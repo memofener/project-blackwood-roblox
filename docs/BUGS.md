@@ -5,19 +5,42 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-016 Flashlight did not work in the first playtest
+### B-016 Flashlight does not switch on
 
-- **Severity:** high (core mechanic), cause not confirmed.
-- **Reported:** first Studio playtest after Phase 4: pressing F did nothing.
-- **Likely cause:** the same crash as the pause menu (see "Fixed after the first
-  playtest"). Clicking "Settings" in the main menu hid the main menu, but the settings
-  never opened, so the player stayed in the lobby without a character and with gameplay
-  input blocked. The flashlight only reacts in the game (ClientState "Gameplay" not
-  blocked). The server and client flashlight code were reviewed: no missing require,
-  no remote or permission problem found.
-- **Action:** re-test after the fix: start the game, press F outside cutscenes and
-  dialogue. If the light still does not switch on, collect the Output window lines and
-  note whether the character can move (movement is blocked by the same states).
+- **Severity:** high (core mechanic). Cause not found yet.
+- **Reported:** first and second Studio playtest after Phase 4: pressing F does nothing.
+  The second test was after the pause-menu fix, so the lobby explanation (gameplay input
+  blocked in the main menu) no longer covers it.
+- **Reviewed without finding a fault:** key binding (F, no other binding on F), input
+  blocking (every state that blocks game input also blocks movement), remote definition
+  and rate limit, server checks, light creation, replication of `Enabled`, the client's
+  aiming and brightness code.
+- **Changes in the meantime (not confirmed as the cause):**
+  - The beam starts in front of the face according to the head's real size
+    (`Config/Flashlight.Mount`). Before, a fixed offset could end up inside a large head;
+    the light casts shadows, so the head would have blocked it completely.
+  - Accessories (hair, hats, glasses) no longer cast shadows, so they cannot block the
+    beam either.
+  - If the light is missing from the character when F is pressed, the server attaches a
+    new one and warns `[FlashlightService] … flashlight was missing`.
+  - Diagnostics: `Debug.TraceFlashlight` (on for now, Studio only) logs every step with
+    `[Flashlight]`, see docs/TESTING.md.
+- **Action:** play, press F a few times, and copy every `[Flashlight]` line from the
+  Output window. The lines show where the chain breaks. Switch the trace off when fixed.
+
+### B-017 Cars and lamp posts seem invisible at night
+
+- **Severity:** medium, cause not confirmed.
+- **Reported:** second Studio playtest: some lamp posts and cars are invisible; only the
+  lights can be seen.
+- **Likely cause:** night (outdoor ambient 44/50/66) with dense fog (Atmosphere density
+  0.44 to 0.52, haze 2.4). Dark-gray poles and the darker cars disappear in it, while
+  the lamp lenses (Neon at night) and the light-colored headlight parts stay visible. With
+  the flashlight not working (B-016), the player has no light of their own. No code was
+  found that hides or removes parts.
+- **Action:** play with `Debug.ForceDaylight = true`. If cars and poles are complete in
+  daylight, this is a lighting/fog tuning issue (lighter night, thinner fog near the
+  player); if parts are missing in daylight too, report which ones and where.
 
 ### B-001 Milestone 1 and Phase 4 only partly tested in Roblox Studio
 
@@ -161,6 +184,13 @@ actual behaviour, and the place file or commit.
   not affected, but the error lines would hide real problems. Renamed to
   `QuestService.StartQuest` and `DialogueService.StartConversation`; the checker now
   rejects `Init`/`Start` with parameters in bootstrapped modules.
+- **Grass blades inside houses and on roads** (second playtest, after `Terrain.Decoration`
+  was switched on). The whole map is Grass terrain with its surface at Y = 0. House
+  foundations end at Y 0.85 and the road surface is at Y 0.2, so the animated blades
+  grew through floors, roads and sidewalks. `TerrainBuilder.ClearGrassUnder` now repaints
+  the Grass under every level part resting on the ground with LeafyGrass (no blades;
+  already used in the forest). `ReplaceMaterial` keeps the ground's shape. Regions snap
+  to the 4-stud voxel grid, so a narrow LeafyGrass edge can show around houses and roads.
 - **`Player:Move called, but player currently has no character.`** (Studio warning).
   `MovementController` disabled the PlayerModule controls in the main menu, and
   `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
