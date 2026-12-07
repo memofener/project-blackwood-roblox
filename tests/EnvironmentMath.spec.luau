@@ -8,21 +8,21 @@ return function(t)
 	local expect = t.expect
 
 	t.describe("EnvironmentMath.ClockAt", function()
-		t.it("advances by scale and wraps at 24", function()
+		t.it("läuft mit dem Zeitfaktor weiter und beginnt nach 24 Uhr bei 0", function()
 			expect(EnvironmentMath.ClockAt(23, 100, 0.5, 104)).toBeNear(1)
 			expect(EnvironmentMath.ClockAt(10, 0, 0, 1000)).toBeNear(10)
 		end)
 	end)
 
 	t.describe("EnvironmentMath.IsNight", function()
-		t.it("handles a night that crosses midnight", function()
+		t.it("erkennt eine Nacht über Mitternacht", function()
 			expect(EnvironmentMath.IsNight(23, 18.7, 6.4)).toBe(true)
 			expect(EnvironmentMath.IsNight(3, 18.7, 6.4)).toBe(true)
 			expect(EnvironmentMath.IsNight(12, 18.7, 6.4)).toBe(false)
 			expect(EnvironmentMath.IsNight(18.7, 18.7, 6.4)).toBe(true)
 			expect(EnvironmentMath.IsNight(6.4, 18.7, 6.4)).toBe(false)
 		end)
-		t.it("handles a window that does not cross midnight", function()
+		t.it("erkennt ein Zeitfenster ohne Mitternacht", function()
 			expect(EnvironmentMath.IsNight(2, 1, 5)).toBe(true)
 			expect(EnvironmentMath.IsNight(6, 1, 5)).toBe(false)
 		end)
@@ -33,20 +33,20 @@ return function(t)
 			{ Hour = 6, Brightness = 1 },
 			{ Hour = 18, Brightness = 3 },
 		}
-		t.it("interpolates between keyframes", function()
+		t.it("interpoliert zwischen Stützpunkten", function()
 			local sample = EnvironmentMath.Sample(presets, 12)
 			expect(sample.Brightness).toBeNear(2)
 		end)
-		t.it("wraps around midnight", function()
+		t.it("rechnet über Mitternacht hinweg", function()
 			local previous, following, alpha = EnvironmentMath.Neighbors(presets, 0)
 			expect(previous.Hour).toBe(18)
 			expect(following.Hour).toBe(6)
 			expect(alpha).toBeNear(0.5)
 		end)
-		t.it("returns the keyframe values exactly at a keyframe", function()
+		t.it("liefert genau auf einem Stützpunkt dessen Werte", function()
 			expect(EnvironmentMath.Sample(presets, 18).Brightness).toBeNear(3)
 		end)
-		t.it("blends Color3 values", function()
+		t.it("mischt Color3-Werte", function()
 			local a = { Tint = Color3.new(0, 0, 0) }
 			local b = { Tint = Color3.new(1, 1, 1) }
 			local mixed = EnvironmentMath.Lerp(a, b, 0.5)
@@ -54,8 +54,8 @@ return function(t)
 		end)
 	end)
 
-	t.describe("Config/Environment presets", function()
-		t.it("are sorted by hour and cover the same keys", function()
+	t.describe("Config/Environment: Lichtvorgaben", function()
+		t.it("sind nach Uhrzeit sortiert und haben dieselben Felder", function()
 			local presets = EnvironmentConfig.Presets
 			local reference = presets[1]
 			for index, preset in presets do

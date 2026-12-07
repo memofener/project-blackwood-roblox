@@ -78,11 +78,14 @@ Press **Play** (F5). In the Output window you should see:
 [Server] Blackwood server started
 [WorldBuilder] terrain ...s, ... parts, ... trees, total ...s
 [WorldService] world generated in ...s
-[Tests] N passed, 0 failed (8 specs)
+[Tests] N bestanden, 0 fehlgeschlagen (9 Testdateien)
 ```
 
-The loading screen stays up until the world is generated and your character has ground
-under it. Generation takes a few seconds; most of that is terrain and around 10,000
+The test output is German (like the game); failures are listed below the summary as
+`FEHLER <file> > <group> > <test>: <message>`.
+
+The loading screen stays up until the world is generated and the view behind the main
+menu has loaded. Generation takes a few seconds; most of that is terrain and around 10,000
 blockout parts.
 
 Then follow the test plan in [TESTING.md](TESTING.md).

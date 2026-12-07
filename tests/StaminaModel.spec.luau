@@ -19,19 +19,19 @@ return function(t)
 	}
 
 	t.describe("StaminaModel", function()
-		t.it("starts full and able to sprint", function()
+		t.it("startet voll und sprintbereit", function()
 			local state = StaminaModel.new(config)
 			expect(state.Stamina).toBe(100)
 			expect(StaminaModel.CanSprint(state, config)).toBe(true)
 		end)
 
-		t.it("drains while sprinting", function()
+		t.it("sinkt beim Sprinten", function()
 			local state = StaminaModel.new(config)
 			StaminaModel.Step(state, config, 1, 0, true)
 			expect(state.Stamina).toBeNear(80)
 		end)
 
-		t.it("waits RegenDelay before regenerating", function()
+		t.it("wartet RegenDelay ab, bevor sie sich erholt", function()
 			local state = StaminaModel.new(config)
 			StaminaModel.Step(state, config, 1, 0, true) -- 80, regen at 1
 			StaminaModel.Step(state, config, 0.5, 0.5, false)
@@ -40,7 +40,7 @@ return function(t)
 			expect(state.Stamina).toBeNear(90)
 		end)
 
-		t.it("becomes exhausted at zero and recovers at the threshold", function()
+		t.it("ist bei null erschöpft und erholt sich ab dem Schwellwert", function()
 			local state = StaminaModel.new(config)
 			StaminaModel.Step(state, config, 10, 0, true)
 			expect(state.Stamina).toBe(0)
@@ -57,13 +57,13 @@ return function(t)
 			expect(StaminaModel.CanSprint(state, config)).toBe(true)
 		end)
 
-		t.it("never exceeds the maximum", function()
+		t.it("überschreitet nie das Maximum", function()
 			local state = StaminaModel.new(config)
 			StaminaModel.Step(state, config, 100, 100, false)
 			expect(state.Stamina).toBe(100)
 		end)
 
-		t.it("Spend clamps at zero and reports what was spent", function()
+		t.it("Spend geht nicht unter null und meldet den verbrauchten Wert", function()
 			local state = StaminaModel.new(config)
 			state.Stamina = 4
 			local spent = StaminaModel.Spend(state, config, 10, 0)
@@ -72,7 +72,7 @@ return function(t)
 			expect(state.Exhausted).toBe(true)
 		end)
 
-		t.it("refuses to start a sprint below MinToStartSprint", function()
+		t.it("startet keinen Sprint unter MinToStartSprint", function()
 			local state = StaminaModel.new(config)
 			state.Stamina = 9
 			expect(StaminaModel.CanSprint(state, config)).toBe(false)

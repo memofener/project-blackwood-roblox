@@ -1,184 +1,245 @@
-# Test plan (Milestone 1 + Phase 4)
+# Testplan (Meilenstein 1 + Phase 4)
 
-**Status:** none of these tests have been run yet. The project was written without access
-to Roblox Studio. Only the static checker (`python3 tools/luau_check.py`) ran; the unit
-specs were checked by review, not executed. Please run this plan and record failures in
-[BUGS.md](BUGS.md).
+**Stand:** Keiner dieser Tests wurde bisher ausgeführt. Das Projekt wurde ohne Zugriff
+auf Roblox Studio geschrieben. Gelaufen ist nur der statische Checker
+(`python3 tools/luau_check.py`); die Unit-Tests wurden geschrieben und gelesen, aber nie
+ausgeführt. Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
 
-The game is German first. The steps below quote the German texts with the English text in
-brackets. Switch the language under **Einstellungen → Allgemein → Sprache** at any time.
+Das Spiel ist zuerst deutsch. Die Schritte unten zitieren die deutschen Texte. Die
+Sprache lässt sich jederzeit unter **Einstellungen → Allgemein → Sprache** umstellen
+(Deutsch, English, Automatisch).
 
-## Automated
+## Automatische Tests
 
-**Static checker (no Studio needed):** `python3 tools/luau_check.py` must report
-`0 error(s)`. Besides syntax, requires, module members and remotes, it checks that every
-localization key used in code or built from data exists in German, that German and English
-have the same keys and placeholders, and that every sound the code plays has a slot.
+**Statischer Checker (ohne Studio):** `python3 tools/luau_check.py` muss
+`0 error(s)` melden. Neben Syntax, `require`-Pfaden, Modul-Mitgliedern und Remotes prüft
+er:
 
-**Unit specs (Studio):** they run when you press Play. This is controlled by
-`Config/Game.RunTestsInStudio`, and they never run on live servers.
+- Jeder Text-Schlüssel, der im Code steht oder aus Daten gebildet wird, existiert im
+  Deutschen.
+- Deutsch und Englisch haben dieselben Schlüssel und dieselben Platzhalter.
+- Jeder Sound, den der Code abspielt, hat einen Eintrag in `Config/Audio`.
 
-**Expected output:** `[Tests] N passed, 0 failed (9 specs)`.
+Die Meldungen des Checkers sind englisch (Entwicklerwerkzeug).
 
-| Spec | Covers |
+**Unit-Tests (Studio):** Sie laufen automatisch, wenn du in Studio auf **Play**
+drückst. Gesteuert wird das über `Config/Game.RunTestsInStudio`; auf Live-Servern laufen
+sie nie.
+
+**Erwartete Ausgabe im Output-Fenster:**
+
+```
+[Tests] N bestanden, 0 fehlgeschlagen (9 Testdateien)
+```
+
+Fehlgeschlagene Tests stehen darunter als
+`FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
+
+| Testdatei | Prüft |
 | --- | --- |
-| RateLimiter | Burst, refill, per-key buckets, reset |
-| Guard | Every validator, NaN / infinity / wrong types, extra and missing remote arguments |
-| StaminaModel | Drain, regen delay, exhaustion and recovery, spend clamping |
-| EnvironmentMath | Clock extrapolation, night window across midnight, preset interpolation |
-| ZoneQuery | Priority resolution; spawns inside Home; lookout inside its zone |
-| Wall | Wall cutting maths: areas, no overlaps, overlap detection |
-| Forest | Logging road distance maths |
-| DataConsistency | Quests ↔ documents ↔ zones ↔ items ↔ dialogues (nodes reachable, every path ends, choices valid, effects known) ↔ cutscenes (timelines inside their duration) ↔ NPCs ↔ audio ↔ settings ↔ remotes, and that all their texts are localized |
-| Localization | German and English have the same keys and placeholders; lookup, fallback, formatting (decimal comma in German), locale mapping, language change signal |
+| RateLimiter | Startmenge (Burst), Nachfüllen, getrennte Kontingente je Schlüssel, Zurücksetzen |
+| Guard | Jede Prüffunktion für Netzwerk-Argumente: NaN, Unendlich, falsche Typen, zu viele und fehlende Argumente |
+| StaminaModel | Verbrauch, Wartezeit vor der Erholung, Erschöpfung und Erholung, Begrenzung beim Verbrauch |
+| EnvironmentMath | Uhrzeit-Fortschreibung, Nacht über Mitternacht, Interpolation der Lichtvorgaben |
+| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone |
+| Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
+| Forest | Abstandsberechnung zum Forstweg |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind |
+| Localization | Deutsch und Englisch haben dieselben Schlüssel und Platzhalter; Nachschlagen, Rückfall, Formatierung (Dezimalkomma im Deutschen), Zuordnung der Roblox-Sprache, Signal beim Sprachwechsel |
 
-## Studio shortcuts
+## Abkürzungen für Studio
 
-`src/shared/Config/Game.luau` → `Debug` (honoured only in Studio):
+`src/shared/Config/Game.luau` → `Debug` (wirkt nur in Studio):
 
-- `SkipLobby = true`: the game starts as soon as the first player has loaded.
-- `SkipIntro = true`: no opening cinematic.
+- `SkipLobby = true`: Das Spiel startet, sobald der erste Spieler geladen hat.
+- `SkipIntro = true`: Die Intro-Sequenz wird übersprungen.
 
-Leave both `false` for the full flow below.
+Für den vollständigen Ablauf unten beide auf `false` lassen.
 
-## Manual, single player (Play)
+## Manuell, ein Spieler (Play)
 
-**Loading and main menu:**
+**Laden und Hauptmenü:**
 
-1. The loading screen shows **BLACKWOOD**, the tagline *„Niemand verschwindet einfach so.“*,
-   a status line and a tip. It fades out once the area behind the menu has loaded.
-2. The main menu appears over a slow camera flight around the lookout tower at night
-   (letterbox off, menu on the left): **BLACKWOOD / VERMISST** [THE MISSING], the status
-   line, the party list (you, *(Host)*, *Nicht bereit*), and the buttons *Spiel starten*,
-   *Bereit*, *Einstellungen*. No HUD, no character, no prompts.
-3. *Einstellungen* opens the settings page of the pause menu. Closing it returns to the
-   menu. Switch **Sprache** to *English*: every menu text changes at once. Switch back.
-4. Press *Bereit* [Ready]: the status shows a 5-second countdown, then the game starts.
-   Press *Nicht mehr bereit* during the countdown to cancel it. *Spiel starten* starts at
-   once.
+1. Der Ladebildschirm zeigt **BLACKWOOD**, den Satz *„Niemand verschwindet einfach so.“*,
+   eine Statuszeile und einen Tipp. Er blendet aus, sobald der Bereich hinter dem Menü
+   geladen ist.
+2. Das Hauptmenü erscheint über einem langsamen Kameraflug um den Aussichtsturm bei
+   Nacht (ohne schwarze Balken, Menü links):
+   - **BLACKWOOD / VERMISST**
+   - die Statuszeile
+   - die Gruppenliste (du, *(Host)*, *Nicht bereit*)
+   - die Knöpfe *Spiel starten*, *Bereit* und *Einstellungen*
 
-**Intro cinematic (34 s):**
+   Kein HUD, keine Spielfigur, keine Interaktions-Hinweise.
+3. *Einstellungen* öffnet die Einstellungsseite des Pausenmenüs. Schließen führt zurück
+   ins Menü. Stelle **Sprache** auf *English*: Alle Menütexte wechseln sofort. Danach
+   zurückstellen.
+4. Drücke *Bereit*: Die Statuszeile zeigt einen Countdown von 5 Sekunden, dann startet
+   das Spiel. *Nicht mehr bereit* während des Countdowns bricht ihn ab. *Spiel starten*
+   startet sofort.
 
-1. The screen fades in on the forest with the tower's red beacon, then Main Street, then
-   the house on Maple Street and its front door. Four captions appear in turn (date,
-   blackouts, Ethan not answering, the message at home), then the card
-   **KAPITEL EINS / Das Verschwinden**.
-2. Letterbox bars are visible; the HUD is hidden; you cannot move.
-3. Hold Space (or Enter, gamepad A) for about a second: the bar fills and the intro is
-   skipped (with one player, one vote is enough). The skip text shows `(1/1)`.
-4. Afterwards the camera returns to your character in the living room, the HUD appears,
-   the objective reads **Seht euch im Haus um** [Look around the house], and the first
-   tip (*TIPP*) explains movement for your input device.
-5. Studio check: the clock starts at **20:51** whatever time the lobby took (the clock
-   stands still behind the menu). Night lasts roughly 45 real minutes from there.
+**Intro-Sequenz (34 s):**
 
-**Tips:** shortly after, a flashlight tip appears; later the sprint and interact tips
-(the first time a prompt appears), the journal tip (after reading the first document) and,
-after about four minutes, the camera tip. Each appears once and never during a cutscene,
-menu or conversation. *Einstellungen → Allgemein → Tipps anzeigen* turns them off.
+1. Das Bild blendet auf den Wald mit dem roten Leuchtfeuer des Turms auf, dann die Main
+   Street, dann das Haus in der Maple Street und seine Haustür.
+2. Nacheinander erscheinen vier Untertitel: das Datum, die Stromausfälle, Ethan geht nicht
+   ans Handy, die Nachricht zu Hause. Danach die Tafel **KAPITEL EINS / Das Verschwinden**.
+3. Oben und unten sind schwarze Balken, das HUD ist ausgeblendet, du kannst dich nicht
+   bewegen.
+4. Halte die Leertaste (oder Enter, Gamepad A) etwa eine Sekunde: Der Balken füllt sich
+   und das Intro wird übersprungen (allein reicht eine Stimme). Der Text zeigt `(1/1)`.
+5. Danach kehrt die Kamera zu deiner Figur im Wohnzimmer zurück und das HUD erscheint.
+   Die Aufgabe lautet **Seht euch im Haus um**, und der erste Tipp (*TIPP*) erklärt die
+   Bewegung für dein Eingabegerät.
+6. Prüfen in Studio: Die Uhr beginnt um **20:51**, egal wie lange die Lobby gedauert hat
+   (im Menü steht die Uhr still). Die Nacht dauert von da an etwa 45 Echtminuten.
 
-**Chapter 1, step by step:**
+**Tipps:**
 
-1. Bedroom desk: read the yellow note (*Zettel lesen*). The objective changes to
-   **Trefft Ethan am alten Aussichtsturm** with a *NEUE AUFGABE* highlight.
-2. East end of Main Street → logging road → about 600 studs north → **RANGERSTATION 4**.
-   Entering the clearing shows the caption *„Niemand hier. Ethan hätte längst da sein
-   müssen.“* and the objective **Ethan ist nicht hier**.
-3. At the foot of the tower ladder a phone lies in the grass, screen glowing, a small red
-   LED blinking. *Untersuchen* [Examine] opens **Ethans Handy** in the phone style: missed
-   calls, Mom's message, the unsent draft from 20:47, the damaged voice memo. The phone
-   disappears.
-4. In the ranger cabin read the logbook. When both the phone and the log are found (in any
-   order), the **signal event** starts after about 2.5 s:
-   - caption about a deep hum; flashlights flicker, the camera shakes slightly;
-   - the radio in the tower cab lights up (caption: it switches on by itself);
-   - the padlock on the cab door drops off and the door opens (caption: dial tone, padlock);
-   - the effects fade, caption *„So plötzlich, wie es kam, ist es vorbei.“*
-   No sounds play yet (empty audio slots, ASSETS.md).
-5. Caption about footsteps and a light; objective **Jemand kommt**. A man with a flashlight
-   (Arthur, shown as **Fremder** [Stranger]) walks up the logging road into the clearing and
-   turns towards the nearest player. Objective **Sprecht mit dem Fremden**.
-6. Talk to him (*Sprechen*). The conversation panel appears at the bottom: speaker, the
-   line typing out, a timer bar. Continue with E / Space / Enter / A or a click. Choices
-   with 1–4, a click, or the gamepad.
-   - Choosing *Wer sind Sie?* or asking about Ethan reveals his name: the speaker and the
-     prompt change to **Arthur Blackwell**.
-   - Both answers to the phone question lead on; showing it gives the 2:47 voice memo line.
-   - After his advice the crouch tip appears.
-   - With nobody choosing, a choice resolves by itself after 30 s (first option).
-7. After his goodbye the chapter end cutscene plays (18 s): Arthur's caption about his
-   workshop, then the tower, then **ENDE VON KAPITEL EINS / Demnächst: Der erste Hinweis**.
-   Arthur walks back down the road and disappears. The objective becomes
-   **Erkundet Blackwood**, whose detail line says that Chapter 2 comes in a later update.
+- Kurz nach dem Start erscheint ein Tipp zur Taschenlampe.
+- Später folgen der Sprint-Tipp, der Interaktions-Tipp (beim ersten Hinweis an einem
+  Objekt), der Tagebuch-Tipp (nach dem ersten gelesenen Dokument) und nach etwa vier
+  Minuten der Kamera-Tipp.
+- Jeder Tipp erscheint nur einmal und nie während einer Zwischensequenz, im Menü oder in
+  einem Gespräch.
+- *Einstellungen → Allgemein → Tipps anzeigen* schaltet sie ab.
 
-**Millie (any time):** in Millie's Diner, Millie stands behind the counter. *Sprechen*
-starts a personal conversation (no timer). The question about Arthur only appears after
-the party has met him. Walking more than about 18 studs away or idling for 90 s ends it.
+**Kapitel 1, Schritt für Schritt:**
 
-**Milestone 1 checks that still apply:**
+1. **Zettel:** Am Schreibtisch im Schlafzimmer den gelben Zettel lesen (*Zettel lesen*).
+   Die Aufgabe wechselt mit der Hervorhebung *NEUE AUFGABE* zu **Trefft Ethan am alten
+   Aussichtsturm**.
+2. **Weg zum Turm:** Am Ostende der Main Street beginnt der Forstweg. Etwa 600 Studs nach
+   Norden liegt **RANGERSTATION 4**. Beim Betreten der Lichtung erscheint der Untertitel
+   *„Niemand hier. Ethan hätte längst da sein müssen.“* und die Aufgabe
+   **Ethan ist nicht hier**.
+3. **Ethans Handy:** Am Fuß der Turmleiter liegt ein Handy im Gras, der Bildschirm
+   leuchtet, eine kleine rote LED blinkt. *Untersuchen* öffnet **Ethans Handy** im
+   Handy-Stil:
+   - verpasste Anrufe
+   - die Nachricht von Mama
+   - der nicht gesendete Entwurf von 20:47
+   - das beschädigte Sprachmemo
 
-1. Movement: Shift sprints (stamina drains, FOV widens), C crouches, jumping costs stamina.
-2. V switches first / third person; the mouse wheel zooms the shoulder camera (6–13 studs).
-3. F toggles the flashlight; the LIGHT bar drains; below 18 % it flickers, at 0 it turns
-   off with *„Die Batterien sind leer.“* Batteries recharge it (+35 % in the kitchen).
-4. Doors, light switches, the newspaper and notice in the diner, the missing poster, the
-   neighbours' doors (a different message each, now in German).
-5. P opens the pause menu (*Tagebuch*, *Einstellungen*, *Steuerung*). The journal lists the
-   objectives of the current quest and the documents read; documents re-open from there.
-6. Death (e.g. two falls from the lookout platform): *DIR WIRD SCHWARZ VOR AUGEN*, a
-   countdown, respawn in the house after 6 s.
-7. To check daylight quickly, run in the **server** command bar:
+   Danach ist das Handy aus der Welt verschwunden.
+4. **Signal-Ereignis:** In der Rangerhütte das Logbuch lesen. Sobald Handy und Logbuch
+   gefunden sind (in beliebiger Reihenfolge), beginnt nach etwa 2,5 s das Signal-Ereignis:
+   - Untertitel über ein tiefes Summen; Taschenlampen flackern, die Kamera wackelt leicht.
+   - Das Funkgerät in der Turmkabine leuchtet auf (Untertitel: es springt von allein an).
+   - Das Vorhängeschloss an der Kabinentür fällt ab, die Tür ist offen (Untertitel:
+     Freizeichen, Vorhängeschloss).
+   - Die Effekte klingen ab, Untertitel *„So plötzlich, wie es kam, ist es vorbei.“*
+
+   Töne gibt es noch keine (leere Audio-Einträge, siehe ASSETS.md).
+5. **Der Fremde:** Untertitel über Schritte und ein Licht; Aufgabe **Jemand kommt**. Ein
+   Mann mit Taschenlampe (Arthur, angezeigt als **Fremder**) kommt den Forstweg herauf auf
+   die Lichtung und dreht sich zum nächsten Spieler. Aufgabe **Sprecht mit dem Fremden**.
+6. **Gespräch:** Mit *Sprechen* beginnt das Gespräch. Unten erscheint das
+   Gesprächsfenster: Sprecher, die Zeile, die sich aufbaut, und ein Zeitbalken.
+   - Weiter mit E, Leertaste, Enter, A oder Klick. Antworten mit 1–4, Klick oder Gamepad.
+   - *Wer sind Sie?* oder die Frage nach Ethan verrät seinen Namen: Sprecher und Hinweis
+     wechseln zu **Arthur Blackwell**.
+   - Beide Antworten auf die Handy-Frage führen weiter. Wer das Handy zeigt, bekommt
+     Arthurs Zeile über das Sprachmemo (2:47).
+   - Nach seinem Rat erscheint der Tipp zum Ducken.
+   - Wählt niemand, entscheidet sich eine Antwort nach 30 s von selbst (die erste Option).
+7. **Schluss:** Nach Arthurs Abschied läuft die Schlusssequenz (18 s): Arthurs Satz über
+   seine Werkstatt, dann der Turm, dann **ENDE VON KAPITEL EINS / Demnächst: Der erste
+   Hinweis**. Arthur geht den Weg hinunter und verschwindet. Die Aufgabe lautet
+   **Erkundet Blackwood**; die Zeile darunter sagt, dass Kapitel 2 mit einem späteren
+   Update kommt.
+
+**Millie (jederzeit):**
+
+1. In Millie's Diner steht Millie hinter dem Tresen. *Sprechen* startet ein persönliches
+   Gespräch ohne Zeitbalken.
+2. Die Frage nach Arthur erscheint erst, nachdem die Gruppe ihn getroffen hat.
+3. Wer sich mehr als etwa 18 Studs entfernt oder 90 s nichts tut, beendet das Gespräch.
+
+**Prüfungen aus Meilenstein 1, die weiter gelten:**
+
+1. **Bewegung:** Shift sprintet (Ausdauer sinkt, Sichtfeld wird weiter), C duckt,
+   Springen kostet Ausdauer.
+2. **Kamera:** V wechselt zwischen Ego- und Third-Person-Perspektive. Das Mausrad zoomt
+   die Schulterkamera (6–13 Studs).
+3. **Taschenlampe:** F schaltet sie ein und aus, der LICHT-Balken sinkt. Unter 18 %
+   flackert sie, bei 0 geht sie aus mit *„Die Batterien sind leer.“* Batterien laden sie
+   auf (+35 % in der Küche).
+4. **Welt:** Türen, Lichtschalter, Zeitung und Aushang im Diner, das Vermisstenplakat,
+   die Türen der Nachbarn (jede mit eigener Meldung).
+5. **Pausenmenü:** P öffnet es mit *Tagebuch*, *Einstellungen* und *Steuerung*. Das
+   Tagebuch zeigt die Aufgaben der aktuellen Quest und die gelesenen Dokumente; Dokumente
+   lassen sich von dort erneut öffnen.
+6. **Tod** (z. B. zwei Stürze von der Turmplattform): *DIR WIRD SCHWARZ VOR AUGEN*, ein
+   Countdown, nach 6 s Wiedereinstieg im Haus.
+7. **Tageslicht schnell prüfen:** in der Befehlszeile des **Servers** ausführen:
 
    ```lua
    require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(10, false)
    ```
 
-## Manual, multiplayer (Local Server, 2–4 players)
+## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
-**Lobby and start:**
+**Lobby und Start:**
 
-1. The first player is host (*(Host)* in every party list). Only the host sees
-   *Spiel starten*. Everyone sees everyone's ready state live.
-2. When all players press *Bereit*, a shared countdown runs; un-readying cancels it.
-3. Everyone enters the game together and sees the same intro shot at the same moment.
-4. Skip: one player holding Space shows *Warte auf die anderen … (1/2)*; the intro only
-   ends early when **all** players in the game voted.
+1. Der erste Spieler ist Host (*(Host)* in jeder Gruppenliste). Nur der Host sieht
+   *Spiel starten*. Alle sehen den Bereit-Status aller live.
+2. Wenn alle *Bereit* drücken, läuft ein gemeinsamer Countdown; *Nicht mehr bereit*
+   bricht ihn ab.
+3. Alle betreten das Spiel gemeinsam und sehen im selben Moment dieselbe Einstellung des
+   Intros.
+4. **Überspringen:** Hält ein Spieler die Leertaste, sieht er
+   *Warte auf die anderen … (1/2)*. Das Intro endet nur früher, wenn **alle** Spieler im
+   Spiel abgestimmt haben.
 
-**Story sync:**
+**Story-Abgleich:**
 
-1. Reading the note, the phone or the log advances the objective for everyone; the others
-   get *„X hat etwas gefunden: …“* and the shared documents appear in everyone's journal.
-2. The signal event, Arthur's walk and the end cutscene are seen by everyone at the same
-   time, wherever they are.
-3. Arthur's conversation is a **party conversation**: it opens for every player in the
-   game. A line advances when everyone pressed continue (*„Weiter (1/2 bereit)“*) or after
-   its reading time. Choices are a vote with live counts and a 30 s timer; the majority
-   wins, a tie goes to the host's vote. Close one client while a vote is open: the vote
-   resolves for the rest.
-4. Millie's conversation is personal: two players can talk to her at the same time, each
-   in their own conversation, and nobody else sees it. Her question about Arthur appears
-   for everyone once the party has met him.
-5. Two players with different languages see the same scene in their own language.
+1. **Fundstücke:** Liest einer den Zettel, das Handy oder das Logbuch, rückt die Aufgabe
+   für alle vor. Die anderen bekommen *„X hat etwas gefunden: …“*, und die gemeinsamen
+   Dokumente erscheinen im Tagebuch aller.
+2. **Ereignisse:** Signal-Ereignis, Arthurs Ankunft und die Schlusssequenz sehen alle
+   gleichzeitig, egal wo sie stehen.
+3. **Gruppengespräch mit Arthur:** Es öffnet sich für jeden Spieler im Spiel.
+   - Eine Zeile geht weiter, wenn alle „Weiter“ gedrückt haben (*„[E] Weiter (1/2 bereit)“*)
+     oder ihre Lesezeit abgelaufen ist.
+   - Antworten sind eine Abstimmung mit Live-Zählung und 30-s-Timer. Die Mehrheit
+     gewinnt, bei Gleichstand die Stimme des Hosts.
+   - Schließe während einer Abstimmung einen Client: Die Abstimmung wird für die übrigen
+     entschieden.
+4. **Millie:** Ihr Gespräch ist persönlich. Zwei Spieler können gleichzeitig mit ihr
+   sprechen, jeder in seinem eigenen Gespräch, und niemand sonst sieht es. Die Frage nach
+   Arthur erscheint für alle, sobald die Gruppe ihn getroffen hat.
+5. **Sprachen:** Zwei Spieler mit verschiedenen Sprachen sehen dieselbe Szene, jeder in
+   seiner Sprache.
 
-**Late join:**
+**Späterer Beitritt:**
 
-1. Start an extra client while the party is in Chapter 1. It sees the menu with
-   *BISHER GESCHEHEN* [THE STORY SO FAR]: the quest title and a recap of the current step,
-   plus *Beitreten* [Join]. The others get *„X ist der Gruppe beigetreten.“* once it joins.
-2. After *Beitreten* the new player spawns next to a living teammate (not in the house) and
-   sees the current objective, opened doors, the time of day, and Arthur if he is there.
-3. Join while a cutscene runs: the new player jumps into the cutscene at the current moment.
-4. Join while Arthur's party conversation runs: the new player is added to it.
-5. A player who leaves is announced with *„X hat das Spiel verlassen.“*; the host moves on.
+1. **Menü:** Starte einen weiteren Client, während die Gruppe in Kapitel 1 ist. Er sieht
+   das Menü mit *BISHER GESCHEHEN*: Titel der Quest, Rückblick auf den aktuellen Schritt
+   und *Beitreten*. Nach dem Beitritt bekommen die anderen
+   *„X ist der Gruppe beigetreten.“*
+2. **Spawn:** Nach *Beitreten* erscheint der neue Spieler neben einem lebenden Mitspieler
+   (nicht im Haus). Er sieht die aktuelle Aufgabe, geöffnete Türen, die Uhrzeit und
+   Arthur, falls er da ist.
+3. **Während einer Zwischensequenz:** Der neue Spieler steigt an der laufenden Stelle ein.
+4. **Während Arthurs Gruppengespräch:** Der neue Spieler wird hinzugefügt.
+5. **Verlassen:** Wer geht, wird mit *„X hat das Spiel verlassen.“* gemeldet; der Host
+   wechselt weiter.
 
-**Abuse check (optional):** in a client's command bar, fire a remote in a tight loop, e.g.
-`game.ReplicatedStorage.Remotes.DialogueChoose:FireServer(1, 1)` 100 times. The server
-drops most calls (throttled `[NetServer] dropped` warning), ignores unknown tokens, and the
-game continues normally for everyone.
+**Missbrauch (optional):** Feuere in der Befehlszeile eines Clients ein Remote in einer
+engen Schleife ab, z. B. 100-mal
+`game.ReplicatedStorage.Remotes.DialogueChoose:FireServer(1, 1)`. Erwartet:
 
-## Mobile and gamepad (Studio device emulator)
+- Der Server verwirft die meisten Aufrufe (gedrosselte Warnung `[NetServer] dropped`).
+- Unbekannte Tokens werden ignoriert.
+- Das Spiel läuft für alle normal weiter.
 
-1. Phone: the menu buttons, the skip button (tap), dialogue choices and continue (tap the
-   panel) and the on-screen action buttons work. Texts fit on a small screen.
-2. Gamepad: the menu selects *Spiel starten* / *Beitreten* first; dialogue choices can be
-   selected with the d-pad and confirmed with A; B closes the document reader.
+## Handy und Gamepad (Geräte-Emulator in Studio)
+
+1. **Handy:** Menüknöpfe, der Knopf zum Überspringen (antippen), Antworten und Weiter im
+   Gespräch (auf das Fenster tippen) und die Aktionsknöpfe am Bildschirm funktionieren.
+   Die Texte passen auf einen kleinen Bildschirm (deutsche Texte sind länger, siehe
+   BUGS B-014).
+2. **Gamepad:** Das Menü wählt zuerst *Spiel starten* bzw. *Beitreten* aus. Antworten
+   lassen sich mit dem Steuerkreuz auswählen und mit A bestätigen. B schließt den
+   Dokumentenleser.

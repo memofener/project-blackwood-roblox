@@ -6,11 +6,14 @@
 
 	  return function(t)
 	      t.describe("RateLimiter", function()
-	          t.it("allows the burst", function()
+	          t.it("erlaubt die Startmenge", function()
 	              t.expect(limiter:Allow("a")).toBe(true)
 	          end)
 	      end)
 	  end
+
+	Test names (describe / it) and every message shown in the Output window are German, like the
+	game; code comments stay English.
 
 	Matchers: toBe, toEqual (deep), toBeNear(value, epsilon), toBeTrue, toBeFalse, toBeNil,
 	toBeTruthy, toBeGreaterThan, toBeLessThan, toThrow(pattern?) (for functions).
@@ -51,69 +54,69 @@ function TestKit.expect(actual: any)
 
 	function matchers.toBe(expected: any)
 		if actual ~= expected then
-			error(("expected %s, got %s"):format(format(expected), format(actual)), 2)
+			error(("erwartet: %s, erhalten: %s"):format(format(expected), format(actual)), 2)
 		end
 	end
 
 	function matchers.toEqual(expected: any)
 		if not deepEqual(actual, expected) then
-			error(("expected deep equality with %s, got %s"):format(format(expected), format(actual)), 2)
+			error(("erwartet: inhaltlich gleich %s, erhalten: %s"):format(format(expected), format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeNear(expected: number, epsilon: number?)
 		local tolerance = epsilon or 1e-6
 		if type(actual) ~= "number" or math.abs(actual - expected) > tolerance then
-			error(("expected %s within %s, got %s"):format(format(expected), format(tolerance), format(actual)), 2)
+			error(("erwartet: %s (Toleranz %s), erhalten: %s"):format(format(expected), format(tolerance), format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeTrue()
 		if actual ~= true then
-			error(("expected true, got %s"):format(format(actual)), 2)
+			error(("erwartet: true, erhalten: %s"):format(format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeFalse()
 		if actual ~= false then
-			error(("expected false, got %s"):format(format(actual)), 2)
+			error(("erwartet: false, erhalten: %s"):format(format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeNil()
 		if actual ~= nil then
-			error(("expected nil, got %s"):format(format(actual)), 2)
+			error(("erwartet: nil, erhalten: %s"):format(format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeTruthy()
 		if not actual then
-			error(("expected a truthy value, got %s"):format(format(actual)), 2)
+			error(("erwartet: ein Wert außer nil und false, erhalten: %s"):format(format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeGreaterThan(limit: number)
 		if type(actual) ~= "number" or actual <= limit then
-			error(("expected > %s, got %s"):format(format(limit), format(actual)), 2)
+			error(("erwartet: > %s, erhalten: %s"):format(format(limit), format(actual)), 2)
 		end
 	end
 
 	function matchers.toBeLessThan(limit: number)
 		if type(actual) ~= "number" or actual >= limit then
-			error(("expected < %s, got %s"):format(format(limit), format(actual)), 2)
+			error(("erwartet: < %s, erhalten: %s"):format(format(limit), format(actual)), 2)
 		end
 	end
 
 	function matchers.toThrow(pattern: string?)
 		if type(actual) ~= "function" then
-			error("toThrow expects a function", 2)
+			error("toThrow braucht eine Funktion", 2)
 		end
 		local ok, err = pcall(actual)
 		if ok then
-			error("expected the function to throw", 2)
+			error("erwartet: die Funktion wirft einen Fehler, aber sie lief durch", 2)
 		end
 		if pattern and not string.find(tostring(err), pattern, 1, true) then
-			error(("expected an error containing %s, got %s"):format(format(pattern), format(err)), 2)
+			error(("erwartet: ein Fehler mit %s, erhalten: %s"):format(format(pattern), format(err)), 2)
 		end
 	end
 
@@ -133,7 +136,7 @@ function TestKit.RunSpecs(specs: { ModuleScript }): Results
 	for _, spec in specs do
 		local loaded, body = pcall(require, spec)
 		if not loaded or type(body) ~= "function" then
-			fail(spec.Name, if loaded then "spec must return a function" else body)
+			fail(spec.Name, if loaded then "die Testdatei muss eine Funktion zurückgeben" else body)
 			continue
 		end
 

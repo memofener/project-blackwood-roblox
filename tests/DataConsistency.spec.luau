@@ -77,10 +77,10 @@ return function(t)
 	local expect = t.expect
 
 	t.describe("Quests", function()
-		t.it("the first quest exists", function()
+		t.it("die erste Quest existiert", function()
 			expect(Quests[GameConfig.FirstQuest] ~= nil).toBe(true)
 		end)
-		t.it("titles, objectives and recaps are localized", function()
+		t.it("Titel, Aufgaben und Rückblicke sind übersetzt", function()
 			for _, quest in Quests do
 				expect(isKey(quest.Title)).toBe(true)
 				expect(#quest.Steps).toBeGreaterThan(0)
@@ -93,7 +93,7 @@ return function(t)
 				end
 			end
 		end)
-		t.it("step ids are unique and every step can complete", function()
+		t.it("Schritt-IDs sind eindeutig und jeder Schritt kann abgeschlossen werden", function()
 			for _, quest in Quests do
 				local seen = {}
 				for _, step in quest.Steps do
@@ -108,7 +108,7 @@ return function(t)
 				checkEffects(expect, quest.OnComplete)
 			end
 		end)
-		t.it("required events reference things that exist", function()
+		t.it("benötigte Ereignisse verweisen auf Vorhandenes", function()
 			for _, quest in Quests do
 				for _, step in quest.Steps do
 					for _, requirement in step.Requires or {} do
@@ -129,8 +129,8 @@ return function(t)
 		end)
 	end)
 
-	t.describe("Documents", function()
-		t.it("have a known style and localized title and body", function()
+	t.describe("Dokumente", function()
+		t.it("haben einen bekannten Stil sowie übersetzten Titel und Text", function()
 			local styles = { Note = true, Newspaper = true, Poster = true, Log = true, Phone = true }
 			for id, document in Documents do
 				expect(styles[document.Style]).toBe(true)
@@ -145,15 +145,15 @@ return function(t)
 		end)
 	end)
 
-	t.describe("Dialogues", function()
-		t.it("belong to an NPC and start at an existing node", function()
+	t.describe("Dialoge", function()
+		t.it("gehören zu einem NPC und beginnen bei einem vorhandenen Knoten", function()
 			for _, dialogue in Dialogues do
 				expect(NPCs[dialogue.NPC] ~= nil).toBe(true)
 				expect(dialogue.Mode == "Party" or dialogue.Mode == "Personal").toBe(true)
 				expect(dialogue.Nodes[dialogue.Start] ~= nil).toBe(true)
 			end
 		end)
-		t.it("every node has a speaker, a localized line and exactly one way on", function()
+		t.it("jeder Knoten hat einen Sprecher, eine übersetzte Zeile und genau einen Weg weiter", function()
 			for _, dialogue in Dialogues do
 				for _, node in dialogue.Nodes do
 					expect(NPCs[node.Speaker] ~= nil).toBe(true)
@@ -182,7 +182,7 @@ return function(t)
 				end
 			end
 		end)
-		t.it("every node is reachable and every path ends", function()
+		t.it("jeder Knoten ist erreichbar und jeder Weg endet", function()
 			for _, dialogue in Dialogues do
 				local reached = {}
 				local queue = { dialogue.Start }
@@ -209,13 +209,13 @@ return function(t)
 		end)
 	end)
 
-	t.describe("Cutscenes", function()
-		t.it("the menu loop, the intro and the chapter 1 ending exist", function()
+	t.describe("Zwischensequenzen", function()
+		t.it("Menü-Schleife, Intro und Ende von Kapitel 1 existieren", function()
 			expect(Cutscenes.menu ~= nil and Cutscenes.menu.Loop == true).toBe(true)
 			expect(Cutscenes.intro ~= nil).toBe(true)
 			expect(Cutscenes.chapter1_end ~= nil).toBe(true)
 		end)
-		t.it("timelines stay inside the duration and texts are localized", function()
+		t.it("Zeitleisten bleiben innerhalb der Dauer und Texte sind übersetzt", function()
 			for _, cutscene in Cutscenes do
 				expect(cutscene.Duration).toBeGreaterThan(0)
 				expect(#cutscene.Focus).toBeGreaterThan(0)
@@ -245,7 +245,7 @@ return function(t)
 	end)
 
 	t.describe("NPCs", function()
-		t.it("have localized names and sane values", function()
+		t.it("haben übersetzte Namen und sinnvolle Werte", function()
 			for _, npc in NPCs do
 				expect(isKey(npc.NameKey)).toBe(true)
 				if npc.UnknownNameKey ~= nil then
@@ -257,8 +257,8 @@ return function(t)
 		end)
 	end)
 
-	t.describe("Remotes", function()
-		t.it("are well formed; client->server remotes are rate limited and validated", function()
+	t.describe("Remotes (Netzwerk)", function()
+		t.it("sind korrekt aufgebaut; Client→Server-Remotes sind begrenzt und werden geprüft", function()
 			local kinds = { RemoteEvent = true, UnreliableRemoteEvent = true, RemoteFunction = true }
 			for _, definition in Remotes do
 				expect(kinds[definition.Kind]).toBe(true)
@@ -273,8 +273,8 @@ return function(t)
 		end)
 	end)
 
-	t.describe("Zones and audio", function()
-		t.it("zone names are localized", function()
+	t.describe("Zonen und Audio", function()
+		t.it("Zonennamen sind übersetzt", function()
 			for _, zone in Zones do
 				expect(isKey(zone.DisplayName)).toBe(true)
 				if zone.Subtitle ~= nil then
@@ -282,28 +282,28 @@ return function(t)
 				end
 			end
 		end)
-		t.it("every zone ambience has an audio slot", function()
+		t.it("jede Zonen-Atmosphäre hat einen Audio-Eintrag", function()
 			for _, zone in Zones do
 				if zone.Ambience then
 					expect(AudioConfig.Ambience[zone.Ambience] ~= nil).toBe(true)
 				end
 			end
 		end)
-		t.it("every sound uses an existing SoundGroup name", function()
+		t.it("jeder Sound nutzt eine vorhandene SoundGroup", function()
 			local groups = { Music = true, SFX = true, Ambience = true, UI = true }
 			for _, sound in AudioConfig.Sounds do
 				expect(groups[sound.Group]).toBe(true)
 			end
 		end)
-		t.it("every sound the code plays has a slot", function()
+		t.it("jeder Sound, den der Code abspielt, hat einen Eintrag", function()
 			for _, name in SOUNDS_USED do
 				expect(AudioConfig.Sounds[name] ~= nil).toBe(true)
 			end
 		end)
 	end)
 
-	t.describe("Settings and input", function()
-		t.it("defaults are valid for their type", function()
+	t.describe("Einstellungen und Eingabe", function()
+		t.it("Standardwerte passen zu ihrem Typ", function()
 			for _, definition in SettingsConfig.Definitions do
 				if definition.Type == "Slider" then
 					expect(definition.Default >= definition.Min and definition.Default <= definition.Max).toBe(true)
@@ -312,11 +312,11 @@ return function(t)
 				elseif definition.Type == "Choice" then
 					expect(table.find(definition.Options, definition.Default) ~= nil).toBe(true)
 				else
-					error("unknown setting type " .. tostring(definition.Type))
+					error("unbekannter Einstellungstyp " .. tostring(definition.Type))
 				end
 			end
 		end)
-		t.it("labels, option labels and categories are localized", function()
+		t.it("Beschriftungen, Optionen und Kategorien sind übersetzt", function()
 			for _, definition in SettingsConfig.Definitions do
 				expect(isKey(definition.Label)).toBe(true)
 				expect(table.find(SettingsConfig.Categories, definition.Category) ~= nil).toBe(true)
@@ -331,7 +331,7 @@ return function(t)
 				expect(isKey("settings.category." .. string.lower(category))).toBe(true)
 			end
 		end)
-		t.it("every key binding has a localized label and at least one input", function()
+		t.it("jede Tastenbelegung hat eine übersetzte Beschriftung und mindestens eine Eingabe", function()
 			for _, binding in Keybinds do
 				expect(isKey(binding.Label)).toBe(true)
 				expect(#binding.Keyboard + #binding.Gamepad).toBeGreaterThan(0)
@@ -339,11 +339,11 @@ return function(t)
 		end)
 	end)
 
-	t.describe("World layout", function()
-		t.it("has a spawn point for every party slot", function()
+	t.describe("Weltaufbau", function()
+		t.it("hat einen Spawnpunkt für jeden Gruppenplatz", function()
 			expect(#WorldLayout.PlayerHouse.SpawnPoints >= GameConfig.MaxPartySize).toBe(true)
 		end)
-		t.it("movement states match the server's accepted values", function()
+		t.it("Bewegungszustände entsprechen den Werten, die der Server akzeptiert", function()
 			local accepted = Remotes.RequestMovementState.Args[1]
 			for _, state in Constants.MovementStates do
 				expect(accepted(state)).toBe(true)

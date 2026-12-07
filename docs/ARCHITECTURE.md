@@ -292,4 +292,5 @@ knowing about each other.
 - **Statements:** never start a statement with `(`. Luau may read it as a call on the
   previous line; the checker enforces this.
 - **Tests:** a spec is `tests/<Name>.spec.luau` returning `function(t)`
-  (`t.describe`, `t.it`, `t.expect`).
+  (`t.describe`, `t.it`, `t.expect`). Test names and the messages in the Output window
+  are German, like the game; `describe` may use a module name (`Guard.Number`).

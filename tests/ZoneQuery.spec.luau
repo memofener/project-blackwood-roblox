@@ -15,27 +15,27 @@ return function(t)
 	}
 
 	t.describe("ZoneQuery", function()
-		t.it("Contains uses the half size on every axis", function()
+		t.it("Contains nutzt auf jeder Achse die halbe Größe", function()
 			expect(ZoneQuery.Contains(zones[2], Vector3.new(19.9, 0, 0))).toBe(true)
 			expect(ZoneQuery.Contains(zones[2], Vector3.new(20.1, 0, 0))).toBe(false)
 			expect(ZoneQuery.Contains(zones[2], Vector3.new(10, 10.5, 0))).toBe(false)
 		end)
 
-		t.it("Find returns the highest priority zone", function()
+		t.it("Find liefert die Zone mit der höchsten Priorität", function()
 			expect(ZoneQuery.Find(zones, Vector3.new(12, 0, 0)).Id).toBe("Shop")
 			expect(ZoneQuery.Find(zones, Vector3.new(5, 0, 0)).Id).toBe("Town")
 			expect(ZoneQuery.Find(zones, Vector3.new(-40, 0, 0)).Id).toBe("World")
 			expect(ZoneQuery.Find(zones, Vector3.new(500, 0, 0))).toBeNil()
 		end)
 
-		t.it("ById finds zones and returns nil for unknown ids", function()
+		t.it("ById findet Zonen und liefert nil für unbekannte IDs", function()
 			expect(ZoneQuery.ById(zones, "Town")).toBe(zones[2])
 			expect(ZoneQuery.ById(zones, "Nowhere")).toBeNil()
 		end)
 	end)
 
 	t.describe("Data/Zones", function()
-		t.it("has unique ids", function()
+		t.it("hat eindeutige IDs", function()
 			local seen = {}
 			for _, zone in Zones do
 				expect(seen[zone.Id]).toBeNil()
@@ -43,7 +43,7 @@ return function(t)
 			end
 		end)
 
-		t.it("places the party spawn inside the Home zone", function()
+		t.it("der Spawn der Gruppe liegt in der Zone Home", function()
 			local house = WorldLayout.PlayerHouse
 			local houseCFrame = WorldLayout.AnchorCFrame(house)
 			for _, spawnPoint in house.SpawnPoints do
@@ -52,7 +52,7 @@ return function(t)
 			end
 		end)
 
-		t.it("places the lookout clearing in the RangerLookout zone", function()
+		t.it("die Lichtung am Turm liegt in der Zone RangerLookout", function()
 			local zone = ZoneQuery.Find(Zones, WorldLayout.RangerLookout.Center + Vector3.new(0, 3, 0))
 			expect(zone.Id).toBe("RangerLookout")
 		end)

@@ -21,7 +21,7 @@ end
 
 local testsFolder = ServerStorage:FindFirstChild("Tests")
 if not testsFolder then
-	warn("[Tests] ServerStorage.Tests not found")
+	warn("[Tests] ServerStorage.Tests nicht gefunden")
 	return
 end
 
@@ -38,11 +38,11 @@ table.sort(specs, function(a, b)
 end)
 
 local results = TestKit.RunSpecs(specs)
-local summary = ("[Tests] %d passed, %d failed (%d specs)"):format(results.Passed, results.Failed, #specs)
+local summary = ("[Tests] %d bestanden, %d fehlgeschlagen (%d Testdateien)"):format(results.Passed, results.Failed, #specs)
 if results.Failed > 0 then
 	warn(summary)
 	for _, failure in results.Failures do
-		warn("  FAIL " .. failure)
+		warn("  FEHLER " .. failure)
 	end
 else
 	print(summary)
