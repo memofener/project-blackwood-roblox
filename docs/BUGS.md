@@ -5,6 +5,20 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
+### B-016 Flashlight did not work in the first playtest
+
+- **Severity:** high (core mechanic), cause not confirmed.
+- **Reported:** first Studio playtest after Phase 4: pressing F did nothing.
+- **Likely cause:** the same crash as the pause menu (see "Fixed after the first
+  playtest"). Clicking "Settings" in the main menu hid the main menu, but the settings
+  never opened, so the player stayed in the lobby without a character and with gameplay
+  input blocked. The flashlight only reacts in the game (ClientState "Gameplay" not
+  blocked). The server and client flashlight code were reviewed: no missing require,
+  no remote or permission problem found.
+- **Action:** re-test after the fix: start the game, press F outside cutscenes and
+  dialogue. If the light still does not switch on, collect the Output window lines and
+  note whether the character can move (movement is blocked by the same states).
+
 ### B-001 Milestone 1 and Phase 4 untested in Roblox Studio
 
 - **Severity:** blocker for marking Milestone 1 and Phase 4 done.
@@ -122,6 +136,23 @@ actual behaviour, and the place file or commit.
 - **Description:** Characters spawn at the party spawn points in the house before the
   story starts and next to a teammate afterwards, by design. "Play Here" in Studio does
   not place you at the camera. With `Debug.SkipLobby` the game still starts in the house.
+
+## Fixed after the first playtest (not yet re-tested in Studio)
+
+- **Pause and settings menu would not open.** Phase 4 changed the settings row
+  `UI/Components/Toggle.luau` to use `Localization`, but its `require` was missing. Building
+  the pause menu errored, which stopped `UIController.Start` halfway: P and the
+  "Settings" button did nothing, and the notifications, document handler, HUD value
+  updates and the objective/party watcher were never connected. Fixes:
+  - `Toggle.luau` requires `Shared.Localization`.
+  - `UIController` builds the pause menu inside `pcall` and warns
+    `[UI] pause menu failed to build ...`. A broken settings row now only disables that
+    menu. `OpenPause` returns whether the menu is open.
+  - The main menu hides itself for the settings only when they really opened, so the
+    player is never left without any menu.
+  - `tools/luau_check.py` now reports capitalized names used like a module
+    (`Name.member`, `Name:Method()`) that are neither declared in the file nor Roblox
+    globals. It would have caught this bug (4 errors in `Toggle.luau`).
 
 ## Fixed in Phase 4 (found by review or the static checker, before any playtest)
 

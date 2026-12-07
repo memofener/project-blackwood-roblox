@@ -65,6 +65,19 @@ LOWER_GLOBALS = {
     "userdata", "export", "continue", "nil",
 }
 
+# Capitalized globals the Roblox engine provides. Any other capitalized name that is used
+# like a module (Name.member or Name:Method()) must be declared in the file, usually by a
+# require; forgetting that require crashes the script at runtime.
+UPPER_GLOBALS = {
+    "Enum", "Instance", "Vector3", "Vector2", "Vector3int16", "Vector2int16", "CFrame",
+    "Color3", "BrickColor", "UDim", "UDim2", "Rect", "Ray", "Region3", "Region3int16",
+    "TweenInfo", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence",
+    "ColorSequenceKeypoint", "RaycastParams", "OverlapParams", "PhysicalProperties", "Random",
+    "DateTime", "Font", "Faces", "Axes", "PathWaypoint", "SharedTable", "Content",
+    "CatalogSearchParams", "FloatCurveKey", "RotationCurveKey", "ValueCurveKey",
+    "DockWidgetPluginGuiInfo", "SecurityCapabilities", "Path2DControlPoint",
+}
+
 
 @dataclass
 class Tok:
@@ -688,6 +701,34 @@ def _depth_ok(toks, open_idx, k):
     return depth == 1
 
 
+def check_module_name(toks, i, declared, rep: FileReport):
+    """A capitalized name used as Name.member or Name:Method(...) must be declared."""
+    name = toks[i].value
+    if name in declared or name in UPPER_GLOBALS:
+        return
+    prev = toks[i - 1] if i > 0 else None
+    if prev is not None and prev.kind == "op" and prev.value in (".", ":", "::", "->", "?"):
+        return  # a field or a type annotation, not a variable
+    if prev is not None and prev.kind == "keyword" and prev.value in ("type", "function"):
+        return
+    nxt = toks[i + 1]
+    if nxt.kind != "op":
+        return
+    if nxt.value == ".":
+        if toks[i + 2].kind != "name":
+            return
+    elif nxt.value == ":":
+        # Name:Method(...) is a call; "Name: Type" (a table type field) is not
+        after = toks[i + 3] if i + 3 < len(toks) else None
+        if toks[i + 2].kind != "name" or after is None:
+            return
+        if not (after.value in ("(", "{") or after.kind == "string"):
+            return
+    else:
+        return
+    rep.err(toks[i].line, f"'{name}' is used like a module but never declared in this file (missing require?)")
+
+
 def check_identifiers(toks, rep: FileReport):
     declared = collect_declared(toks)
     brace_stack = []
@@ -700,6 +741,7 @@ def check_identifiers(toks, rep: FileReport):
             continue
         name = t.value
         if not name[0].islower() and name[0] != "_":
+            check_module_name(toks, i, declared, rep)
             continue
         if name in declared or name in LOWER_GLOBALS:
             continue

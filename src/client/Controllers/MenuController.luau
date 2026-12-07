@@ -151,9 +151,12 @@ function MenuController.Start()
 			end
 		end,
 		Settings = function()
-			settingsOpen = true
-			refresh()
-			UIController.OpenPause("Settings")
+			-- hide the main menu only once the settings really opened; otherwise the
+			-- player would be left without any menu
+			if UIController.OpenPause("Settings") then
+				settingsOpen = true
+				refresh()
+			end
 		end,
 	}, "Blackwood " .. GameConfig.Version)
 

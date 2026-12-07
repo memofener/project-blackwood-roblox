@@ -7,6 +7,10 @@
 	  row:Set(value)   -- update without firing the callback
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Localization = require(ReplicatedStorage:WaitForChild("Shared").Localization)
+
 local UI = script.Parent.Parent
 local Theme = require(UI.Theme)
 local Create = require(UI.Create)

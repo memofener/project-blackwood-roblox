@@ -133,13 +133,18 @@ local function closeDocument()
 end
 
 -- tab: optional ("Journal" | "Settings" | "Controls")
-function UIController.OpenPause(tab: string?)
-	if pauseMenu and not pauseMenu.IsOpen then
+-- Returns whether the pause menu is open afterwards (false if it failed to build).
+function UIController.OpenPause(tab: string?): boolean
+	if not pauseMenu then
+		return false
+	end
+	if not pauseMenu.IsOpen then
 		pauseMenu:Open(tab)
 		setModal("Pause", true)
 		selectForGamepad(pauseMenu.ResumeButton)
 		AudioController.Play("UIOpen")
 	end
+	return true
 end
 
 local function closePause()
@@ -423,7 +428,9 @@ function UIController.Start()
 	notifications = Notifications.new(gui)
 	deathScreen = DeathScreen.new(gui)
 	reader = DocumentReader.new(overlay, closeDocument)
-	pauseMenu = PauseMenu.new(overlay, SettingsConfig.Definitions, SettingsConfig.Categories, {
+	-- Built in isolation: a broken settings row must not take the HUD, notifications,
+	-- documents and the session watcher down with it (they are set up below).
+	local built, result = pcall(PauseMenu.new, overlay, SettingsConfig.Definitions, SettingsConfig.Categories, {
 		GetSetting = SettingsController.Get,
 		SetSetting = SettingsController.Set,
 		GetBindings = function()
@@ -448,8 +455,13 @@ function UIController.Start()
 		end,
 		Resume = closePause,
 	}, "Blackwood " .. GameConfig.Version)
+	if built then
+		pauseMenu = result
+	else
+		warn(("[UI] pause menu failed to build, pause and settings are unavailable: %s"):format(tostring(result)))
+	end
 	SettingsController.Changed:Connect(function()
-		if pauseMenu.IsOpen then
+		if pauseMenu and pauseMenu.IsOpen then
 			pauseMenu:RefreshSettings()
 		end
 	end)
@@ -457,7 +469,7 @@ function UIController.Start()
 	-- mobile pause button (Pause has no on-screen CAS button)
 	if UserInputService.TouchEnabled then
 		local pauseButton = Button.new(hud.Frame, "II", function()
-			if pauseMenu.IsOpen then
+			if pauseMenu and pauseMenu.IsOpen then
 				closePause()
 			elseif isInGame() then
 				UIController.OpenPause()
@@ -473,7 +485,7 @@ function UIController.Start()
 		end
 		if reader.IsOpen then
 			closeDocument()
-		elseif pauseMenu.IsOpen then
+		elseif pauseMenu and pauseMenu.IsOpen then
 			closePause()
 		elseif isInGame() then
 			UIController.OpenPause()

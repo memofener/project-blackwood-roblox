@@ -108,7 +108,8 @@ It checks the following:
 - That every `require` resolves inside the Rojo tree.
 - That every `Module.Member` used exists in the required module.
 - That remote names and directions match `Shared/Net/Remotes.luau`.
-- Undeclared identifiers.
+- Undeclared identifiers, including module names used without a `require`
+  (`Localization.T(...)` in a file that never requires `Localization`).
 
 It is not a type checker. Once the toolchain is installed, also run:
 

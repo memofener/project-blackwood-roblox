@@ -35,6 +35,11 @@ sie nie.
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
 
+Außerdem darf keine Zeile wie `[Client] … failed: …` oder
+`[UI] pause menu failed to build …` erscheinen. Sie bedeutet, dass ein Teil der
+Oberfläche oder Steuerung nicht gestartet ist. Kopiere solche Zeilen vollständig (mit
+den Zeilen darunter) in den Fehlerbericht.
+
 | Testdatei | Prüft |
 | --- | --- |
 | RateLimiter | Startmenge (Burst), Nachfüllen, getrennte Kontingente je Schlüssel, Zurücksetzen |
