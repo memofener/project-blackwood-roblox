@@ -161,6 +161,19 @@ local function scheduleRespawn(player: Player)
 	end)
 end
 
+-- Player.CharacterAdded fires BEFORE the character is parented to the Workspace (Roblox
+-- documents this). Waits until it is there; false if it was replaced or never arrived.
+local function waitUntilInWorkspace(player: Player, character: Model, timeout: number): boolean
+	local deadline = os.clock() + timeout
+	while not character:IsDescendantOf(workspace) do
+		if player.Character ~= character or player.Parent ~= Players or os.clock() > deadline then
+			return false
+		end
+		task.wait()
+	end
+	return true
+end
+
 local function onCharacterAdded(player: Player, character: Model)
 	local previous = characterTroves[player]
 	if previous then
@@ -170,7 +183,14 @@ local function onCharacterAdded(player: Player, character: Model)
 	characterTroves[player] = trove
 
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
-	if not humanoid or character.Parent == nil then
+	if not humanoid then
+		warn(("[PlayerService] %s's character has no Humanoid; it is not set up"):format(player.Name))
+		return
+	end
+	if not waitUntilInWorkspace(player, character, 10) then
+		if player.Character == character and player.Parent == Players then
+			warn(("[PlayerService] %s's character never reached the Workspace; it is not set up"):format(player.Name))
+		end
 		return
 	end
 	local spawnCFrame = pendingSpawns[player]

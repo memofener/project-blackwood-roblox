@@ -5,48 +5,12 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-016 Flashlight does not switch on
-
-- **Severity:** high (core mechanic). Cause not found yet.
-- **Reported:** first and second Studio playtest after Phase 4: pressing F does nothing.
-  The second test was after the pause-menu fix, so the lobby explanation (gameplay input
-  blocked in the main menu) no longer covers it.
-- **Reviewed without finding a fault:** key binding (F, no other binding on F), input
-  blocking (every state that blocks game input also blocks movement), remote definition
-  and rate limit, server checks, light creation, replication of `Enabled`, the client's
-  aiming and brightness code.
-- **Changes in the meantime (not confirmed as the cause):**
-  - The beam starts in front of the face according to the head's real size
-    (`Config/Flashlight.Mount`). Before, a fixed offset could end up inside a large head;
-    the light casts shadows, so the head would have blocked it completely.
-  - Accessories (hair, hats, glasses) no longer cast shadows, so they cannot block the
-    beam either.
-  - If the light is missing from the character when F is pressed, the server attaches a
-    new one and warns `[FlashlightService] … flashlight was missing`.
-  - Diagnostics: `Debug.TraceFlashlight` (on for now, Studio only) logs every step with
-    `[Flashlight]`, see docs/TESTING.md.
-- **Action:** play, press F a few times, and copy every `[Flashlight]` line from the
-  Output window. The lines show where the chain breaks. Switch the trace off when fixed.
-
-### B-017 Cars and lamp posts seem invisible at night
-
-- **Severity:** medium, cause not confirmed.
-- **Reported:** second Studio playtest: some lamp posts and cars are invisible; only the
-  lights can be seen.
-- **Likely cause:** night (outdoor ambient 44/50/66) with dense fog (Atmosphere density
-  0.44 to 0.52, haze 2.4). Dark-gray poles and the darker cars disappear in it, while
-  the lamp lenses (Neon at night) and the light-colored headlight parts stay visible. With
-  the flashlight not working (B-016), the player has no light of their own. No code was
-  found that hides or removes parts.
-- **Action:** play with `Debug.ForceDaylight = true`. If cars and poles are complete in
-  daylight, this is a lighting/fog tuning issue (lighter night, thinner fog near the
-  player); if parts are missing in daylight too, report which ones and where.
-
 ### B-001 Milestone 1 and Phase 4 only partly tested in Roblox Studio
 
 - **Severity:** blocker for marking Milestone 1 and Phase 4 done.
-- **Status:** first Studio run: the unit tests ran (83 passed, 0 failed) and the
-  server started; the manual playtest in docs/TESTING.md has not been completed.
+- **Status:** unit tests run in Studio (83 passed, 0 failed). Third playtest: single
+  player story steps 1 to 7 of Chapter 1 work, the world looks right. Not tested yet:
+  multiplayer (Local Server), phone and gamepad, `Debug.ForceDaylight`.
 - **Description:** The project was written without access to Studio or Rojo. Runtime API mistakes, visual
   problems and tuning issues are expected on the first playtest, especially in the new
   Phase 4 systems (menu without a character, cutscene camera, NPC rigs, dialogue UI).
@@ -161,7 +125,7 @@ actual behaviour, and the place file or commit.
   story starts and next to a teammate afterwards, by design. "Play Here" in Studio does
   not place you at the camera. With `Debug.SkipLobby` the game still starts in the house.
 
-## Fixed after the first playtest (not yet re-tested in Studio)
+## Fixed after the first playtests (re-tested unless noted)
 
 - **Pause and settings menu would not open.** Phase 4 changed the settings row
   `UI/Components/Toggle.luau` to use `Localization`, but its `require` was missing. Building
@@ -184,6 +148,24 @@ actual behaviour, and the place file or commit.
   not affected, but the error lines would hide real problems. Renamed to
   `QuestService.StartQuest` and `DialogueService.StartConversation`; the checker now
   rejects `Init`/`Start` with parameters in bootstrapped modules.
+- **Flashlight did not switch on (B-016)** (first to third playtest). The diagnostics
+  showed `character ready; no FlashlightAttachment in the Head`: no light was attached
+  when the character spawned, and neither a warning nor `light attached` appeared.
+  Probable cause, matching that silent stop: `Player.CharacterAdded` fires before the
+  character is parented to the Workspace, and `PlayerService` returned silently when
+  `character.Parent == nil`. Then `CharacterReady` never fired. That affected more than
+  the flashlight: the spawn position in the house, health mirroring, death and respawn,
+  and stamina setup all hang on it. `PlayerService` now waits until the character is in
+  the Workspace and warns if it never arrives. Not proven: death and respawn were
+  reported as working in the same build, which this explanation does not cover. The
+  flashlight still re-attaches a missing light on toggle and warns
+  `[FlashlightService] … flashlight was missing`. If that warning still appears, the
+  cause is elsewhere: reopen B-016 and switch `Debug.TraceFlashlight` on again.
+  The trace line "typing in a text box" was wrong: ContextActionService marks its own
+  keys as processed, so the check now asks for a focused text box instead.
+- **Cars and lamp posts seemed invisible at night (B-017).** Not seen again once the
+  flashlight worked ("the world looks right"); most likely night and fog without a
+  light of one's own. No change to lighting or fog.
 - **Grass blades inside houses and on roads** (second playtest, after `Terrain.Decoration`
   was switched on). The whole map is Grass terrain with its surface at Y = 0. House
   foundations end at Y 0.85 and the road surface is at Y 0.2, so the animated blades

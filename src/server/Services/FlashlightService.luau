@@ -107,6 +107,8 @@ local function attachLight(player: Player, character: Model)
 	if not head or character.Parent == nil then
 		if character.Parent ~= nil then
 			warn(("[FlashlightService] %s's character has no Head; flashlight not attached"):format(player.Name))
+		else
+			trace(player, "character left the world before the light was attached")
 		end
 		return
 	end

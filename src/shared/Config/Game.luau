@@ -29,8 +29,8 @@ return {
 		SkipLobby = false, -- start the game as soon as the first player has loaded
 		SkipIntro = false, -- no opening cinematic
 		ForceDaylight = false, -- clock fixed at 13:00: shows the world without night and fog
-		-- Temporary (docs/BUGS.md B-016): writes every step of the flashlight (key press,
-		-- server decision, light state) to the Output window. Switch off once it works.
-		TraceFlashlight = true,
+		-- Writes every step of the flashlight (key press, input blocking, server decision,
+		-- light state) to the Output window, prefixed [Flashlight].
+		TraceFlashlight = false,
 	},
 }

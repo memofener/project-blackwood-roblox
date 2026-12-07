@@ -74,8 +74,8 @@ den Zeilen darunter) in den Fehlerbericht.
 - `ForceDaylight = true`: Die Uhr steht auf 13:00 Uhr, ohne Nacht und Nachtnebel. So
   prüfst du, ob die Welt vollständig da ist (Autos, Laternen, Häuser), unabhängig von
   Dunkelheit und Nebel.
-- `TraceFlashlight = true` (vorübergehend an, siehe BUGS.md B-016): Jeder Schritt der
-  Taschenlampe erscheint im Output-Fenster mit `[Flashlight]`:
+- `TraceFlashlight = true`: Jeder Schritt der Taschenlampe erscheint im Output-Fenster
+  mit `[Flashlight]`:
   - Client: Taste gedrückt, ob die Spieleingabe frei ist (sonst: wodurch sie gesperrt
     ist), Anfrage gesendet, was der Server geantwortet hat und in welchem Zustand das
     Licht danach ist.
@@ -83,6 +83,13 @@ den Zeilen darunter) in den Fehlerbericht.
 
 Für den vollständigen Ablauf unten `SkipLobby`, `SkipIntro` und `ForceDaylight` auf
 `false` lassen.
+
+**Befehlszeile (Command Bar) während Play:** Sie läuft dort, wo du gerade bist. Nach
+**Play** bist du auf dem Client, und Server-Skripte sind dort nicht vorhanden
+(`Server is not a valid member of ServerScriptService`). Für Server-Befehle zuerst im
+Reiter **Test** auf **Current: Client** klicken, damit dort **Current: Server** steht.
+Beispiel (Server): `require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(10, false)`
+stellt die Uhr auf 10:00 Uhr.
 
 ## Manuell, ein Spieler (Play)
 
@@ -191,7 +198,8 @@ Für den vollständigen Ablauf unten `SkipLobby`, `SkipIntro` und `ForceDaylight
 2. **Kamera:** V wechselt zwischen Ego- und Third-Person-Perspektive. Das Mausrad zoomt
    die Schulterkamera (6–13 Studs).
 3. **Taschenlampe:** F schaltet sie ein und aus, der LICHT-Balken sinkt (langsam: 8 Minuten
-   für eine volle Ladung). Mit `TraceFlashlight` muss im Output nacheinander stehen:
+   für eine volle Ladung). Im Output darf `flashlight was missing` nicht erscheinen. Mit
+   `TraceFlashlight` steht nach dem Erscheinen `light attached …`, danach je Druck:
    `key pressed: game input enabled`, `toggle request sent to the server`,
    `…: switched ON (battery 100%)` und `server says ON; SpotLight enabled=true …`. Unter 18 %
    flackert sie, bei 0 geht sie aus mit *„Die Batterien sind leer.“* Batterien laden sie
@@ -212,6 +220,12 @@ Für den vollständigen Ablauf unten `SkipLobby`, `SkipIntro` und `ForceDaylight
    ```
 
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
+
+**So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
+**Clients and Servers** links **Local Server** auswählen, daneben die Spielerzahl
+(z. B. **2 Players**), dann **Start**. Studio öffnet ein Server-Fenster und ein Fenster
+je Spieler; zwischen ihnen wechselst du über die Taskleiste. Jedes Fenster hat sein
+eigenes Output-Fenster. Beenden mit **Cleanup** im Server-Fenster.
 
 **Lobby und Start:**
 
@@ -268,6 +282,11 @@ engen Schleife ab, z. B. 100-mal
 - Das Spiel läuft für alle normal weiter.
 
 ## Handy und Gamepad (Geräte-Emulator in Studio)
+
+**So startest du den Test:** Reiter **Test** → **Device** (Emulation) und ein Handy
+auswählen, dann **Play**. Die Maus wirkt dann wie ein Finger. Für das Gamepad einen
+Controller anschließen (Xbox- oder PlayStation-Controller per USB oder Bluetooth); Studio
+erkennt ihn beim Play automatisch.
 
 1. **Handy:** Menüknöpfe, der Knopf zum Überspringen (antippen), Antworten und Weiter im
    Gespräch (auf das Fenster tippen) und die Aktionsknöpfe am Bildschirm funktionieren.

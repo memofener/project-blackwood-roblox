@@ -87,12 +87,13 @@ local function startTracing()
 	for _, keyCode in InputController.GetBindings().Flashlight.Keyboard or {} do
 		keys[keyCode] = true
 	end
-	UserInputService.InputBegan:Connect(function(input, typing)
+	-- (InputBegan's gameProcessed flag is always true here: ContextActionService owns the key)
+	UserInputService.InputBegan:Connect(function(input)
 		if not keys[input.KeyCode] then
 			return
 		end
 		local reasons = ClientState.GetReasons("Gameplay")
-		if typing then
+		if UserInputService:GetFocusedTextBox() then
 			trace("key pressed while typing in a text box: ignored")
 		elseif InputController.IsGameplayEnabled() then
 			trace("key pressed: game input enabled")
