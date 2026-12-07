@@ -41,7 +41,7 @@ function Talk.Interact(player: Player, model: Instance)
 	if type(dialogueId) ~= "string" or player:GetAttribute(Attr.InGame) ~= true then
 		return
 	end
-	DialogueService.Start(dialogueId, player)
+	DialogueService.StartConversation(dialogueId, player)
 end
 
 return Talk

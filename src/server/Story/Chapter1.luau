@@ -176,7 +176,7 @@ local function runEnding()
 	CutsceneService.Play("chapter1_end")
 
 	-- Arthur walks back down the road and leaves; the party is free to explore.
-	QuestService.Start("free_roam")
+	QuestService.StartQuest("free_roam")
 	local reversed = {}
 	for index = #ARTHUR_PATH - 1, 1, -1 do
 		table.insert(reversed, ARTHUR_PATH[index])
@@ -212,7 +212,7 @@ function Chapter1.Init(storyService)
 end
 
 function Chapter1.Begin()
-	QuestService.Start(GameConfig.FirstQuest)
+	QuestService.StartQuest(GameConfig.FirstQuest)
 end
 
 return Chapter1

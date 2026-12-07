@@ -185,7 +185,11 @@ local function watchControls()
 	end
 	local function apply()
 		if ClientState.IsBlocked("Movement") then
-			controls:Disable()
+			-- Disable() also stops the character with Player:Move, which warns while there
+			-- is no character (main menu); CharacterAdded below applies the block later.
+			if player.Character then
+				controls:Disable()
+			end
 		else
 			controls:Enable()
 		end
@@ -194,6 +198,9 @@ local function watchControls()
 		if kind == "Movement" then
 			apply()
 		end
+	end)
+	player.CharacterAdded:Connect(function()
+		task.defer(apply) -- after the PlayerModule has picked up the new character
 	end)
 	apply()
 end

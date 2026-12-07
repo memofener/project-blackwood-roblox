@@ -19,11 +19,12 @@ actual behaviour, and the place file or commit.
   dialogue. If the light still does not switch on, collect the Output window lines and
   note whether the character can move (movement is blocked by the same states).
 
-### B-001 Milestone 1 and Phase 4 untested in Roblox Studio
+### B-001 Milestone 1 and Phase 4 only partly tested in Roblox Studio
 
 - **Severity:** blocker for marking Milestone 1 and Phase 4 done.
-- **Description:** The project was written without access to Studio or Rojo. Only the
-  static checker ran; the unit specs were never executed. Runtime API mistakes, visual
+- **Status:** first Studio run: the unit tests ran (83 passed, 0 failed) and the
+  server started; the manual playtest in docs/TESTING.md has not been completed.
+- **Description:** The project was written without access to Studio or Rojo. Runtime API mistakes, visual
   problems and tuning issues are expected on the first playtest, especially in the new
   Phase 4 systems (menu without a character, cutscene camera, NPC rigs, dialogue UI).
 - **Action:** run docs/TESTING.md and log results here.
@@ -153,6 +154,17 @@ actual behaviour, and the place file or commit.
   - `tools/luau_check.py` now reports capitalized names used like a module
     (`Name.member`, `Name:Method()`) that are neither declared in the file nor Roblox
     globals. It would have caught this bug (4 errors in `Toggle.luau`).
+- **`[Server] QuestService.Start failed: … unknown quest 'nil'`** and
+  **`[DialogueService] unknown dialogue 'nil'`** at server start. Both services named
+  their API function `Start(id)`, which is also the lifecycle function the bootstrap calls
+  without arguments. Both calls stopped before changing anything, so the story itself was
+  not affected, but the error lines would hide real problems. Renamed to
+  `QuestService.StartQuest` and `DialogueService.StartConversation`; the checker now
+  rejects `Init`/`Start` with parameters in bootstrapped modules.
+- **`Player:Move called, but player currently has no character.`** (Studio warning).
+  `MovementController` disabled the PlayerModule controls in the main menu, and
+  `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
+  only while a character exists and again when a character is added.
 
 ## Fixed in Phase 4 (found by review or the static checker, before any playtest)
 

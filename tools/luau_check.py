@@ -729,6 +729,28 @@ def check_module_name(toks, i, declared, rep: FileReport):
     rep.err(toks[i].line, f"'{name}' is used like a module but never declared in this file (missing require?)")
 
 
+# Modules the bootstrap scripts (Main.server.luau / Main.client.luau) run Init() and Start()
+# on, without arguments.
+LIFECYCLE_MODULES = ("src/server/Services/", "src/client/Controllers/", "src/server/Net/NetServer.luau")
+
+
+def check_lifecycle(toks, rep: FileReport):
+    """Init/Start of a bootstrapped module are called without arguments, so an API function
+    with that name and parameters (e.g. QuestService.Start(questId)) is a name clash."""
+    path = rep.path.replace(os.sep, "/")
+    if not path.startswith(LIFECYCLE_MODULES):
+        return
+    for i in range(len(toks) - 5):
+        t = toks[i]
+        if t.kind != "keyword" or t.value != "function":
+            continue
+        if toks[i + 2].value != "." or toks[i + 3].value not in ("Init", "Start"):
+            continue
+        if toks[i + 4].value == "(" and toks[i + 5].value != ")":
+            rep.err(t.line, f"{toks[i + 1].value}.{toks[i + 3].value} takes parameters, but the bootstrap "
+                            f"calls it without arguments; give the API function another name")
+
+
 def check_identifiers(toks, rep: FileReport):
     declared = collect_declared(toks)
     brace_stack = []
@@ -919,6 +941,7 @@ def main():
             continue
         check_structure(toks, rep, node.cls == "ModuleScript")
         check_identifiers(toks, rep)
+        check_lifecycle(toks, rep)
         parsed[fpath] = (toks, ipath, node, rep)
         reports.append(rep)
 

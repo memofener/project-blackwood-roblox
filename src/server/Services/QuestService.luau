@@ -7,7 +7,7 @@
 
 	Replicated (SessionState): QuestId, QuestStep, QuestProgress, QuestTotal.
 
-	  QuestService.Start("find_ethan")
+	  QuestService.StartQuest("find_ethan")
 	  QuestService.Notify("DocumentRead", "ethan_note", player)   -- from interactions etc.
 	  QuestService.CompleteStep("find_ethan", "signal")            -- scripted steps
 
@@ -122,7 +122,8 @@ advance = function(player: Player?)
 	end
 end
 
-function QuestService.Start(questId: string)
+-- Not named Start: the server bootstrap calls every service's Start() without arguments.
+function QuestService.StartQuest(questId: string)
 	assert(Quests[questId], ("unknown quest '%s'"):format(tostring(questId)))
 	activeQuest = questId
 	enterStep(1)

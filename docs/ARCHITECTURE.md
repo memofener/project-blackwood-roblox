@@ -87,6 +87,10 @@ ModuleScript with optional `Init()` and `Start()`:
 
 Errors in one module's `Init` or `Start` are caught and logged without stopping the others.
 
+Both names are reserved: the bootstrap calls them without arguments. An API function
+that needs parameters gets another name (`QuestService.StartQuest(id)`,
+`DialogueService.StartConversation(id, player)`). The static checker enforces this.
+
 **Server order:** NetServer → ZoneService → SessionService → WorldService →
 EnvironmentService → FocusService → PlayerService → MovementService → FlashlightService →
 QuestService → CutsceneService → NPCService → DialogueService → LobbyService →
@@ -108,7 +112,7 @@ Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment.
    (`InGame = true`, `PlayerService.EnterGame` spawns the character), and plays the `intro`
    cutscene through `CutsceneService.Play`, which yields until it ends or is skipped.
 4. **Playing:** `LobbyService.GameStarted` fires; `StoryService` starts chapter 1
-   (`QuestService.Start(GameConfig.FirstQuest)`).
+   (`QuestService.StartQuest(GameConfig.FirstQuest)`).
 5. **Late join:** a player who arrives later sees a recap in the menu and presses Join
    (`RequestJoinGame`). They spawn next to a living teammate.
 

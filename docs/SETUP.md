@@ -110,6 +110,8 @@ It checks the following:
 - That remote names and directions match `Shared/Net/Remotes.luau`.
 - Undeclared identifiers, including module names used without a `require`
   (`Localization.T(...)` in a file that never requires `Localization`).
+- That services and controllers keep `Init()` and `Start()` free of parameters (the
+  bootstrap calls them without arguments).
 
 It is not a type checker. Once the toolchain is installed, also run:
 

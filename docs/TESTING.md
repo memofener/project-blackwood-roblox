@@ -29,8 +29,21 @@ sie nie.
 **Erwartete Ausgabe im Output-Fenster:**
 
 ```
+[Localization] missing key 'test.no_such_key'
+[Localization] unsupported language 'xx'
 [Tests] N bestanden, 0 fehlgeschlagen (9 Testdateien)
+[Server] Blackwood server started
+[TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
+[WorldBuilder] terrain …s, … parts, … trees, total …s
+[WorldService] world generated in …s
 ```
+
+Die beiden `[Localization]`-Warnungen sind gewollt: Die Tests prüfen damit, dass ein
+unbekannter Schlüssel und eine nicht unterstützte Sprache sauber abgefangen werden. Die
+`Terrain.Decoration`-Zeile verschwindet, sobald du in Studio bei **Workspace → Terrain**
+die Eigenschaft **Decoration** einschaltest und den Ort speicherst (siehe SETUP.md).
+
+Stand des ersten Studio-Tests: 83 Tests bestanden, 0 fehlgeschlagen.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.

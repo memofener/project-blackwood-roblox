@@ -313,7 +313,8 @@ end
 
 -- Starts a conversation. starter: the player who started it (nil for scripted party
 -- conversations). Returns false if it cannot start now.
-function DialogueService.Start(dialogueId: string, starter: Player?): boolean
+-- Not named Start: the server bootstrap calls every service's Start() without arguments.
+function DialogueService.StartConversation(dialogueId: string, starter: Player?): boolean
 	local definition = Dialogues[dialogueId]
 	if not definition then
 		warn(("[DialogueService] unknown dialogue '%s'"):format(tostring(dialogueId)))
