@@ -11,14 +11,15 @@
 	  Counter_<name>  story counters (e.g. how much the party trusts Arthur)
 	  Quest*, Cutscene*  written by QuestService / CutsceneService through Set()
 
-	Individual progression (inventory, personal unlocks) is NOT stored here; it belongs to
-	per-player data (DataService, Phase 7). Persisting party story progress across
+	Individual progression (inventory, personal unlocks) is NOT stored here: the inventory
+	lives on the Player (InventoryService), saving it is Phase 7 (DataService). Persisting party story progress across
 	sessions is designed in docs/MULTIPLAYER.md.
 
 	Effects: data files (documents, dialogue, quests) describe story consequences as small
 	tables, e.g. { SetFlag = "MetArthur", AddCounter = { ArthurTrust = 1 } }. ApplyEffects
 	handles flags and counters itself; other services register handlers for their own
-	effect names (RegisterEffect), so this module never depends on them.
+	effect names (RegisterEffect), so this module never depends on them. Conditions
+	(CheckCondition) work the same way (RegisterCondition).
 ]]
 
 local Players = game:GetService("Players")
@@ -41,6 +42,7 @@ local stateFolder: Folder
 local joinOrder: { Player } = {}
 local host: Player? = nil
 local effectHandlers: { [string]: (any, Player?) -> () } = {}
+local conditionHandlers: { [string]: (any, Player?) -> boolean } = {}
 
 local function updateHost()
 	local newHost = joinOrder[1]
@@ -101,6 +103,15 @@ function SessionService.SetFlag(name: string, value: any)
 	SessionService.FlagChanged:Fire(name, value)
 end
 
+-- Removes a flag (e.g. a party item that was handed over, Phase 6).
+function SessionService.ClearFlag(name: string)
+	if SessionService.GetFlag(name) == nil then
+		return
+	end
+	stateFolder:SetAttribute(Attr.FlagPrefix .. name, nil)
+	SessionService.FlagChanged:Fire(name, nil)
+end
+
 function SessionService.GetCounter(name: string): number
 	local value = stateFolder:GetAttribute(Attr.CounterPrefix .. name)
 	return if type(value) == "number" then value else 0
@@ -111,24 +122,51 @@ function SessionService.AddCounter(name: string, amount: number)
 end
 
 -- Checks a data-driven condition, e.g. { Flag = "MetArthur" } or { NotFlag = "X" }.
-function SessionService.CheckCondition(condition): boolean
+-- Every entry must hold. Besides Flag, NotFlag and MinCounter, other services register
+-- their own condition names (RegisterCondition), e.g. Item (InventoryService) or
+-- QuestActive (QuestService). player: whoever acts (e.g. talks), for personal conditions.
+function SessionService.CheckCondition(condition, player: Player?): boolean
 	if not condition then
 		return true
 	end
-	if condition.Flag and SessionService.GetFlag(condition.Flag) ~= true then
-		return false
-	end
-	if condition.NotFlag and SessionService.GetFlag(condition.NotFlag) == true then
-		return false
-	end
-	if condition.MinCounter then
-		for name, minimum in condition.MinCounter do
-			if SessionService.GetCounter(name) < minimum then
+	for name, value in condition do
+		if name == "Flag" then
+			if SessionService.GetFlag(value) ~= true then
+				return false
+			end
+		elseif name == "NotFlag" then
+			if SessionService.GetFlag(value) == true then
+				return false
+			end
+		elseif name == "MinCounter" then
+			for counter, minimum in value do
+				if SessionService.GetCounter(counter) < minimum then
+					return false
+				end
+			end
+		else
+			local handler = conditionHandlers[name]
+			if not handler then
+				warn(("[SessionService] unknown condition '%s'"):format(tostring(name)))
+				return false
+			end
+			local ok, result = pcall(handler, value, player)
+			if not ok then
+				warn(("[SessionService] condition %s failed: %s"):format(name, tostring(result)))
+				return false
+			end
+			if result ~= true then
 				return false
 			end
 		end
 	end
 	return true
+end
+
+-- Registers a condition name used in data files. handler(value, player?) -> boolean
+function SessionService.RegisterCondition(name: string, handler: (any, Player?) -> boolean)
+	assert(conditionHandlers[name] == nil, ("condition '%s' registered twice"):format(name))
+	conditionHandlers[name] = handler
 end
 
 -- Registers a handler for an effect name used in data files. handler(value, player?)

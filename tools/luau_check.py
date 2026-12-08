@@ -856,6 +856,15 @@ def derived_keys():
                 src = read_source(os.path.join(root, fname))
                 for item_id in re.findall(r'Interactive\.StoryItem\([^,]+,\s*"([a-z_0-9]+)"', src):
                     need(f"item.{item_id}", fname)
+    # Phase 6: every item has a name and a description; inventory categories have headings
+    items = read_source("src/shared/Data/Items.luau")
+    for item_id in re.findall(r"^\t([a-z_][a-z0-9_]*) = \{", items, re.M):
+        need(f"item.{item_id}", "Data/Items.luau")
+        need(f"item.{item_id}.desc", "Data/Items.luau")
+    inventory = read_source("src/shared/Config/Inventory.luau")
+    m = re.search(r"CategoryOrder = \{([^}]*)\}", inventory)
+    for name in re.findall(r'"([A-Za-z]+)"', m.group(1) if m else ""):
+        need(f"inv.category.{name.lower()}", "Config/Inventory.luau")
     return keys
 
 

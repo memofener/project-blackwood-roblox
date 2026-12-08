@@ -25,19 +25,36 @@ single-player code path.
 
 ## Party state vs personal state
 
-- **Party (shared):** the quest and its step, story flags and counters (e.g. Arthur's
-  trust), shared clues in the journal, cutscenes, party conversations and world state
-  such as doors and pickups. It lives on the server and in
+- **Party (shared):** the main quest and the side quests with their steps, story flags
+  and counters (e.g. Arthur's trust), story items (Ethan's phone, Millie's crate), shared
+  clues in the journal, cutscenes, party conversations and world state such as doors and
+  pickups. It lives on the server and in
   `ReplicatedStorage.SessionState`. When one player reads Ethan's note, the objective
   advances for the **whole party** and the others get a notification.
-- **Personal:** health, stamina, downed state, flashlight battery, settings (including the language),
-  conversations with side characters (Millie) and the tutorial tips. Inventory and
-  progression arrive in Phase 6 / 7. These live per player and are never merged into
+- **Personal:** health, stamina, downed state, flashlight battery, the inventory (8
+  slots: batteries, medical supplies, the crowbar) and the equipped weapon, settings
+  (including the language), conversations with side characters (Millie) and the tutorial
+  tips. Progression arrives in Phase 7. These live per player and are never merged into
   another player's data.
 
 A pickup such as a battery is a shared world object: whoever takes it removes it for
-everyone, and its effect goes to that player only. Story-critical items (Phase 6) will be
-granted to the party, so nobody can "steal" progress from the others.
+everyone and gets it in their own inventory. A player can hand items on by dropping
+them; the drop lies in the world for anyone (10 minutes). Story items belong to the
+**party**: they take no slot, every player (late joiners too) has them, and nobody can
+drop or use them up, so nobody can "steal" progress from the others.
+
+## Items and side quests in co-op (Phase 6)
+
+- **Side quests are shared** like the main quest: when one player enters the Northfield
+  site, the side quest starts for everyone; any player can complete any step.
+- **Rewards go to everyone** who is in the game when a side quest finishes, each into
+  their own inventory. What does not fit is dropped at that player's feet.
+- **Dialogue choices with item conditions** check the player who talks for personal
+  items, and the party for story items: any player can hand Millie the crate the party
+  found, not only the one who picked it up.
+- **A door opened with a key item** (the crowbar) stays unlocked for everyone.
+- **Item use is visible to all:** the bandaging player is slowed and cannot fight; the
+  progress bar is local, the attributes behind it replicate.
 
 ## Lobby and game start
 
@@ -100,6 +117,10 @@ Everything a joining player needs is replicated state, not a one-off event:
   nobody is alive.
 - **Enemies and downed teammates:** enemy models and their attributes, and the `Downed`
   attributes of other players (with the revive prompt on their characters).
+- **Items and side quests:** a late joiner gets the starter items (flashlight, one
+  battery), has the party's story items through the party flags, and sees the running
+  and finished side quests from `SessionState`. Rewards handed out before they joined
+  are not given again. Dropped items still lying around can be picked up.
 
 ## Host
 
@@ -112,7 +133,9 @@ lobby, and breaking ties in dialogue votes. Reserved for later: kicking idle pla
 Every client → server remote has a token bucket and argument validators (see
 ARCHITECTURE.md). Dropped calls are logged (throttled) and counted per player. Teleports,
 damage, inventory changes, quest completion and rewards are never accepted from a client.
-No remote for them exists, and future remotes will carry intent only.
+No remote for them exists. The inventory remotes carry intent only ("use this item",
+"equip", "drop one"); item ids are checked against `Data/Items`, counts are clamped, and
+the server decides whether the player has the item and may use it now.
 
 ## Persistence plan (Phase 7)
 
@@ -130,10 +153,11 @@ No remote for them exists, and future remotes will carry intent only.
   recorded in the player's data before it is granted, so a crash or retry cannot grant it
   twice.
 
-## Known limitations (Milestone 1, Phase 4 and Phase 5)
+## Known limitations (Milestone 1, Phases 4 to 6)
 
-- **Untested in Studio.** Not yet tested with real multiple clients (see TESTING.md).
-  Phase 5 (combat, guards, downed and revive) has not run at all yet.
+- **Phase 6 untested.** Multiplayer up to Phase 5 was tested by the user with a Local
+  Server and worked. Inventory, item use, rewards and side quests (Phase 6) have not run
+  in Studio yet, neither alone nor with several clients.
 - **One session, no restart.** After chapter 1 the party stays in free roam. There is no
   way to restart the story without a new server, and no chapter select (needs Phase 7).
 - **A player in a personal conversation** when a party conversation starts is not added
@@ -145,9 +169,9 @@ No remote for them exists, and future remotes will carry intent only.
 - **No lag compensation in melee.** Hits are checked against the server's current
   positions (BUGS B-023).
 - **Revive hold time** is verified only when the server sees the hold start (BUGS B-021).
-- **No persistence.** Leaving the server loses battery, story progress, journal and
-  settings.
-- **QuestService v1.** One active party quest at a time; side quests, rewards and
-  multiple active quests arrive in Phase 6.
+- **No persistence.** Leaving the server loses the inventory, battery, story progress,
+  journal and settings. A player who leaves takes nothing out of the world: their items
+  are gone, not dropped (BUGS B-027).
+- **No trading.** Items change hands only by dropping and picking up.
 - **No matchmaking or party UI.** Players join via Roblox's normal join-friend flow.
   Max Players must be set to 4 in Game Settings.

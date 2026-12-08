@@ -45,6 +45,11 @@ return {
 		GuardKnockout = { SoundId = "", Volume = 0.8, Group = "SFX" },
 		PlayerDowned = { SoundId = "", Volume = 0.8, Group = "SFX" },
 		Revived = { SoundId = "", Volume = 0.7, Group = "SFX" },
+		-- inventory (Phase 6)
+		CrowbarHit = { SoundId = "", Volume = 0.9, Group = "SFX" },
+		PryOpen = { SoundId = "", Volume = 0.8, Group = "SFX" },
+		ItemEquip = { SoundId = "", Volume = 0.5, Group = "SFX" },
+		UseMedical = { SoundId = "", Volume = 0.6, Group = "SFX" },
 	},
 
 	-- Looping ambience per zone id (Data/Zones). Crossfaded by AudioController.

@@ -1,7 +1,8 @@
 --[[
 	Default input bindings. InputController reads these; players can rebind at runtime
 	(InputController.Rebind). Touch = true creates an on-screen button on mobile;
-	CombatOnly buttons are hidden until CombatController shows them.
+	CombatOnly buttons are hidden until CombatController shows them; OnDemand buttons are
+	hidden until their controller shows them (e.g. UseMedical while hurt and carrying medicine).
 	Keyboard entries are KeyCodes or mouse buttons (Enum.UserInputType.MouseButton1/2).
 	Label is a localization key (Shared/Localization).
 	Interact is not listed: ProximityPrompts handle it (Config/Interaction).
@@ -68,6 +69,21 @@ return {
 		Touch = true,
 		TouchPosition = UDim2.new(1, -300, 1, -150),
 		CombatOnly = true,
+	},
+	-- Inventory (Phase 6). Mobile opens the inventory with the bag button in the HUD.
+	Inventory = {
+		Label = "action.inventory",
+		Keyboard = { Enum.KeyCode.I },
+		Gamepad = { Enum.KeyCode.DPadLeft },
+		Touch = false,
+	},
+	UseMedical = {
+		Label = "action.use_medical",
+		Keyboard = { Enum.KeyCode.H },
+		Gamepad = { Enum.KeyCode.ButtonY },
+		Touch = true,
+		TouchPosition = UDim2.new(1, -60, 1, -280),
+		OnDemand = true,
 	},
 	Pause = {
 		Label = "action.pause",

@@ -1,7 +1,8 @@
 --[[
 	Hud
-	In-game overlay: status bars, quest objective tracker, party panel, crosshair,
-	location title and the damage / low-health vignettes. (Chapter title cards are part of
+	In-game overlay: status bars, quest objective tracker, side quest tracker (Phase 6),
+	party panel, crosshair, item use progress bar, location title and the damage /
+	low-health vignettes. (Chapter title cards are part of
 	the cinematic overlay, CinematicController.)
 
 	The HUD only DISPLAYS state. UIController feeds it from replicated attributes
@@ -158,16 +159,58 @@ function Hud.new(root: Instance)
 	self.ObjectivePanel = objective
 	objective.Visible = false
 
+	-- side quests (Phase 6): one compact entry each, below the main objective
+	self.Sides = Create.new("Frame", {
+		Name = "SideQuests",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+		Parent = column,
+	}, { Create.List(6) })
+
 	-- party (other players)
 	self.Party = Create.new("Frame", {
 		Name = "Party",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0, 240, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 2,
+		LayoutOrder = 3,
 		Parent = column,
 	})
 	Create.List(4).Parent = self.Party
+
+	-- item use progress (bandaging etc.), above the status bars
+	self.Use = Create.Panel({
+		Name = "ItemUse",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -150),
+		Size = UDim2.fromOffset(260, 46),
+		Visible = false,
+		Parent = self.Frame,
+	})
+	Create.Padding(6, 12).Parent = self.Use
+	self.UseLabel = Create.Text({
+		Text = "",
+		Font = Theme.Fonts.Heading,
+		TextSize = Theme.TextSize.Small,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 18),
+		Parent = self.Use,
+	})
+	local track = Create.new("Frame", {
+		BackgroundColor3 = Colors.PanelLight,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 24),
+		Size = UDim2.new(1, 0, 0, 6),
+		Parent = self.Use,
+	})
+	self.UseFill = Create.new("Frame", {
+		BackgroundColor3 = Colors.Accent,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+		Parent = track,
+	})
 
 	-- crosshair
 	self.Crosshair = Create.new("Frame", {
@@ -293,6 +336,98 @@ function Hud:SetObjective(objective, announce: boolean)
 			end
 		end)
 	end
+end
+
+--[[
+	Side quests in the tracker: list of { Title = key, Text = key?, Progress, Total }
+	(an empty list hides them).
+]]
+function Hud:SetSideObjectives(list)
+	for _, child in self.Sides:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	for index, side in list do
+		local panel = Create.Panel({
+			Name = "Side" .. index,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 0.45,
+			LayoutOrder = index,
+			Parent = self.Sides,
+		})
+		Create.Padding(6, 14).Parent = panel
+		Create.List(2).Parent = panel
+		local header = Create.Text({
+			Text = "",
+			Font = Theme.Fonts.Heading,
+			TextSize = Theme.TextSize.Small - 2,
+			TextColor3 = Colors.TextMuted,
+			Size = UDim2.new(1, 0, 0, 12),
+			LayoutOrder = 1,
+			Parent = panel,
+		})
+		Localization.Bind(header, "hud.side")
+		local title = Create.Text({
+			Text = "",
+			Font = Theme.Fonts.Heading,
+			TextSize = Theme.TextSize.Small,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 2,
+			Parent = panel,
+		})
+		Localization.Bind(title, side.Title)
+		if side.Text then
+			local text = Create.Text({
+				Text = "",
+				Font = Theme.Fonts.Small,
+				TextSize = Theme.TextSize.Small,
+				TextColor3 = Colors.Text,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				LayoutOrder = 3,
+				Parent = panel,
+			})
+			Localization.Bind(text, side.Text)
+		end
+		if (side.Total or 0) > 1 then
+			local progress = Create.Text({
+				Text = "",
+				Font = Theme.Fonts.Small,
+				TextSize = Theme.TextSize.Small - 1,
+				TextColor3 = Colors.Accent,
+				Size = UDim2.new(1, 0, 0, 14),
+				LayoutOrder = 4,
+				Parent = panel,
+			})
+			Localization.Bind(progress, "hud.objective_progress", { done = side.Progress or 0, total = side.Total })
+		end
+	end
+end
+
+-- Shows the item use bar (item: name key) from server times; filling runs on its own.
+function Hud:ShowUse(item: string, startedAt: number, endsAt: number)
+	local now = workspace:GetServerTimeNow()
+	local duration = math.max(endsAt - startedAt, 0.01)
+	local fraction = math.clamp((now - startedAt) / duration, 0, 1)
+	Localization.Bind(self.UseLabel, "hud.using", { item = item })
+	self.UseFill.Size = UDim2.fromScale(fraction, 1)
+	self.Use.Visible = true
+	if self.UseTween then
+		self.UseTween:Cancel()
+	end
+	self.UseTween = tween(self.UseFill, math.max(endsAt - now, 0), { Size = UDim2.fromScale(1, 1) },
+		Enum.EasingStyle.Linear)
+end
+
+function Hud:HideUse()
+	if self.UseTween then
+		self.UseTween:Cancel()
+		self.UseTween = nil
+	end
+	self.Use.Visible = false
 end
 
 --[[

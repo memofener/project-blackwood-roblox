@@ -3,9 +3,12 @@
 	Owns the Blackwood ScreenGuis and wires replicated state into the UI modules:
 
 	  Player attributes   Health/MaxHealth/Alive, Stamina/Exhausted, FlashlightBattery, Zone,
-	                      Downed/BleedOutEndsAt (downed screen), RespawnAt (death countdown)
+	                      Downed/BleedOutEndsAt (downed screen), RespawnAt (death countdown),
+	                      Inv_<id>/EquippedItem (inventory tab, Phase 6)
+	  Character           UsingItem/UseStartedAt/UseEndsAt (item use progress bar)
 	  SessionState        QuestId/QuestStep/QuestProgress/QuestTotal (party quest),
-	                      HostUserId, Flag_* (shared journal entries)
+	                      Side_*/SideProgress_*/SideTotal_*/SideDone_* (side quests),
+	                      HostUserId, Flag_* (shared journal entries, party items)
 	  Remotes             Notify (key + args), OpenDocument
 
 	Two ScreenGuis:
@@ -31,16 +34,21 @@ local GameConfig = require(Shared.Config.Game)
 local MovementConfig = require(Shared.Config.Movement)
 local FlashlightConfig = require(Shared.Config.Flashlight)
 local SettingsConfig = require(Shared.Config.Settings)
+local InventoryConfig = require(Shared.Config.Inventory)
 local Documents = require(Shared.Data.Documents)
+local Items = require(Shared.Data.Items)
 local Quests = require(Shared.Data.Quests)
 local Zones = require(Shared.Data.Zones)
 local Localization = require(Shared.Localization)
+local InventoryModel = require(Shared.Modules.InventoryModel)
+local QuestLogic = require(Shared.Modules.QuestLogic)
 local Signal = require(Shared.Modules.Signal)
 local ZoneQuery = require(Shared.Modules.ZoneQuery)
 
 local Client = script.Parent.Parent
 local NetClient = require(Client.Net.NetClient)
 local ClientState = require(Client.Modules.ClientState)
+local KeyNames = require(Client.Modules.KeyNames)
 local UI = Client.UI
 local Create = require(UI.Create)
 local Hud = require(UI.Hud)
@@ -136,7 +144,7 @@ local function closeDocument()
 	end
 end
 
--- tab: optional ("Journal" | "Settings" | "Controls")
+-- tab: optional ("Inventory" | "Journal" | "Settings" | "Controls")
 -- Returns whether the pause menu is open afterwards (false if it failed to build).
 function UIController.OpenPause(tab: string?): boolean
 	if not pauseMenu then
@@ -147,6 +155,8 @@ function UIController.OpenPause(tab: string?): boolean
 		setModal("Pause", true)
 		selectForGamepad(pauseMenu.ResumeButton)
 		AudioController.Play("UIOpen")
+	elseif tab and pauseMenu.ActiveTab ~= tab then
+		pauseMenu:ShowTab(tab)
 	end
 	return true
 end
@@ -318,8 +328,145 @@ local function journalData()
 			end
 			data.Quest = { Title = quest.Title, Steps = steps }
 		end
+		local active, done = QuestLogic.ReadSides(Quests, state:GetAttributes(), Attr)
+		local sides = {}
+		for _, side in active do
+			table.insert(sides, { Title = side.Title, Summary = Quests[side.Id].Summary, Text = side.Text, Done = false })
+		end
+		for _, questId in done do
+			table.insert(sides, { Title = Quests[questId].Title, Summary = Quests[questId].Summary, Done = true })
+		end
+		data.Sides = sides
 	end
 	return data
+end
+
+--[[ Inventory (Phase 6) -------------------------------------------------------------- ]]
+
+-- The local player's personal items, from the replicated Inv_<id> attributes.
+local function personalItems(): { [string]: number }
+	local items = {}
+	for itemId, definition in Items do
+		if not definition.Party then
+			local count = player:GetAttribute(Attr.InventoryPrefix .. itemId)
+			if type(count) == "number" and count > 0 then
+				items[itemId] = count
+			end
+		end
+	end
+	return items
+end
+
+function UIController.GetItemCount(itemId: string): number
+	local count = player:GetAttribute(Attr.InventoryPrefix .. itemId)
+	return if type(count) == "number" then count else 0
+end
+
+local function actionKeyName(action: string): string?
+	local kind = InputController.GetInputType()
+	local binding = InputController.GetBindings()[action]
+	if kind == "Touch" or not binding then
+		return nil
+	end
+	if kind == "Gamepad" then
+		local button = (binding.Gamepad or {})[1]
+		return if button then KeyNames.Gamepad(button) else nil
+	end
+	local input = (binding.Keyboard or {})[1]
+	return if input then KeyNames.Keyboard(input) else nil
+end
+
+local function inventoryData()
+	local items = personalItems()
+	local equipped = player:GetAttribute(Attr.EquippedItem)
+	local groups, byCategory = {}, {}
+	for _, entry in InventoryModel.Sorted(Items, items, InventoryConfig.CategoryOrder) do
+		local definition = Items[entry.Id]
+		local group = byCategory[definition.Category]
+		if not group then
+			group = { Category = "inv.category." .. string.lower(definition.Category), Items = {} }
+			byCategory[definition.Category] = group
+			table.insert(groups, group)
+		end
+		local use = definition.Use
+		table.insert(group.Items, {
+			Id = entry.Id,
+			Count = entry.Count,
+			Name = "item." .. entry.Id,
+			Desc = "item." .. entry.Id .. ".desc",
+			DescArgs = if use then { amount = use.Amount, charge = use.Charge } else nil,
+			Use = use ~= nil,
+			Equip = definition.Weapon ~= nil,
+			Equipped = equipped == entry.Id,
+			Drop = InventoryModel.CanDrop(definition),
+		})
+	end
+
+	-- the party's story items (party flags Item_<id>)
+	local party = {}
+	local state = sessionState
+	local partyIds = {}
+	for itemId, definition in Items do
+		if definition.Party then
+			table.insert(partyIds, itemId)
+		end
+	end
+	table.sort(partyIds)
+	for _, itemId in partyIds do
+		if state and state:GetAttribute(Attr.FlagPrefix .. "Item_" .. itemId) == true then
+			table.insert(party, { Name = "item." .. itemId, Desc = "item." .. itemId .. ".desc" })
+		end
+	end
+
+	return {
+		SlotsUsed = InventoryModel.SlotsUsed(Items, items),
+		Slots = InventoryConfig.Slots,
+		Weapon = if type(equipped) == "string" and Items[equipped] then "item." .. equipped else nil,
+		MedicalKey = actionKeyName("UseMedical"),
+		Groups = groups,
+		Party = party,
+	}
+end
+
+local function refreshInventoryPage()
+	if pauseMenu then
+		pauseMenu:RefreshInventory()
+	end
+end
+
+local function toggleInventory()
+	if not pauseMenu or (reader and reader.IsOpen) then
+		return
+	end
+	if pauseMenu.IsOpen then
+		if pauseMenu.ActiveTab == "Inventory" then
+			closePause()
+		else
+			pauseMenu:ShowTab("Inventory")
+		end
+	elseif isInGame() then
+		UIController.OpenPause("Inventory")
+	end
+end
+
+-- Item use progress bar for the own character.
+local function refreshUse()
+	local character = player.Character
+	local itemId = character and character:GetAttribute(Attr.UsingItem)
+	local startedAt = character and character:GetAttribute(Attr.UseStartedAt)
+	local endsAt = character and character:GetAttribute(Attr.UseEndsAt)
+	if type(itemId) == "string" and type(startedAt) == "number" and type(endsAt) == "number" then
+		hud:ShowUse("item." .. itemId, startedAt, endsAt)
+	else
+		hud:HideUse()
+	end
+end
+
+local function watchCharacterUse(character: Model)
+	for _, name in { Attr.UsingItem, Attr.UseStartedAt, Attr.UseEndsAt } do
+		character:GetAttributeChangedSignal(name):Connect(refreshUse)
+	end
+	refreshUse()
 end
 
 local function watchSession()
@@ -380,11 +527,29 @@ local function watchSession()
 		end
 	end
 
+	local function refreshSides()
+		local active = QuestLogic.ReadSides(Quests, state:GetAttributes(), Attr)
+		hud:SetSideObjectives(active)
+	end
+	local sidePrefixes = { Attr.SideQuestPrefix, Attr.SideProgressPrefix, Attr.SideTotalPrefix, Attr.SideDonePrefix }
+	local partyItemPrefix = Attr.FlagPrefix .. "Item_"
+
 	for _, name in { Attr.QuestId, Attr.QuestStep, Attr.QuestProgress, Attr.QuestTotal } do
 		state:GetAttributeChangedSignal(name):Connect(refreshObjective)
 	end
 	state:GetAttributeChangedSignal(Attr.HostUserId):Connect(refreshParty)
 	state.AttributeChanged:Connect(checkFlag)
+	state.AttributeChanged:Connect(function(attribute: string)
+		for _, prefix in sidePrefixes do
+			if string.sub(attribute, 1, #prefix) == prefix then
+				refreshSides()
+				return
+			end
+		end
+		if string.sub(attribute, 1, #partyItemPrefix) == partyItemPrefix then
+			refreshInventoryPage()
+		end
+	end)
 	for attribute in state:GetAttributes() do
 		checkFlag(attribute)
 	end
@@ -400,6 +565,7 @@ local function watchSession()
 	end
 	Localization.LanguageChanged:Connect(refreshParty)
 	refreshObjective()
+	refreshSides()
 	refreshParty()
 end
 
@@ -465,7 +631,7 @@ function UIController.Start()
 			local rows = {}
 			for _, action in {
 				"Sprint", "Crouch", "Flashlight", "TogglePerspective",
-				"LightAttack", "HeavyAttack", "Block", "Dodge", "Pause",
+				"LightAttack", "HeavyAttack", "Block", "Dodge", "Inventory", "UseMedical", "Pause",
 			} do
 				local binding = InputController.GetBindings()[action]
 				if binding then
@@ -480,6 +646,17 @@ function UIController.Start()
 			return rows
 		end,
 		GetJournal = journalData,
+		GetInventory = inventoryData,
+		UseItem = function(id)
+			closePause() -- the use takes a few seconds: show the world and the progress bar
+			NetClient.Fire("InventoryUse", id)
+		end,
+		EquipItem = function(id)
+			NetClient.Fire("InventoryEquip", id)
+		end,
+		DropItem = function(id)
+			NetClient.Fire("InventoryDrop", id, 1)
+		end,
 		OpenDocument = function(id)
 			closePause()
 			UIController.OpenDocument(id)
@@ -508,7 +685,18 @@ function UIController.Start()
 		end, { Size = UDim2.fromOffset(44, 44), Name = "PauseButton" })
 		pauseButton.AnchorPoint = Vector2.new(1, 0)
 		pauseButton.Position = UDim2.new(1, -16, 0, 64)
+		-- inventory (the Inventory action has no on-screen CAS button either)
+		local bagButton = Button.new(hud.Frame, "pause.tab.inventory", toggleInventory,
+			{ Size = UDim2.fromOffset(104, 44), Name = "InventoryButton", TextSize = 14 })
+		bagButton.AnchorPoint = Vector2.new(1, 0)
+		bagButton.Position = UDim2.new(1, -68, 0, 64)
 	end
+
+	InputController.Bind("Inventory", function(state)
+		if state == Enum.UserInputState.Begin then
+			toggleInventory()
+		end
+	end)
 
 	InputController.Bind("Pause", function(state)
 		if state ~= Enum.UserInputState.Begin then
@@ -552,6 +740,16 @@ function UIController.Start()
 		player:GetAttributeChangedSignal(name):Connect(refreshDowned)
 	end
 	player:GetAttributeChangedSignal(Attr.Zone):Connect(refreshZone)
+	player.AttributeChanged:Connect(function(attribute: string)
+		local prefix = Attr.InventoryPrefix
+		if attribute == Attr.EquippedItem or string.sub(attribute, 1, #prefix) == prefix then
+			refreshInventoryPage()
+		end
+	end)
+	player.CharacterAdded:Connect(watchCharacterUse)
+	if player.Character then
+		watchCharacterUse(player.Character)
+	end
 	player:GetAttributeChangedSignal(Attr.ClientLoaded):Connect(refreshZone)
 	ClientState.Changed:Connect(function(kind)
 		if kind == "Hud" or kind == "Cursor" then

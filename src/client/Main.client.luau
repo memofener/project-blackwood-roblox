@@ -26,6 +26,7 @@ local modules = {
 	Controllers.EnvironmentController,
 	Controllers.CombatController,
 	Controllers.EnemyController,
+	Controllers.InventoryController,
 }
 
 local loaded = {}

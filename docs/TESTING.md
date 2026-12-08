@@ -1,14 +1,16 @@
-# Testplan (Meilenstein 1, Phase 4 und Phase 5)
+# Testplan (Meilenstein 1, Phasen 4 bis 6)
 
 **Stand:**
 
 - Das Projekt wird ohne Zugriff auf Roblox Studio geschrieben. Ich selbst kann nur den
   statischen Checker (`python3 tools/luau_check.py`) laufen lassen.
-- Meilenstein 1 und Phase 4: In deinem Studio-Test liefen die Unit-Tests
-  (83 bestanden, 0 fehlgeschlagen), Taschenlampe und Welt sind in Ordnung, und Kapitel 1
-  hat allein bis Schritt 7 funktioniert. Noch offen: Mehrspieler, Handy und Gamepad.
-- **Phase 5 (Kampf und Wachen) ist noch gar nicht getestet.** Auch die neuen
-  Unit-Tests wurden nur geschrieben und gelesen, nie ausgeführt.
+- Meilenstein 1 bis Phase 5: In deinen Studio-Tests liefen die Unit-Tests (vor Phase 5:
+  83 bestanden, 0 fehlgeschlagen), Taschenlampe und Welt sind in Ordnung, Kapitel 1 hat
+  bis Schritt 7 funktioniert, und Kampf, Mehrspieler und Gamepad haben geklappt.
+  Noch offen: **Handy** und `Debug.ForceDaylight`.
+- **Phase 6 (Inventar, Gegenstände, Nebenaufgaben) ist noch gar nicht getestet.** Auch
+  die neuen Unit-Tests (`InventoryModel`, `QuestLogic`, neue Datenprüfungen) wurden nur
+  geschrieben und gelesen, nie ausgeführt.
 
 Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
 
@@ -38,7 +40,7 @@ sie nie.
 ```
 [Localization] missing key 'test.no_such_key'
 [Localization] unsupported language 'xx'
-[Tests] N bestanden, 0 fehlgeschlagen (14 Testdateien)
+[Tests] N bestanden, 0 fehlgeschlagen (16 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
 [WorldBuilder] terrain …s, … parts, … trees, … footprints without grass, total …s
@@ -50,8 +52,9 @@ unbekannter Schlüssel und eine nicht unterstützte Sprache sauber abgefangen we
 `Terrain.Decoration`-Zeile verschwindet, sobald du in Studio bei **Workspace → Terrain**
 die Eigenschaft **Decoration** einschaltest und den Ort speicherst (siehe SETUP.md).
 
-Stand des letzten Studio-Tests (vor Phase 5): 83 Tests bestanden, 0 fehlgeschlagen in
-9 Testdateien. Phase 5 bringt 5 neue Testdateien und weitere Datenprüfungen dazu.
+Stand des letzten gemeldeten Studio-Tests (vor Phase 5): 83 Tests bestanden,
+0 fehlgeschlagen in 9 Testdateien. Phase 5 brachte 5 neue Testdateien, Phase 6 bringt 2
+weitere (`InventoryModel`, `QuestLogic`) und neue Datenprüfungen in `DataConsistency`.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
@@ -70,12 +73,14 @@ den Zeilen darunter) in den Fehlerbericht.
 | ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone |
 | Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
 | Forest | Abstandsberechnung zum Forstweg |
-| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an |
 | CombatMath | Winkel auf dem Boden, Angriffskegel, Prüfung der Zielrichtung des Clients, Zielauswahl (nächstes zuerst, mehrere Ziele, Reichweite), Treffer / Block / Blockbruch / Ausweichen, Abklingzeiten mit Latenz-Toleranz und Taumeln |
 | Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören |
 | ThreatSelector | Zielwahl der Wachen bei mehreren Spielern: Entfernung, Sichtbarkeit, verursachter Schaden, kein Hin-und-her-Springen (Hysterese) |
 | EnemyBrain | Jeder Zustandswechsel der Wachen: Posten, Patrouille, Nachsehen, Alarm, Verfolgung, Angriff, Suche, Rückkehr, Leine, k.o. |
 | DownedRules | Am Boden oder tot (allein / mit Gruppe), wer als Hilfe zählt, Gruppe ausgelöscht |
+| InventoryModel | Plätze und Stapel (wie viel passt, volle Taschen, Gruppen-Gegenstände belegen keinen Platz), Hinzufügen und Entfernen, was abgelegt werden darf, Sortierung nach Kategorie, Wahl des Heilmittels (das kleinste, das reicht, sonst das stärkste) |
+| QuestLogic | Haupt- und Nebenaufgaben unterscheiden, Schritte prüfen (auch mit Ereignissen von früher, Fortschritt zählt nie rückwärts, Skript-Schritte), welche Nebenaufgaben ein Ereignis startet (nicht doppelt, nicht erneut), Nebenaufgaben aus dem Sitzungszustand lesen (laufend, erledigt, sortiert) |
 | Localization | Deutsch und Englisch haben dieselben Schlüssel und Platzhalter; Nachschlagen, Rückfall, Formatierung (Dezimalkomma im Deutschen), Zuordnung der Roblox-Sprache, Signal beim Sprachwechsel |
 
 ## Abkürzungen für Studio
@@ -109,6 +114,13 @@ Für den vollständigen Ablauf unten alle Abkürzungen auf `false` lassen.
 Reiter **Test** auf **Current: Client** klicken, damit dort **Current: Server** steht.
 Beispiel (Server): `require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(10, false)`
 stellt die Uhr auf 10:00 Uhr.
+
+Hilfreich für Phase 6 (Server, `NAME` durch deinen Roblox-Namen ersetzen):
+
+- Verletzen: `require(game.ServerScriptService.Server.Services.HealthService).DamagePlayer(game.Players.NAME, 60)`
+- Taschenlampe leeren: `require(game.ServerScriptService.Server.Services.FlashlightService).AddBattery(game.Players.NAME, -100)`
+- Gegenstand geben: `require(game.ServerScriptService.Server.Services.InventoryService).Give(game.Players.NAME, "bandage", 3)`
+  (Ids: `battery`, `bandage`, `first_aid_kit`, `crowbar`)
 
 ## Manuell, ein Spieler (Play)
 
@@ -321,6 +333,129 @@ zeigt `[Enemy] … path failed` an, dass eine Wache einen Weg nicht berechnen ko
 Bleibt eine Wache dauerhaft an einer Stelle hängen, bitte Position und Output-Zeilen
 notieren.
 
+## Manuell: Inventar, Gegenstände und Nebenaufgaben (Phase 6, ein Spieler)
+
+**Vorbereitung:** Für das Inventar reicht `SkipLobby` und `SkipIntro`. Für das
+Bürocontainer-Rätsel zusätzlich `SpawnAtNorthfield` (und `EnemiesFromStart`, wenn die
+Wachen dabei sein sollen). Die Befehle zum Verletzen und Batterie-Leeren stehen oben
+unter *Abkürzungen für Studio*.
+
+**Tasten:** **I** öffnet das Inventar (Gamepad: Steuerkreuz links, Handy: Taschen-Knopf
+oben rechts), **H** heilt (Gamepad: Y). Beide stehen im Pausenmenü unter *Steuerung*.
+
+**Startausrüstung und Inventar:**
+
+1. Nach dem Start **I** drücken. Das Pausenmenü öffnet sich direkt auf dem ersten Reiter
+   **Inventar**. Erwartet:
+   - oben *„Plätze: 2/8“* und *„Waffe: Fäuste“*
+   - unter **Werkzeug** die *Taschenlampe* (ohne *Ablegen*-Knopf)
+   - unter **Vorräte** *Batterien* ×1 mit *Benutzen* und *Ablegen*
+   - jede Zeile mit einer kurzen Beschreibung
+2. **I** noch einmal (oder Esc / P) schließt das Menü wieder.
+3. Ethans Handy (nach dem Fund im Wald) steht unten unter **FÜR DIE GRUPPE** mit dem
+   Hinweis, dass wichtige Gegenstände der ganzen Gruppe gehören. Es belegt keinen Platz.
+
+**Gegenstände aufheben:**
+
+1. Im Haus, Küche: die Batterien aufheben (**E**). Erwartet: Meldung *„+1 Batterien“*,
+   im Inventar jetzt ×2, und der Tipp *„[I] öffnet dein Inventar …“*.
+2. Im Hinterzimmer mit der Waschmaschine: zwei **Verbände** auf der Maschine und eine
+   **Brechstange** auf dem Boden an der Trennwand. Nach der Brechstange erscheint der
+   Tipp zur Waffe.
+3. Weitere Fundorte: Rangerstation (Batterien ×2, Erste-Hilfe-Kasten in der hinteren
+   Ecke, eine zweite Brechstange am vorderen Fenster), Corner Mart in Downtown
+   (Batterien ×2 und ein Verband auf der Kassentheke), im Bürocontainer an SCHACHT 2
+   (Erste-Hilfe-Kasten).
+4. **Volle Taschen:** Mit dem Gib-Befehl `Give(game.Players.NAME, "crowbar", 8)` die
+   freien Plätze füllen (jede Brechstange belegt einen Platz). Dann etwas Neues
+   aufheben:
+   *„Deine Taschen sind voll: … passt nicht mehr hinein.“* Der Gegenstand bleibt liegen.
+   Passt nur ein Teil (Stapel), erscheint *„Nicht alles passt in deine Taschen: …“*, und
+   der Rest bleibt liegen.
+
+**Heilen:**
+
+1. Verletzen (Befehl oben oder Sturz). Ab unter 60 % Leben mit Verband im Gepäck
+   erscheint der Tipp *„Du bist verletzt. [H] benutzt …“*.
+2. **H** drücken: Unten in der Mitte läuft ein Balken *„Benutze: Verband“* etwa 2,5 s.
+   Währenddessen gehst du deutlich langsamer und kannst nicht schlagen, blocken oder
+   ausweichen. Danach *„+25 Leben“*, ein Verband weniger.
+3. Bei viel fehlendem Leben (über 25) und einem Erste-Hilfe-Kasten nimmt **H** den
+   Kasten (4,5 s, +60). Bei wenig fehlendem Leben nimmt **H** den Verband.
+4. **Unterbrechen:** Während des Balkens Schaden nehmen (Befehl mit kleinem Wert, oder
+   eine Wache): *„Unterbrochen: Verband“*, der Verband bleibt im Inventar.
+5. Bei vollem Leben: *„Du bist nicht verletzt.“* Ohne Heilmittel:
+   *„Du hast nichts dabei, um dich zu verarzten.“*
+6. Dasselbe über das Inventar: *Benutzen* in der Verband-Zeile schließt das Menü und
+   startet den Balken.
+
+**Taschenlampe und Batterien:**
+
+1. Taschenlampe leeren (Befehl oben). War das Licht an, geht es aus.
+2. **F** drücken, mit Batterien im Inventar: *„Neue Batterien eingelegt.“*, das Licht
+   geht an, eine Batterie weniger. Ohne Batterien: *„Die Batterien sind leer.“*
+3. *Benutzen* bei *Batterien* im Inventar: 1 s Balken, dann
+   *„Batterien: Taschenlampe +35 %“*. Bei voller Lampe:
+   *„Deine Taschenlampe ist schon voll geladen.“*
+
+**Brechstange:**
+
+1. Im Inventar bei der Brechstange *Ausrüsten*: *„Ausgerüstet: Brechstange“*, die Zeile
+   zeigt **AUSGERÜSTET**, oben *„Waffe: Brechstange“*. Die Figur hält eine rote Stange
+   in der rechten Hand (einfache Teile, Platzhalter).
+2. Schläge gegen eine Wache machen sichtbar mehr Schaden als mit Fäusten (×1,6) und
+   reichen etwas weiter.
+3. *Wegstecken*: *„Waffe weggesteckt. Du kämpfst mit den Fäusten.“*, die Stange
+   verschwindet.
+4. Nach Tod und Wiedereinstieg ist die ausgerüstete Brechstange wieder in der Hand.
+
+**Ablegen:**
+
+1. Im Inventar bei *Verband* auf *Ablegen*: *„Abgelegt: 1 × Verband“*. Vor dir liegt ein
+   heller Block mit dem Aufheben-Hinweis *Verband*.
+2. Wieder aufheben geht wie bei jedem Fundstück. Nach 10 Minuten verschwindet ein
+   abgelegter Gegenstand.
+3. Bitte auch an einer Wand, auf der Treppe und auf Möbeln ablegen (BUGS B-026): Der
+   Block soll erreichbar auf dem Boden oder der Oberfläche liegen.
+
+**Nebenaufgabe „Das Büro an Schacht 2“:**
+
+1. Das Gelände SCHACHT 2 betreten: *„Neue Nebenaufgabe: Das Büro an Schacht 2“*. Auf
+   dem HUD steht unter der Hauptaufgabe **NEBENAUFGABE** mit
+   *„Verschafft euch Zutritt zum Bürocontainer“*.
+2. Ohne Brechstange an der Tür des Bürocontainers **E**:
+   *„Abgeschlossen. Ein billiges Schloss – …“*
+3. Mit Brechstange im Inventar (ausgerüstet oder nicht): *„Du stemmst die Tür mit der
+   Brechstange auf.“* Die Tür öffnet sich und bleibt ab jetzt für alle unverschlossen.
+   Die Nebenaufgabe springt auf *„Durchsucht das Büro“*.
+4. Drinnen: Schreibtisch mit **Klemmbrett**, Funkgerät, Spind, Erste-Hilfe-Kasten und
+   eine Deckenlampe. Das Klemmbrett lesen: **Dienstplan Nachtschicht – Schacht 2**.
+5. Danach *„Nebenaufgabe erledigt: Das Büro an Schacht 2“* und *„Belohnung: 2 ×
+   Batterien“*. Im Tagebuch steht die Aufgabe unter **NEBENAUFGABEN** mit
+   *„· erledigt“*, der Dienstplan unter den Dokumenten.
+
+**Nebenaufgabe „Millies Lieferung“:**
+
+1. Im Diner mit Millie reden. Im Menü erscheint *„Kann ich Ihnen irgendwie helfen?“*.
+   Sie erzählt von der Kiste an der Tankstelle und fragt, ob du sie holst.
+2. *„Klar, ich hole sie.“*: *„Neue Nebenaufgabe: Millies Lieferung“*, auf dem HUD
+   *„Holt Millies Kiste an der Tankstelle“*. (*„Vielleicht später.“* startet nichts;
+   die Frage bleibt im Menü.)
+3. An der Northway-Tankstelle neben dem Kiosk steht eine Holzkiste mit der Aufschrift
+   **MILLIE'S DINER**. Aufheben: Sie erscheint im Inventar unter **FÜR DIE GRUPPE**, die
+   Aufgabe springt auf *„Bringt die Kiste zu Millie“*.
+4. Bei Millie: *„Ich habe Ihre Kiste von der Tankstelle.“* Danach *„Abgegeben: Millies
+   Lieferkiste“*, Millies Dank, *„Nebenaufgabe erledigt: Millies Lieferung“* und
+   *„Belohnung: 2 × Verband“*.
+5. **Umgekehrte Reihenfolge** (neues Spiel): erst die Kiste aufheben, dann zu Millie.
+   Statt *„Kann ich Ihnen irgendwie helfen?“* steht im Menü *„An der Tankstelle stand
+   eine Kiste mit Ihrem Namen drauf.“* Diese Antwort startet und erledigt die
+   Nebenaufgabe in einem Zug (Belohnung wie oben).
+
+**Im Output-Fenster** dürfen keine Fehler von `InventoryService`, `QuestService`,
+`InventoryController`, `UIController` oder `[UI]` stehen, und keine Warnung
+`unknown effect` oder `unknown condition`.
+
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
 **So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
@@ -403,6 +538,28 @@ eigenes Output-Fenster. Beenden mit **Cleanup** im Server-Fenster.
    und her.
 7. Beide Spieler sehen dieselben Lebensbalken, **?**/**!**-Zeichen und Posen.
 
+**Inventar und Nebenaufgaben in der Gruppe (Phase 6):**
+
+1. **Eigene Taschen:** Spieler 1 hebt die Batterien in der Küche auf. Sie verschwinden
+   für alle, aber nur Spieler 1 hat sie im Inventar.
+2. **Weitergeben:** Spieler 1 legt einen Verband ab, Spieler 2 hebt ihn auf.
+3. **Gruppen-Gegenstände:** Spieler 1 hebt Millies Kiste auf. Bei **beiden** steht sie
+   im Inventar unter **FÜR DIE GRUPPE**, und Spieler 2 kann sie Millie übergeben.
+   Danach ist sie bei beiden weg (*„Abgegeben: Millies Lieferkiste“* für alle).
+4. **Gemeinsame Nebenaufgaben:** Betritt Spieler 1 SCHACHT 2, startet die Nebenaufgabe
+   für beide; Spieler 2 kann den Dienstplan lesen und sie abschließen.
+5. **Belohnung für alle:** Beim Abschluss bekommt jeder Spieler im Spiel die Belohnung
+   in sein eigenes Inventar. Hat einer volle Taschen:
+   *„Kein Platz mehr: … liegt vor deinen Füßen.“*
+6. **Die aufgestemmte Tür** bleibt für alle offen, auch für Spieler ohne Brechstange.
+7. **Sichtbar für andere:** Spieler 2 sieht die Brechstange in der Hand von Spieler 1,
+   und dass er beim Verbinden langsam geht.
+8. **Späterer Beitritt:** Ein neuer Spieler bekommt Taschenlampe und eine Batterie,
+   hat die Gruppen-Gegenstände, sieht laufende und erledigte Nebenaufgaben auf dem HUD
+   und im Tagebuch. Belohnungen von vorher bekommt er nicht nachträglich.
+9. **Verlassen:** Wer geht, verliert sein Inventar (kein Speichern bis Phase 7, BUGS
+   B-027). Kommt er wieder, hat er nur die Startausrüstung.
+
 **Missbrauch (optional):** Feuere in der Befehlszeile eines Clients ein Remote in einer
 engen Schleife ab, z. B. 100-mal
 `game.ReplicatedStorage.Remotes.DialogueChoose:FireServer(1, 1)`. Erwartet:
@@ -424,6 +581,13 @@ erkennt ihn beim Play automatisch.
    BUGS B-014).
    Die vier Kampfknöpfe erscheinen nur, solange eine Wache in der Nähe ist (Phase 5).
    Ihre Lage am Bildschirm ist ungeprüft.
+   Phase 6: Der Taschen-Knopf oben rechts öffnet das Inventar. Der Heilen-Knopf erscheint
+   nur, wenn du verletzt bist und ein Heilmittel dabeihast. Bitte prüfen, ob die
+   Inventar-Zeilen mit ihren Knöpfen auf den Bildschirm passen (BUGS B-028).
 2. **Gamepad:** Das Menü wählt zuerst *Spiel starten* bzw. *Beitreten* aus. Antworten
    lassen sich mit dem Steuerkreuz auswählen und mit A bestätigen. B schließt den
    Dokumentenleser.
+   Phase 6: Steuerkreuz links öffnet und schließt das Inventar, Y heilt. Im Inventar
+   müssen sich *Benutzen*, *Ausrüsten* und *Ablegen* mit dem Steuerkreuz erreichen
+   lassen; bitte melden, falls die Auswahl nach einem Klick auf die Reiterleiste
+   zurückspringt (BUGS B-028).

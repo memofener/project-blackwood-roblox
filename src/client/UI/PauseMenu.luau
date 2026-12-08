@@ -4,7 +4,9 @@
 	world: it frees the cursor and blocks gameplay input for this player only.
 
 	Tabs:
-	  Journal  - the party's current task and the documents found (re-open them)
+	  Inventory - the player's items by category (use / equip / drop) and the party's
+	              story items (Phase 6)
+	  Journal  - the party's current task, side quests and the documents found
 	  Settings - generated from Shared/Config/Settings (Slider / Toggle / Choice rows),
 	             grouped by Settings.Categories
 	  Controls - current keyboard / gamepad bindings
@@ -28,7 +30,7 @@ local KeyNames = require(UI.Parent.Modules.KeyNames)
 local PauseMenu = {}
 PauseMenu.__index = PauseMenu
 
-local TABS = { "Journal", "Settings", "Controls" }
+local TABS = { "Inventory", "Journal", "Settings", "Controls" }
 
 local function clear(container: Instance)
 	for _, child in container:GetChildren() do
@@ -59,8 +61,17 @@ end
 		GetBindings() -> { { Label (key), Keyboard = {KeyCode}, Gamepad = {KeyCode} } },
 		GetJournal() -> {
 			Quest = { Title (key), Steps = { { Text (key), Done (bool) } } }?,
+			Sides = { { Title (key), Summary (key)?, Text (key)?, Done (bool) } },
 			Documents = { { Id, Title (key) } },
 		},
+		GetInventory() -> {
+			SlotsUsed, Slots, Weapon (item key)?, MedicalKey (key name)?,
+			Groups = { { Category (key), Items = { {
+				Id, Count, Name (key), Desc (key), DescArgs, Use (bool), Equip (bool),
+				Equipped (bool), Drop (bool) } } } },
+			Party = { { Name (key), Desc (key) } },
+		},
+		UseItem(id), EquipItem(id | ""), DropItem(id),
 		OpenDocument(id), Resume(),
 	}
 ]]
@@ -130,7 +141,7 @@ function PauseMenu.new(root: Instance, definitions, categories: { string }, call
 	for index, name in TABS do
 		self.TabButtons[name] = Button.new(tabs, "pause.tab." .. string.lower(name), function()
 			self:ShowTab(name)
-		end, { Size = UDim2.new(0, 150, 1, 0), LayoutOrder = index, Name = name })
+		end, { Size = UDim2.new(0, 140, 1, 0), LayoutOrder = index, Name = name })
 		self.Pages[name] = Create.new("ScrollingFrame", {
 			Name = name,
 			Size = UDim2.fromScale(1, 1),
@@ -283,6 +294,44 @@ function PauseMenu:_refreshJournal()
 		})
 	end
 
+	-- side quests (running first, then finished)
+	if journal.Sides and #journal.Sides > 0 then
+		heading(page, "pause.journal.side", nextOrder())
+		for _, side in journal.Sides do
+			Create.Text({
+				Text = Localization.T(side.Title)
+					.. (if side.Done then "  ·  " .. Localization.T("pause.journal.side_done") else ""),
+				Font = Theme.Fonts.Heading,
+				TextColor3 = if side.Done then Theme.Colors.TextMuted else Theme.Colors.Text,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				LayoutOrder = nextOrder(),
+				Parent = page,
+			})
+			if side.Summary then
+				Create.Text({
+					Text = Localization.T(side.Summary),
+					TextColor3 = Theme.Colors.TextMuted,
+					TextSize = Theme.TextSize.Small,
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					LayoutOrder = nextOrder(),
+					Parent = page,
+				})
+			end
+			if side.Text and not side.Done then
+				Create.Text({
+					Text = "•  " .. Localization.T(side.Text),
+					TextSize = Theme.TextSize.Body - 1,
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					LayoutOrder = nextOrder(),
+					Parent = page,
+				})
+			end
+		end
+	end
+
 	-- documents
 	heading(page, "pause.journal.documents", nextOrder())
 	if #journal.Documents == 0 then
@@ -302,11 +351,141 @@ function PauseMenu:_refreshJournal()
 	end
 end
 
+-- One inventory row: name and count, description, action buttons on the right.
+function PauseMenu:_itemRow(page: Instance, item, order: number)
+	local row = Create.Panel({
+		Name = item.Id,
+		Size = UDim2.new(1, -8, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 0.35,
+		LayoutOrder = order,
+		Parent = page,
+	})
+	Create.Padding(8, 10).Parent = row
+	local text = Create.new("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -230, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = row,
+	}, { Create.List(2) })
+	local title = Localization.T(item.Name) .. (if item.Count > 1 then ("  ×%d"):format(item.Count) else "")
+	if item.Equipped then
+		title ..= "   " .. Localization.T("inv.equipped")
+	end
+	Create.Text({
+		Text = title,
+		Font = Theme.Fonts.Heading,
+		TextColor3 = if item.Equipped then Theme.Colors.Accent else Theme.Colors.Text,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 1,
+		Parent = text,
+	})
+	Create.Text({
+		Text = Localization.T(item.Desc, item.DescArgs),
+		TextColor3 = Theme.Colors.TextMuted,
+		TextSize = Theme.TextSize.Small,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+		Parent = text,
+	})
+
+	local buttons = Create.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 222, 0, 34),
+		Parent = row,
+	})
+	Create.List(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right).Parent = buttons
+	local callbacks = self.Callbacks
+	if item.Use then
+		Button.new(buttons, "inv.use", function()
+			callbacks.UseItem(item.Id)
+		end, { Size = UDim2.new(0, 108, 1, 0), LayoutOrder = 1, TextSize = Theme.TextSize.Small, Name = "Use" })
+	elseif item.Equip then
+		Button.new(buttons, if item.Equipped then "inv.unequip" else "inv.equip", function()
+			callbacks.EquipItem(if item.Equipped then "" else item.Id)
+		end, { Size = UDim2.new(0, 108, 1, 0), LayoutOrder = 1, TextSize = Theme.TextSize.Small, Name = "Equip" })
+	end
+	if item.Drop then
+		Button.new(buttons, "inv.drop", function()
+			callbacks.DropItem(item.Id)
+		end, { Size = UDim2.new(0, 108, 1, 0), LayoutOrder = 2, TextSize = Theme.TextSize.Small, Name = "Drop" })
+	end
+end
+
+function PauseMenu:_refreshInventory()
+	local page = self.Pages.Inventory
+	clear(page)
+	local inventory = self.Callbacks.GetInventory()
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
+	end
+	local function line(text: string, color: Color3?)
+		Create.Text({
+			Text = text,
+			TextColor3 = color or Theme.Colors.TextMuted,
+			TextSize = Theme.TextSize.Small,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = nextOrder(),
+			Parent = page,
+		})
+	end
+
+	line(Localization.T("inv.slots", { used = inventory.SlotsUsed, max = inventory.Slots })
+		.. "   ·   " .. (if inventory.Weapon
+			then Localization.T("inv.weapon", { item = inventory.Weapon })
+			else Localization.T("inv.weapon_fists")), Theme.Colors.Text)
+	if inventory.MedicalKey then
+		line(Localization.T("inv.medical_hint", { key = inventory.MedicalKey }))
+	end
+
+	if #inventory.Groups == 0 then
+		line(Localization.T("inv.empty"))
+	end
+	for _, group in inventory.Groups do
+		heading(page, group.Category, nextOrder())
+		for _, item in group.Items do
+			self:_itemRow(page, item, nextOrder())
+		end
+	end
+
+	if #inventory.Party > 0 then
+		heading(page, "inv.party", nextOrder())
+		line(Localization.T("inv.party_note"))
+		for _, item in inventory.Party do
+			Create.Text({
+				Text = Localization.T(item.Name),
+				Font = Theme.Fonts.Heading,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				LayoutOrder = nextOrder(),
+				Parent = page,
+			})
+			line(Localization.T(item.Desc))
+		end
+	end
+end
+
+-- Rebuilds the inventory page if it is showing (the inventory changed).
+function PauseMenu:RefreshInventory()
+	if self.IsOpen and self.ActiveTab == "Inventory" then
+		self:_refreshInventory()
+	end
+end
+
 function PauseMenu:ShowTab(name: string)
 	if name == "Controls" then
 		self:_refreshControls()
 	elseif name == "Journal" then
 		self:_refreshJournal()
+	elseif name == "Inventory" then
+		self:_refreshInventory()
 	end
 	for tabName, page in self.Pages do
 		page.Visible = tabName == name
@@ -323,7 +502,7 @@ function PauseMenu:RefreshSettings()
 	end
 end
 
--- tab: optional tab to open ("Journal" | "Settings" | "Controls")
+-- tab: optional tab to open ("Inventory" | "Journal" | "Settings" | "Controls")
 function PauseMenu:Open(tab: string?)
 	self.IsOpen = true
 	self:RefreshSettings()

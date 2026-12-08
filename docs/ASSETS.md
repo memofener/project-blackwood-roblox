@@ -17,7 +17,7 @@ are licensed to use (Roblox-uploaded or Creator Store, with distribution allowed
 | ObjectiveUpdated | Short, low, ominous sting (1–2 s) |
 | FlashlightClick | Mechanical switch click |
 | PaperPickup | Paper rustle |
-| BatteryPickup | Batteries rattling, a plastic click |
+| BatteryPickup | Batteries rattling, a plastic click. Also plays when batteries are loaded into the flashlight from the inventory |
 | DoorOpen, DoorClose, DoorLocked | Wooden door creak, latch, a locked handle rattle |
 | LightSwitch | Wall switch |
 | HeavyBreathing, Heartbeat | Exhaustion and fear layers (not triggered yet; planned for the audio pass) |
@@ -35,6 +35,10 @@ are licensed to use (Roblox-uploaded or Creator Store, with distribution allowed
 | GuardSuspicious, GuardAlert | A short murmur ("Hm?"); a sharp shout (no language-specific words, or one per language) |
 | GuardKnockout | A body falling on gravel |
 | PlayerDowned, Revived | A heavy fall and pained breathing; a deep breath in |
+| CrowbarHit | A steel bar hitting a body; heavier and more metallic than PunchHit |
+| PryOpen | A crowbar levering a sheet-metal door: creak, a lock snapping, the door scraping open |
+| ItemEquip | Picking a tool off the belt: leather, a metal clink |
+| UseMedical | Unrolling and tearing a bandage, a first aid kit's zipper |
 | Music (none yet) | Menu theme and an intro score would help the intro a lot; no slot exists yet |
 | Ambience: Default, Downtown, MapleStreet | Night town: distant traffic, buzzing lights, a dog far away |
 | Ambience: Forest, LoggingRoad | Wind in conifers, crickets, owl, branches |
@@ -57,7 +61,10 @@ geometry itself is meant to be replaced.
 | Building facades (`Structures.Solid`) | Modular facade kit (wall, window and door modules) |
 | Street lights, poles, signs, hydrants | MeshParts |
 | Lookout tower | Proper timber tower mesh |
-| Northfield site (`Layout/NorthfieldSite.luau`): fence, headframe, office container, generator, floodlights, pickup | Industrial mesh kit (also needed for the Industrial District in Phase 8) |
+| Northfield site (`Layout/NorthfieldSite.luau`): fence, headframe, office container (now enterable: desk, chair, radio, locker, clipboard), generator, floodlights, pickup | Industrial mesh kit (also needed for the Industrial District in Phase 8) |
+| Items in the world (`Props.Bandage`, `Props.FirstAidKit`, `Props.Crowbar`, `Props.Crate`, `Props.BatteryPack`) | Small item meshes; the crate label is a `SurfaceGui` with a built-in font |
+| Crowbar in the hand (`RigBuilder` prop `Crowbar`) | The same crowbar mesh, welded to the right hand |
+| Dropped items (`Workspace.Drops`): a coloured block per item | The item's own mesh |
 
 ## Textures and materials
 
@@ -103,15 +110,22 @@ looks at them (BUGS.md).
 | Guard baton swing, hit reaction, knockout fall | CombatController / EnemyService | Arm-overhead placeholder pose; knockout is the Humanoid's physical fall |
 | Downed crawl, revive (kneeling, helping up) | CombatController / Revive | Lying placeholder pose, legs keep walking; no revive animation |
 | Guard look-around, investigate, radio call | EnemyService | Guards turn in place |
+| Bandaging, using a first aid kit, loading batteries | InventoryService (character attribute `UsingItem`) | Progress bar and slowed walking only (BUGS B-025) |
+| Crowbar swing (one-handed weapon) | CombatController | The punch placeholder poses, with the crowbar in the hand |
+| Prying a door open | Door interaction | The door simply opens |
 
 ## UI
 
 - **Fonts:** Roblox built-in fonts only: SpecialElite, Gotham, PatrickHand and Merriweather
   in the UI, plus Garamond on some shop signs.
 - **Icons:** none yet. The HUD uses text labels; enemy markers are the text characters
-  "?" and "!". The inventory and map (Phase 6+) need an icon set.
+  "?" and "!". The inventory (Phase 6) lists items as text rows with a description;
+  an icon per item (flashlight, batteries, bandage, first aid kit, crowbar, Ethan's
+  phone, Millie's crate) and a bag icon for the touch button would help a lot. The map
+  needs an icon set too.
 - **Vignettes:** built from UIGradients, with no image assets.
-- **Map:** needs an illustrated or rendered map image (Phase 6).
+- **Map:** needs an illustrated or rendered map image (not scheduled yet; was planned
+  for Phase 6 but is not in the brief's Phase 6 scope).
 
 ## Fonts and text in the world
 

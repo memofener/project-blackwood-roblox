@@ -10,7 +10,8 @@
 	through to the UI and any held action (e.g. sprint) receives a synthetic End so nothing
 	gets stuck. Touch button titles are localization keys.
 	ContextActionService already ignores keys typed into a TextBox (chat).
-	Touch buttons of CombatOnly actions stay hidden until SetTouchButtonVisible shows them.
+	Touch buttons of CombatOnly and OnDemand actions stay hidden until SetTouchButtonVisible
+	shows them.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -29,7 +30,7 @@ local InputController = {}
 InputController.InputTypeChanged = Signal.new() -- ("KeyboardMouse" | "Gamepad" | "Touch")
 
 local ACTION_PREFIX = "Blackwood_"
-local ALWAYS_ENABLED = { Pause = true }
+local ALWAYS_ENABLED = { Pause = true, Inventory = true } -- keyboard shortcuts that also close their menu
 
 local handlers: { [string]: { (Enum.UserInputState) -> () } } = {}
 local held: { [string]: boolean } = {}
@@ -77,7 +78,7 @@ local function applyTouchVisibility(action: string)
 	if button then
 		local visible = touchVisible[action]
 		if visible == nil then
-			visible = binding.CombatOnly ~= true
+			visible = binding.CombatOnly ~= true and binding.OnDemand ~= true
 		end
 		button.Visible = visible
 	end

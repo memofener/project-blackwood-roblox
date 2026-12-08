@@ -3,7 +3,7 @@
 ]]
 
 return {
-	Version = "0.3.0 (Phase 5)",
+	Version = "0.4.0 (Phase 6)",
 
 	-- Co-op party size. The real cap is the place's Max Players setting
 	-- (Studio: Game Settings > Places); keep both at 4.

@@ -15,6 +15,7 @@ local Dialogues = require(Shared.Data.Dialogues)
 local Cutscenes = require(Shared.Data.Cutscenes)
 local NPCs = require(Shared.Data.NPCs)
 local Enemies = require(Shared.Data.Enemies)
+local Items = require(Shared.Data.Items)
 local Zones = require(Shared.Data.Zones)
 local WorldLayout = require(Shared.Data.WorldLayout)
 local Remotes = require(Shared.Net.Remotes)
@@ -24,6 +25,8 @@ local SettingsConfig = require(Shared.Config.Settings)
 local Keybinds = require(Shared.Config.Keybinds)
 local CombatConfig = require(Shared.Config.Combat)
 local MovementConfig = require(Shared.Config.Movement)
+local InventoryConfig = require(Shared.Config.Inventory)
+local InventoryModel = require(Shared.Modules.InventoryModel)
 local Constants = require(Shared.Constants)
 local Localization = require(Shared.Localization)
 local RigBuilder = require(ServerScriptService:WaitForChild("Server").Modules.RigBuilder)
@@ -36,16 +39,28 @@ local KNOWN_EFFECTS = {
 	QuestEvent = true, -- QuestService
 	RevealName = true, -- NPCService
 	Hint = true, -- StoryService -> TutorialController
+	StartQuest = true, -- QuestService (Phase 6)
+	GiveItem = true, -- InventoryService
+	TakeItem = true, -- InventoryService
+	RewardItems = true, -- InventoryService
+}
+-- Condition names SessionService.CheckCondition understands (built in or registered).
+local KNOWN_CONDITIONS = {
+	Flag = true, NotFlag = true, MinCounter = true, -- SessionService
+	Item = true, NoItem = true, -- InventoryService
+	QuestActive = true, QuestDone = true, QuestNotStarted = true, -- QuestService
 }
 local HINT_IDS = {
 	move = true, flashlight = true, interact = true, sprint = true, journal = true,
 	crouch = true, perspective = true,
 	stealth = true, attack = true, heavy = true, block = true, dodge = true, revive = true,
+	inventory = true, medical = true, weapon = true,
 }
 -- Movement states only the server sets (never requested by a client).
 local SERVER_ONLY_STATES = { Downed = true }
 local QUEST_EVENTS = {
 	DocumentRead = true, ZoneEntered = true, ItemFound = true, DialogueFinished = true, Story = true,
+	DoorOpened = true,
 }
 -- Sounds the code plays by name (keep in sync with AudioController.Play / "PlaySound" calls).
 local SOUNDS_USED = {
@@ -54,6 +69,8 @@ local SOUNDS_USED = {
 	-- Phase 5: combat, guards, downed
 	"Swing", "HeavySwing", "PunchHit", "HeavyHit", "BlockImpact", "BlockBreak", "Dodge",
 	"GuardSuspicious", "GuardAlert", "GuardKnockout", "PlayerDowned", "Revived",
+	-- Phase 6: inventory
+	"BatteryPickup", "PryOpen", "ItemEquip", "UseMedical", "DoorLocked", "DoorOpen", "DoorClose",
 }
 
 local function isKey(key: any): boolean
@@ -69,6 +86,14 @@ local function zoneExists(id: string): boolean
 	return false
 end
 
+local function checkItemCounts(expect, value)
+	expect(type(value)).toBe("table")
+	for itemId, count in value do
+		expect(Items[itemId] ~= nil).toBe(true)
+		expect(type(count) == "number" and count >= 1 and count % 1 == 0).toBe(true)
+	end
+end
+
 local function checkEffects(expect, effects)
 	if effects == nil then
 		return
@@ -80,6 +105,25 @@ local function checkEffects(expect, effects)
 			expect(NPCs[value] ~= nil).toBe(true)
 		elseif name == "Hint" then
 			expect(HINT_IDS[value]).toBe(true)
+		elseif name == "StartQuest" then
+			expect(Quests[value] ~= nil).toBe(true)
+		elseif name == "GiveItem" or name == "TakeItem" or name == "RewardItems" then
+			checkItemCounts(expect, value)
+		end
+	end
+end
+
+local function checkCondition(expect, condition)
+	if condition == nil then
+		return
+	end
+	expect(type(condition)).toBe("table")
+	for name, value in condition do
+		expect(KNOWN_CONDITIONS[name]).toBe(true)
+		if name == "Item" or name == "NoItem" then
+			expect(Items[value] ~= nil).toBe(true)
+		elseif name == "QuestActive" or name == "QuestDone" or name == "QuestNotStarted" then
+			expect(Quests[value] ~= nil).toBe(true)
 		end
 	end
 end
@@ -138,6 +182,131 @@ return function(t)
 				end
 			end
 		end)
+		t.it("Nebenaufgaben haben Zusammenfassung, gültigen Auslöser und gültige Belohnungen", function()
+			local sides = 0
+			for _, quest in Quests do
+				local kind = quest.Kind or "Main"
+				expect(kind == "Main" or kind == "Side").toBe(true)
+				if kind == "Side" then
+					sides += 1
+					expect(isKey(quest.Summary)).toBe(true)
+					if quest.Trigger then
+						expect(QUEST_EVENTS[quest.Trigger.Event]).toBe(true)
+						expect(type(quest.Trigger.Id)).toBe("string")
+						if quest.Trigger.Event == "ZoneEntered" then
+							expect(zoneExists(quest.Trigger.Id)).toBe(true)
+						end
+					end
+					if quest.Rewards then
+						checkItemCounts(expect, quest.Rewards)
+						for itemId in quest.Rewards do
+							expect(Items[itemId].Party ~= true).toBe(true)
+						end
+					end
+				else
+					-- the main story is started by the chapter scripts and gives no items
+					expect(quest.Trigger).toBeNil()
+					expect(quest.Rewards).toBeNil()
+				end
+			end
+			expect(sides).toBeGreaterThan(0)
+		end)
+		t.it("jede Nebenaufgabe lässt sich starten (Auslöser oder StartQuest-Effekt im Dialog)", function()
+			local startedByDialogue = {}
+			for _, dialogue in Dialogues do
+				for _, node in dialogue.Nodes do
+					for _, choice in node.Choices or {} do
+						if choice.Effects and choice.Effects.StartQuest then
+							startedByDialogue[choice.Effects.StartQuest] = true
+						end
+					end
+					if node.Effects and node.Effects.StartQuest then
+						startedByDialogue[node.Effects.StartQuest] = true
+					end
+				end
+			end
+			for questId, quest in Quests do
+				if quest.Kind == "Side" then
+					expect(quest.Trigger ~= nil or startedByDialogue[questId] == true).toBe(true)
+				end
+			end
+		end)
+	end)
+
+	t.describe("Gegenstände und Inventar", function()
+		t.it("jeder Gegenstand hat Namen, Beschreibung, Kategorie und Stapelgröße", function()
+			for itemId, item in Items do
+				expect(isKey("item." .. itemId)).toBe(true)
+				expect(isKey("item." .. itemId .. ".desc")).toBe(true)
+				expect(table.find(InventoryConfig.CategoryOrder, item.Category) ~= nil).toBe(true)
+				expect(type(item.MaxStack) == "number" and item.MaxStack >= 1 and item.MaxStack % 1 == 0).toBe(true)
+				if item.Party then
+					expect(item.Category).toBe("Quest")
+					expect(item.Use).toBeNil()
+					expect(item.Weapon).toBeNil()
+				else
+					-- personal items can be dropped into the world: they need a colour
+					expect(typeof(item.Color)).toBe("Color3")
+				end
+			end
+		end)
+		t.it("jede Kategorie hat eine übersetzte Überschrift", function()
+			for _, category in InventoryConfig.CategoryOrder do
+				expect(isKey("inv.category." .. string.lower(category))).toBe(true)
+			end
+		end)
+		t.it("Verwendungen und Waffen haben gültige Werte", function()
+			for _, item in Items do
+				local use = item.Use
+				if use then
+					expect(use.Kind == "Heal" or use.Kind == "Battery").toBe(true)
+					expect((use.Time or 0) >= 0).toBe(true)
+					if use.Kind == "Heal" then
+						expect(use.Amount).toBeGreaterThan(0)
+					else
+						expect(use.Charge).toBeGreaterThan(0)
+					end
+				end
+				local weapon = item.Weapon
+				if weapon then
+					expect(weapon.DamageMultiplier >= 1).toBe(true)
+					expect((weapon.RangeBonus or 0) >= 0).toBe(true)
+					if weapon.HitSound then
+						expect(AudioConfig.Sounds[weapon.HitSound] ~= nil).toBe(true)
+					end
+					if weapon.Prop then
+						expect(RigBuilder.KnownProps[weapon.Prop]).toBe(true)
+					end
+				end
+			end
+		end)
+		t.it("die Taschenlampe ist ein Gegenstand, den man nicht verlieren kann", function()
+			-- InventoryService and FlashlightService rely on the id "flashlight"
+			expect(Items.flashlight ~= nil).toBe(true)
+			expect(InventoryModel.CanDrop(Items.flashlight)).toBe(false)
+		end)
+		t.it("die Startausrüstung existiert und passt ins Inventar", function()
+			for itemId, count in InventoryConfig.StarterItems do
+				expect(Items[itemId] ~= nil).toBe(true)
+				expect(Items[itemId].Party ~= true).toBe(true)
+				expect(count <= Items[itemId].MaxStack).toBe(true)
+			end
+			expect(InventoryModel.SlotsUsed(Items, InventoryConfig.StarterItems) <= InventoryConfig.Slots).toBe(true)
+		end)
+		t.it("das Netzwerk akzeptiert nur persönliche Gegenstände und nur Waffen zum Ausrüsten", function()
+			local use = Remotes.InventoryUse.Args[1]
+			local equip = Remotes.InventoryEquip.Args[1]
+			for itemId, item in Items do
+				expect(use(itemId)).toBe(item.Party ~= true)
+				expect(equip(itemId)).toBe(item.Weapon ~= nil)
+			end
+			expect(equip("")).toBe(true)
+			expect(use("unknown_item")).toBe(false)
+		end)
+		t.it("Inventar und Heilen haben eine Tastenbelegung", function()
+			expect(Keybinds.Inventory ~= nil).toBe(true)
+			expect(Keybinds.UseMedical ~= nil).toBe(true)
+		end)
 	end)
 
 	t.describe("Dokumente", function()
@@ -182,6 +351,7 @@ return function(t)
 							expect(isKey(choice.Text)).toBe(true)
 							expect(dialogue.Nodes[choice.Next] ~= nil).toBe(true)
 							checkEffects(expect, choice.Effects)
+							checkCondition(expect, choice.Requires)
 							if choice.Requires == nil then
 								unconditional += 1
 							end

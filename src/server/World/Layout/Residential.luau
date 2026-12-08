@@ -211,7 +211,7 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 	Props.Table(model, place(9, 6.2), Vector3.new(5, 2.6, 3.5), rgb(150, 120, 90))
 	Props.Chair(model, place(9, 3.2, math.pi))
 	Props.Chair(model, place(9, 9.2))
-	Interactive.Pickup(Props.BatteryPack(model, place(13.5, 13.4) * CFrame.new(0, 3.4, 0)), "Battery", 35, "obj.batteries")
+	Interactive.Pickup(Props.BatteryPack(model, place(13.5, 13.4) * CFrame.new(0, 3.4, 0)), "battery", 1, "obj.batteries")
 	local kitchenLight, kitchenBulb = Props.CeilingLight(model, cf:PointToWorldSpace(Vector3.new(10, ceiling, 8)),
 		{ Brightness = 1, Range = 20, Shadows = false })
 	Interactive.SwitchLight(kitchenLight, "PlayerHouse_Kitchen")
@@ -237,6 +237,9 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 			if index == 1 then rgb(226, 226, 222) else rgb(214, 214, 210))
 	end
 	Props.Shelf(model, place(17.6, 19, math.pi / 2), 6, rng) -- shelves face into the room (-X)
+	-- Phase 6: bandages on the washer, the crowbar on the floor by the partition
+	Interactive.Pickup(Props.Bandage(model, place(13.5, 27.2) * CFrame.new(0, 3.6, 0)), "bandage", 2, "item.bandage")
+	Interactive.Pickup(Props.Crowbar(model, place(4.5, 18.5)), "crowbar", 1, "item.crowbar")
 	Props.CeilingLight(model, cf:PointToWorldSpace(Vector3.new(10, ceiling, 22)),
 		{ Brightness = 0.5, Range = 14, Flicker = true, Shadows = false })
 

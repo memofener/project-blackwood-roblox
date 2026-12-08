@@ -1,9 +1,10 @@
 --[[
 	StoryItem interaction
-	Unique story objects (Ethan's phone). The first player to pick one up takes it for the
-	whole party: the item disappears from the world, the party flag Item_<ItemId> is set
-	(journal entry for everyone, also for late joiners), QuestService hears "ItemFound",
-	the finder sees the item's document and the others are told who found it.
+	Unique story objects (Ethan's phone, Millie's crate): party items in Shared/Data/Items.
+	The first player to pick one up takes it for the whole party: the item disappears from
+	the world, the party flag Item_<ItemId> is set (journal entry and inventory screen for
+	everyone, also for late joiners), QuestService hears "ItemFound", the finder sees the
+	item's document (or a notification) and the others are told who found it.
 
 	Attributes: ItemId (string), DocumentId (optional, Data/Documents)
 ]]
@@ -47,6 +48,12 @@ function StoryItem.Interact(player: Player, instance: Instance)
 	local hasDocument = type(documentId) == "string" and Documents[documentId] ~= nil
 	if hasDocument then
 		NetServer.FireClient("OpenDocument", player, documentId)
+	else
+		NetServer.FireClient("Notify", player, {
+			Key = "notify.item_added",
+			Args = { count = 1, item = "item." .. itemId },
+			Kind = "Item",
+		})
 	end
 	local part = if instance:IsA("BasePart") then instance else nil
 	if part then

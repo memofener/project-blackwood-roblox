@@ -15,8 +15,4 @@ return {
 		TweenTime = 0.55,
 		LockedMessage = "locked.default", -- localization key
 	},
-
-	Pickup = {
-		DefaultBatteryAmount = 35,
-	},
 }

@@ -18,6 +18,8 @@ return {
 	["action.heavy_attack"] = "Heavy attack",
 	["action.block"] = "Block",
 	["action.dodge"] = "Dodge",
+	["action.inventory"] = "Inventory",
+	["action.use_medical"] = "Heal",
 	["key.mouse_left"] = "Left mouse button",
 	["key.mouse_right"] = "Right mouse button",
 	["key.mouse_middle"] = "Middle mouse button",
@@ -99,6 +101,19 @@ return {
 	["quest.free_roam.title"] = "After the tower",
 	["quest.free_roam.explore"] = "Explore Blackwood",
 	["quest.free_roam.explore.detail"] = "Chapter 2 arrives in a later update. Until then, the town is yours to explore.",
+	-- Side quests (Phase 6)
+	["quest.millie_delivery.title"] = "Millie's Delivery",
+	["quest.millie_delivery.summary"] = "Millie's supplier dropped a crate at the Northway gas station instead of the diner.",
+	["quest.millie_delivery.fetch"] = "Get Millie's crate from the gas station",
+	["quest.millie_delivery.fetch.detail"] = "It should be next to the Northway gas station kiosk.",
+	["quest.millie_delivery.deliver"] = "Bring the crate to Millie",
+	["quest.millie_delivery.deliver.detail"] = "Millie is waiting behind the diner counter.",
+	["quest.northfield_office.title"] = "The Shaft 2 Office",
+	["quest.northfield_office.summary"] = "There is a locked site office on Northfield's land. What are those men guarding out here?",
+	["quest.northfield_office.get_in"] = "Get into the site office",
+	["quest.northfield_office.get_in.detail"] = "The door is locked. A crowbar could pry it open.",
+	["quest.northfield_office.search"] = "Search the office",
+	["quest.northfield_office.search.detail"] = "Maybe there is something in there that explains what Northfield is doing out here.",
 
 	-- Recap for players who join later --------------------------------------------------
 	["recap.find_ethan.read_note"] = "Ethan Miller wanted to show you something tonight and can't be reached. The party is searching the house for his message.",
@@ -108,6 +123,10 @@ return {
 	["recap.find_ethan.stranger"] = "A strange signal switched on the radio in the tower. Now someone is coming up the logging road.",
 	["recap.find_ethan.talk_arthur"] = "An old man with a flashlight found the party at the tower. He seems to know more.",
 	["recap.free_roam.explore"] = "Ethan is missing. Arthur Blackwell, a retired radio repairman, wants to see the party at his workshop tomorrow morning. Chapter 2 arrives in a later update.",
+	["recap.millie_delivery.fetch"] = "Millie asked you to fetch her delivery crate from the Northway gas station.",
+	["recap.millie_delivery.deliver"] = "You found Millie's crate. She is waiting for it at the diner.",
+	["recap.northfield_office.get_in"] = "There is a locked Northfield site office at SHAFT 2.",
+	["recap.northfield_office.search"] = "You pried open the door of the site office at SHAFT 2.",
 
 	-- People ----------------------------------------------------------------------------
 	["npc.arthur.name"] = "Arthur Blackwell",
@@ -154,6 +173,17 @@ return {
 	["dlg.millie_talk.blackouts"] = "Northfield says it's old lines. Funny how the dogs start up every time before it happens, though. And then that hum.",
 	["dlg.millie_talk.arthur"] = "Arthur? Comes in for coffee every few weeks and doesn't talk to anybody. Used to work for some big company. He won't talk about it.",
 	["dlg.millie_talk.bye"] = "Take care of yourself, sweetheart. And stay off the north roads after dark.",
+	["dlg.millie_talk.menu.c5"] = "Is there anything I can help you with?",
+	["dlg.millie_talk.menu.c6"] = "I've got your crate from the gas station.",
+	["dlg.millie_talk.menu.c7"] = "There was a crate with your name on it at the gas station.",
+	["dlg.millie_talk.crate_offer"] = "Oh, sweetheart, since you ask… My supplier dropped my crate off at the Northway gas station at noon. He wanted to be out of town before dark.",
+	["dlg.millie_talk.crate_ask"] = "I can't leave the place alone. Would you get it for me? It's next to the kiosk. There's coffee in it – and bandages, you'll get some of those.",
+	["dlg.millie_talk.crate_ask.c1"] = "Sure, I'll get it.",
+	["dlg.millie_talk.crate_ask.c2"] = "Maybe later.",
+	["dlg.millie_talk.crate_accepted"] = "You're a treasure. But stay on the main road, okay? No shortcuts through the woods.",
+	["dlg.millie_talk.crate_declined"] = "That's all right. The crate won't run away. I hope.",
+	["dlg.millie_talk.crate_thanks"] = "Oh, thank God! Here, for all of you: bandages. The way you look, you need them more than I do.",
+	["dlg.millie_talk.crate_early"] = "My delivery! So that fool really did drop it at the gas station. And you just bring it over to me?",
 
 	-- Conversation panel ----------------------------------------------------------------
 	["dialogue.votes"] = "Votes: {votes}",
@@ -187,6 +217,9 @@ return {
 	["hint.block"] = "Hold [{key}] to block. A block stops hits from the front and costs stamina.",
 	["hint.dodge"] = "[{key}] plus a direction: dodge. No hit can touch you while you dodge.",
 	["hint.revive"] = "Someone in your group is down! Go to them and hold [{key}] to revive them.",
+	["hint.inventory"] = "[{key}] opens your inventory. There you can use, equip and drop items.",
+	["hint.medical"] = "You are hurt. [{key}] uses the right medical supplies from your inventory. It takes a few seconds, and you move slowly meanwhile.",
+	["hint.weapon"] = "You found a crowbar. Equip it as a weapon in your inventory ([{key}]). It also opens some doors.",
 
 	-- HUD -------------------------------------------------------------------------------
 	["hud.health"] = "HEALTH",
@@ -197,6 +230,8 @@ return {
 	["hud.objective_progress"] = "{done}/{total}",
 	["hud.host_tag"] = "(Host)",
 	["hud.downed"] = "DOWN",
+	["hud.side"] = "SIDE QUEST",
+	["hud.using"] = "Using: {item}",
 
 	-- Death -----------------------------------------------------------------------------
 	["death.title"] = "YOU BLACKED OUT",
@@ -219,6 +254,26 @@ return {
 	["notify.revived_by"] = "{player} got you back on your feet.",
 	["notify.player_bled_out"] = "{player} passed out.",
 	["notify.party_wiped"] = "Nobody is left standing. You wake up at home.",
+	-- Inventory (Phase 6)
+	["notify.item_added"] = "+{count} {item}",
+	["notify.inventory_full"] = "Your pockets are full: there is no room for {item}.",
+	["notify.inventory_partial"] = "Not everything fits in your pockets: took {count} × {item}.",
+	["notify.item_dropped"] = "Dropped: {count} × {item}",
+	["notify.item_handed_over"] = "Handed over: {item}",
+	["notify.use_cancelled"] = "Interrupted: {item}",
+	["notify.health_full"] = "You are not hurt.",
+	["notify.no_medical"] = "You have nothing to patch yourself up with.",
+	["notify.healed"] = "+{amount} health",
+	["notify.cannot_use_now"] = "You can't do that right now.",
+	["notify.equipped"] = "Equipped: {item}",
+	["notify.unequipped"] = "Weapon put away. You fight with your fists.",
+	["notify.battery_inserted"] = "Fresh batteries in.",
+	["notify.no_flashlight"] = "You don't have a flashlight.",
+	["notify.door_pried"] = "You pry the door open with the crowbar.",
+	["notify.side_started"] = "New side quest: {quest}",
+	["notify.side_done"] = "Side quest complete: {quest}",
+	["notify.reward"] = "Reward: {count} × {item}",
+	["notify.reward_dropped"] = "No room: {item} is lying at your feet.",
 
 	-- Interaction -----------------------------------------------------------------------
 	["prompt.open"] = "Open",
@@ -248,8 +303,29 @@ return {
 	["obj.lookout_cab"] = "Lookout cab",
 	["obj.ranger_cabin"] = "Ranger cabin",
 	["obj.ethan_phone"] = "Phone",
+	["obj.millie_crate"] = "Crate (Millie's Diner)",
+	["obj.site_office"] = "Site office",
+	["obj.clipboard"] = "Clipboard",
 
 	["item.ethan_phone"] = "Ethan's phone",
+	["item.ethan_phone.desc"] = "Cracked screen, 3% battery. The voice memo SIGNAL_1017 won't play.",
+	["item.flashlight"] = "Flashlight",
+	["item.flashlight.desc"] = "A heavy metal flashlight. When the battery is dead, switching it on loads fresh batteries – if you carry any.",
+	["item.battery"] = "Batteries",
+	["item.battery.desc"] = "A set of batteries. Charges the flashlight by {charge}%.",
+	["item.bandage"] = "Bandage",
+	["item.bandage.desc"] = "Restores {amount} health. Takes a few seconds to apply.",
+	["item.first_aid_kit"] = "First aid kit",
+	["item.first_aid_kit.desc"] = "Restores {amount} health. Treatment takes a while – find a quiet corner first.",
+	["item.crowbar"] = "Crowbar",
+	["item.crowbar.desc"] = "Rusty, heavy, reliable. Equipped, you hit harder and reach further. Opens some locked doors.",
+	["item.millie_crate"] = "Millie's delivery crate",
+	["item.millie_crate.desc"] = "A wooden crate stamped MILLIE'S DINER. Heavy. Something rattles inside.",
+	["inv.category.weapon"] = "Weapons",
+	["inv.category.tool"] = "Tools",
+	["inv.category.medical"] = "Medical",
+	["inv.category.supply"] = "Supplies",
+	["inv.category.quest"] = "Key items",
 
 	["locked.default"] = "It's locked.",
 	["locked.diner_back"] = "Bolted from the outside.",
@@ -265,6 +341,7 @@ return {
 	["locked.video"] = "Closed for good. Faded movie posters still hang inside.",
 	["locked.foodmart"] = "Locked, though it should still be open. The lights are on inside, but nobody is at the register.",
 	["locked.lookout_cab"] = "Padlocked. The lock is brand new. Someone has been up here recently.",
+	["locked.northfield_office"] = "Locked. A cheap lock – a crowbar could pry this door open.",
 	["locked.knock_1"] = "No one answers.",
 	["locked.knock_2"] = "You knock. Somewhere inside, a dog starts barking, then stops.",
 	["locked.knock_3"] = "Newspapers are piling up on the step. Nobody has been home for days.",
@@ -360,18 +437,45 @@ return {
 		.. "VOICE MEMO\n"
 		.. "SIGNAL_1017 · 2:47\n"
 		.. "Playback not possible. File damaged.",
+	["doc.northfield_roster.title"] = "Night Shift Roster – Shaft 2",
+	["doc.northfield_roster.subtitle"] = "Northfield Energy · Site Security · October 14–20",
+	["doc.northfield_roster.body"] = "POSTS\n"
+		.. "Route 9 gate: Kowalski, Brandt\n"
+		.. "Shaft 2 fence: Ortega, Lindqvist\n"
+		.. "Logging road patrol: Hale (up to marker 14, NO further)\n\n"
+		.. "STANDING ORDERS\n"
+		.. "– No civilians on site. Anyone who shows up at the fence is not to be spoken to but reported to control.\n"
+		.. "– If you hear the hum: hold your post, ear protection on, report to control. No open radio.\n"
+		.. "– Ranger Station 4 has been cleared since Oct 5. The logging road is ours at night.\n"
+		.. "– Thu Oct 17: night shift extended to 6 AM. Orders from above. No questions.\n\n"
+		.. "– Shift supervisor",
 
 	-- Pause menu and settings -----------------------------------------------------------
 	["pause.resume"] = "Resume",
 	["pause.tab.journal"] = "Journal",
 	["pause.tab.settings"] = "Settings",
 	["pause.tab.controls"] = "Controls",
+	["pause.tab.inventory"] = "Inventory",
 	["pause.coop_note"] = "Co-op: other players keep playing while this menu is open.",
 	["pause.rebind_note"] = "Rebinding from this menu arrives with settings persistence (Phase 7).",
 	["pause.journal.tasks"] = "OBJECTIVES",
 	["pause.journal.no_task"] = "No objective right now.",
 	["pause.journal.documents"] = "DOCUMENTS",
 	["pause.journal.empty"] = "Nothing yet. Notes, papers and logs you read will be kept here.",
+	["pause.journal.side"] = "SIDE QUESTS",
+	["pause.journal.side_done"] = "done",
+	["inv.slots"] = "Slots: {used}/{max}",
+	["inv.empty"] = "Your pockets are empty.",
+	["inv.party"] = "FOR THE PARTY",
+	["inv.party_note"] = "Key items belong to the whole party and take up no slot.",
+	["inv.use"] = "Use",
+	["inv.equip"] = "Equip",
+	["inv.unequip"] = "Put away",
+	["inv.drop"] = "Drop",
+	["inv.equipped"] = "EQUIPPED",
+	["inv.weapon_fists"] = "Weapon: fists",
+	["inv.weapon"] = "Weapon: {item}",
+	["inv.medical_hint"] = "[{key}] patches you up with the right medical supplies.",
 
 	["settings.category.general"] = "GENERAL",
 	["settings.category.controls"] = "CONTROLS",

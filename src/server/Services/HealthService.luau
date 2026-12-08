@@ -39,6 +39,7 @@ local HealthService = {}
 
 HealthService.DownedChanged = Signal.new() -- (player, downed)
 HealthService.PartyWiped = Signal.new() -- ()
+HealthService.Damaged = Signal.new() -- (player, amount) after damage was applied (Phase 6)
 
 local bleedThreads: { [Player]: thread } = {}
 local wiped = false
@@ -165,6 +166,7 @@ function HealthService.DamagePlayer(player: Player, amount: number): number
 	end
 	if humanoid.Health - amount > 0 then
 		humanoid.Health -= amount
+		HealthService.Damaged:Fire(player, amount)
 		return amount
 	end
 
@@ -174,7 +176,38 @@ function HealthService.DamagePlayer(player: Player, amount: number): number
 	else
 		humanoid.Health = 0
 	end
+	HealthService.Damaged:Fire(player, applied)
 	return applied
+end
+
+-- Restores health to a standing player (medical supplies, Phase 6). Never revives a
+-- downed player: that takes a teammate. Returns the health actually restored.
+function HealthService.Heal(player: Player, amount: number): number
+	if amount <= 0 or HealthService.IsDowned(player) then
+		return 0
+	end
+	local _, humanoid = PlayerService.GetAliveCharacter(player)
+	if not humanoid then
+		return 0
+	end
+	local healed = math.min(amount, humanoid.MaxHealth - humanoid.Health)
+	if healed <= 0 then
+		return 0
+	end
+	humanoid.Health += healed
+	return healed
+end
+
+-- Health still missing (0 when full, dead or downed).
+function HealthService.GetMissing(player: Player): number
+	if HealthService.IsDowned(player) then
+		return 0
+	end
+	local _, humanoid = PlayerService.GetAliveCharacter(player)
+	if not humanoid then
+		return 0
+	end
+	return math.max(0, humanoid.MaxHealth - humanoid.Health)
 end
 
 -- Revives a downed player (by: the teammate who did it, for the notifications).

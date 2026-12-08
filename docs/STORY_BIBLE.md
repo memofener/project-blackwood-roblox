@@ -147,7 +147,7 @@ The game is German first, English second (`Shared/Localization/de.luau`, `en.lua
   (Rangerstation 4, Alter Forstweg).
 - Write German first, then English with the same meaning and the same placeholders.
 
-## Canon already in the game (Milestone 1 + Phase 4)
+## Canon already in the game (Milestone 1 + Phases 4 to 6)
 
 Keep these consistent:
 
@@ -206,3 +206,43 @@ Keep these consistent:
 - **After the ending** the beacon on the tower keeps blinking, "as if it were counting".
 - **World details:** the gas station shop is locked although it should be open, lights on,
   nobody at the register.
+
+**Added in Phase 5 (combat and guards):**
+
+- **SHAFT 2** (*SCHACHT 2*), a fenced Northfield site west of Ranger Station 4, at the end
+  of a narrow path. Sign: "NORTHFIELD ENERGY / SHAFT 2 - RESTRICTED AREA / AUTHORIZED
+  PERSONNEL ONLY". A covered shaft with a faint blue glow, a rusty headframe, a site
+  office container ("NORTHFIELD SITE OFFICE"), a generator, crates, two floodlights, a
+  white pickup and survey flags ("SURVEY LINE 7"). It foreshadows the fenced shaft of
+  Chapter 3; the deeper shaft and the facility stay for later chapters.
+- **Three Northfield security guards** guard it after the end of Chapter 1 (dark caps
+  with a gold band, batons, chest lamps). They knock people out rather than kill
+  (players go down, teammates revive them).
+
+**Added in Phase 6 (inventory and side quests):**
+
+- **Millie's delivery** (side quest *Millies Lieferung*): her supplier left a crate at the
+  Northway gas station at noon instead of the diner, because he wanted to be out of town
+  before dark. It holds coffee and bandages. She cannot leave the diner; the party brings
+  the crate (labelled "MILLIE'S DINER", next to the kiosk) and gets bandages ("The way
+  you look, you need them more than I do"). If they accept, she warns them to stay on the
+  main road, no shortcuts through the forest. Flag `HelpedMillie`.
+- **The site office at Shaft 2** (side quest *Das Büro an Schacht 2*): locked with a cheap
+  lock; a crowbar pries it open. Inside: a desk, a radio, a locker, a first aid kit and
+  the **night-shift roster, Shaft 2, October 14–20** (Northfield Energy, Site Security):
+  - Posts: Route 9 gate (Kowalski, Brandt), Shaft 2 fence (Ortega, Lindqvist), logging
+    road patrol (Hale, "up to marker 14, NO further").
+  - Standing orders: no civilians on site; do not speak to anyone at the fence, report
+    them to control. **If you hear the hum: hold your post, ear protection on, report to
+    control, no open radio** (Northfield knows about the hum and protects its own people
+    from it; this foreshadows the Listeners). Ranger Station 4 cleared since Oct 5; the
+    logging road is "ours at night". **Thu Oct 17: night shift extended to 6 AM, "orders
+    from above"** (the night Ethan disappears; Hayes is not named).
+  - Flags `SearchedNorthfieldOffice`, `ReadNorthfieldRoster` (journal entry).
+- **Crowbars** lie in the back room of the players' house (by the washer) and in Ranger Station 4.
+  Medical supplies: bandages in the back room and at the Corner Mart, first aid kits in
+  the ranger station and the site office.
+- Later chapters may react to `HelpedMillie` (Millie trusts the party more) and to
+  `ReadNorthfieldRoster` (the party knows the guards' names and that marker 14 is a
+  boundary).
+

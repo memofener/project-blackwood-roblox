@@ -61,6 +61,7 @@ local function canAct(): boolean
 		and humanoid.Health > 0
 		and player:GetAttribute(Attr.InGame) == true
 		and player:GetAttribute(Attr.Downed) ~= true
+		and character:GetAttribute(Attr.UsingItem) == nil -- bandaging etc. (server refuses too)
 		and InputController.IsGameplayEnabled()
 end
 

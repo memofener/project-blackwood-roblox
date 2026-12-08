@@ -1,23 +1,24 @@
 --[[
 	Pickup interaction
-	World items players can collect. Pickups are shared: whoever takes it first gets it and
-	it disappears for the whole party (the world is the same for everyone).
+	World items players can collect into their inventory (Phase 6). Pickups are shared:
+	whoever takes them first gets them and they disappear for the whole party (the world is
+	the same for everyone). Items players drop (InventoryService.DropNear) are pickups too.
 
-	Attributes: PickupId (string), PickupAmount (number, optional)
+	Attributes: PickupId (item id, Shared/Data/Items), PickupAmount (count, default 1)
 
-	Milestone note: there is no inventory yet (Phase 6), so batteries charge the
-	flashlight immediately. When InventoryService exists, this handler will grant an item
-	instead and the player will choose when to use it.
+	If not everything fits into the player's inventory, the rest stays in the world.
+	QuestService hears "ItemFound" with the item id.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
-local InteractionConfig = require(Shared.Config.Interaction)
+local Items = require(Shared.Data.Items)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
-local FlashlightService = require(script.Parent.Parent.Services.FlashlightService)
+local InventoryService = require(script.Parent.Parent.Services.InventoryService)
+local QuestService = require(script.Parent.Parent.Services.QuestService)
 
 local Attr = Constants.Attributes
 
@@ -25,37 +26,40 @@ local Pickup = {}
 
 Pickup.ActionText = "prompt.take"
 
-local effects = {
-	Battery = function(player: Player, instance: Instance): boolean
-		local amount = instance:GetAttribute(Attr.PickupAmount) or InteractionConfig.Pickup.DefaultBatteryAmount
-		local added = FlashlightService.AddBattery(player, amount)
-		if added <= 0 then
-			NetServer.FireClient("Notify", player, { Key = "notify.battery_full", Kind = "Info" })
-			return false
-		end
-		NetServer.FireClient("Notify", player, {
-			Key = "notify.battery_added",
-			Args = { amount = math.floor(added + 0.5) },
-			Kind = "Item",
-		})
-		return true
-	end,
-}
+function Pickup.Setup(instance: Instance, prompt: ProximityPrompt)
+	-- dropped items lie on the ground, often half in the grass: like story items, they do
+	-- not need a clear camera line
+	if instance:GetAttribute(Attr.DropExpiresAt) ~= nil then
+		prompt.RequiresLineOfSight = false
+	end
+end
 
 function Pickup.Interact(player: Player, instance: Instance)
-	local pickupId = instance:GetAttribute(Attr.PickupId)
-	local effect = pickupId and effects[pickupId]
-	if not effect then
-		warn(("[Pickup] unknown PickupId '%s' on %s"):format(tostring(pickupId), instance:GetFullName()))
+	local itemId = instance:GetAttribute(Attr.PickupId)
+	local definition = if type(itemId) == "string" then Items[itemId] else nil
+	if not definition or definition.Party then
+		warn(("[Pickup] unknown or party item '%s' on %s (party items use StoryItem)")
+			:format(tostring(itemId), instance:GetFullName()))
 		return
 	end
-	if effect(player, instance) then
-		local part = if instance:IsA("BasePart") then instance else nil
-		if part then
-			NetServer.FireAllClients("PlaySound", "BatteryPickup", part.Position)
-		end
-		instance:Destroy()
+	local amount = instance:GetAttribute(Attr.PickupAmount)
+	amount = if type(amount) == "number" and amount >= 1 then math.floor(amount) else 1
+
+	local given = InventoryService.Give(player, itemId, amount) -- tells the player
+	if given <= 0 then
+		return
 	end
+	local part = if instance:IsA("BasePart") then instance else nil
+	if part then
+		NetServer.FireAllClients("PlaySound", if itemId == "battery" then "BatteryPickup" else "ItemPickup",
+			part.Position)
+	end
+	if given >= amount then
+		instance:Destroy()
+	else
+		instance:SetAttribute(Attr.PickupAmount, amount - given)
+	end
+	QuestService.Notify("ItemFound", itemId, player)
 end
 
 return Pickup

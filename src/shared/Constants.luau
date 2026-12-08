@@ -35,11 +35,16 @@ Constants.Attributes = {
 	Downed = "Downed", -- on the ground, waiting for a teammate (Phase 5)
 	BleedOutEndsAt = "BleedOutEndsAt", -- server time when a downed player dies
 	RespawnAt = "RespawnAt", -- server time of the next respawn while dead
+	InventoryPrefix = "Inv_", -- Inv_<itemId> = count in the player's own inventory (Phase 6)
+	EquippedItem = "EquippedItem", -- item id of the equipped weapon, nil = bare hands
 
 	-- Character
 	FlashlightOn = "FlashlightOn",
 	LookVector = "LookVector",
-	SpeedMultiplier = "SpeedMultiplier", -- combat slows (blocking, attacking); 1 = normal
+	SpeedMultiplier = "SpeedMultiplier", -- combat and item use slow down; 1 = normal
+	UsingItem = "UsingItem", -- item id while an item is being used (bandaging), else nil
+	UseStartedAt = "UseStartedAt", -- server time the use started
+	UseEndsAt = "UseEndsAt", -- server time the use completes
 
 	-- Combat (player characters AND enemy models; clients animate from these)
 	CombatAction = "CombatAction", -- "Light" | "Heavy" | "Dodge" | "Attack" | "Stagger" | ""
@@ -76,6 +81,9 @@ Constants.Attributes = {
 	BlinkPeriod = "BlinkPeriod", -- optional per-instance override for BlinkLight
 	Baked = "Baked",
 	ItemId = "ItemId", -- StoryItem interactables
+	DoorId = "DoorId", -- doors that quests listen to (event DoorOpened)
+	KeyItem = "KeyItem", -- item id that opens a locked door (e.g. "crowbar")
+	DropExpiresAt = "DropExpiresAt", -- server time a dropped item disappears
 	PropId = "PropId", -- StoryProp tag
 
 	-- NPCs
@@ -100,6 +108,12 @@ Constants.Attributes = {
 	QuestTotal = "QuestTotal", -- requirements in the current step (0 = none / scripted)
 	FlagPrefix = "Flag_",
 	CounterPrefix = "Counter_",
+	-- side quests, one set per quest id (Phase 6): Side_<id> = current step index,
+	-- SideProgress_<id> / SideTotal_<id> as for the main quest, SideDone_<id> = true
+	SideQuestPrefix = "Side_",
+	SideProgressPrefix = "SideProgress_",
+	SideTotalPrefix = "SideTotal_",
+	SideDonePrefix = "SideDone_",
 }
 
 -- Session phases (SessionState.Phase).
@@ -119,6 +133,7 @@ Constants.MovementStates = {
 Constants.Names = {
 	Remotes = "Remotes",
 	SessionState = "SessionState",
+	Drops = "Drops", -- Workspace folder for items players dropped
 	World = "World",
 	FlashlightAttachment = "FlashlightAttachment",
 	FlashlightLight = "Flashlight",

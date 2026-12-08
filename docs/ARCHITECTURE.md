@@ -30,11 +30,12 @@ ReplicatedFirst
   LoadingScreen (LocalScript)              src/first
 ReplicatedStorage
   Shared                                   src/shared
-    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat)
-    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies)
+    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat, Inventory)
+    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies, Items)
     Localization/ init (lookup, formatting, binding) + de (primary) + en
     Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath,
-                 CombatMath, Perception, ThreatSelector, EnemyBrain, DownedRules)
+                 CombatMath, Perception, ThreatSelector, EnemyBrain, DownedRules, InventoryModel,
+                 QuestLogic)
     Net/Remotes  every network message, its direction, rate limit and argument validators
     Constants    tag, attribute and instance names shared by both sides
   Remotes        (created at runtime by NetServer)
@@ -46,7 +47,7 @@ ServerScriptService
     Net/NetServer remote creation + security pipeline
     Services/     ZoneService, SessionService, WorldService, EnvironmentService, FocusService,
                   PlayerService, HealthService, MovementService, CombatService,
-                  FlashlightService, QuestService, CutsceneService, NPCService,
+                  FlashlightService, InventoryService, QuestService, CutsceneService, NPCService,
                   DialogueService, EnemyService, LobbyService, InteractionService, StoryService
     Modules/      RigBuilder (humanoid bodies and primitive props for NPCs and enemies)
     Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive (handlers for InteractionService)
@@ -62,7 +63,7 @@ StarterPlayer
     Modules/      ClientState (who blocks gameplay, movement, prompts, cursor, HUD),
                   KeyNames (display names of keys and mouse buttons)
     Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Cinematic, Menu,
-                  Dialogue, Tutorial, Flashlight, Environment, Combat, Enemy
+                  Dialogue, Tutorial, Flashlight, Environment, Combat, Enemy, Inventory
     UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, DeathScreen,
                   DownedScreen, MainMenu, DialogueBox, HintPanel, Components/
   StarterCharacterScripts/Health           src/character (disables default regeneration)
@@ -96,11 +97,13 @@ that needs parameters gets another name (`QuestService.StartQuest(id)`,
 
 **Server order:** NetServer → ZoneService → SessionService → WorldService →
 EnvironmentService → FocusService → PlayerService → HealthService → MovementService →
-CombatService → FlashlightService → QuestService → CutsceneService → NPCService →
+CombatService → FlashlightService → InventoryService → QuestService → CutsceneService →
+NPCService →
 DialogueService → EnemyService → LobbyService → InteractionService → StoryService.
 
 **Client order:** Settings → Input → Audio → Interaction → UI → Movement → Camera →
-Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment → Combat → Enemy.
+Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment → Combat → Enemy →
+Inventory.
 
 **Session flow** (`SessionState.Phase`: Lobby → Intro → Playing):
 
@@ -202,21 +205,38 @@ Handlers then do the work: door tween, battery charge, document open plus party 
 | Enemy type, AI state, awareness, health, name | Enemy model attributes (`EnemyType`, `AIState`, `Awareness`, `Health`, `MaxHealth`, `NameKey`) | "?" / "!" markers and health bars; shared enemy health for all players |
 | NPC name shown, conversation available | NPC model attributes (`NameKey`, `DialogueId`) | The Talk prompt follows them |
 | Running conversation | `DialogueUpdate` messages per participant | Contains the player's own vote; late joiners of a party conversation get the current state |
+| Inventory counts, equipped weapon | `Player` attributes (`Inv_<itemId>` = count, `EquippedItem`) | Only the server writes them; the inventory tab, the quick heal button and every client's weapon display read them |
+| Item being used and its timing | Character attributes (`UsingItem`, `UseStartedAt`, `UseEndsAt`, server time) | Progress bar; the client blocks combat input while it is set |
+| Party story items | SessionState flags (`Flag_Item_<itemId>`) | Belong to the whole party, late-join safe, usable as dialogue conditions |
+| Side quests | SessionState attributes (`Side_<id>` = step, `SideProgress_<id>`, `SideTotal_<id>`, `SideDone_<id>`) | Journal, HUD and recap for everyone, including late joiners |
+| Dropped items | Parts in `Workspace.Drops` with `DropExpiresAt` | Normal replication; anyone can pick them up |
 | Doors, pickups, lights | The instances themselves | Normal replication |
 
 ## Story systems
 
 All of them run on the server; clients only display.
 
-- **QuestService** runs one party quest at a time (`Data/Quests`). A step completes when
-  all of its required events happened (`DocumentRead`, `ZoneEntered`, `ItemFound`,
-  `DialogueFinished`, `Story`), in any order and including events from before the step
-  started; or, for `Scripted` steps, when the chapter script says so. Progress replicates
-  through SessionState, so the HUD, the journal and the late-join recap all read it.
+- **QuestService** runs the party's quests (`Data/Quests`) on two kinds of track: one
+  main quest (the story) and any number of side quests next to it, each once per
+  session. A step completes when all of its required events happened (`DocumentRead`,
+  `ZoneEntered`, `ItemFound`, `DoorOpened`, `DialogueFinished`, `Story`), in any order
+  and including events from before the step started; or, for `Scripted` steps, when the
+  chapter script says so. A side quest starts through its `Trigger` event, the
+  `StartQuest` effect (from a dialogue choice) or code. Finishing one applies its
+  `OnComplete` effects and gives its `Rewards` to every player in the game. Progress
+  replicates through SessionState, so the HUD, the journal and the late-join recap all
+  read it. The rules are pure functions in `Shared/Modules/QuestLogic` (unit tested).
+  `Notify` evaluates only the quests that were running before the event; a side quest
+  that the event starts checks the history itself, so one event never counts twice.
 - **Effects** are small data tables (`{ SetFlag = "MetArthur", AddCounter = { ArthurTrust = 1 } }`)
   applied by `SessionService.ApplyEffects`. Flags and counters are built in; other services
-  register their own effect names (`QuestEvent`, `RevealName`, `Hint`), so data files can
-  trigger them without code.
+  register their own effect names (`QuestEvent`, `StartQuest`, `RevealName`, `Hint`,
+  `GiveItem`, `TakeItem`, `RewardItems`), so data files can trigger them without code.
+- **Conditions** work the same way (`SessionService.CheckCondition`, every entry must
+  hold): `Flag`, `NotFlag` and `MinCounter` are built in; `InventoryService` registers
+  `Item` / `NoItem` (checked for the player who chose, or the party for story items) and
+  `QuestService` registers `QuestActive`, `QuestDone` and `QuestNotStarted`. Dialogue
+  choices use them in `Requires`; an unknown condition warns and counts as false.
 - **CutsceneService** publishes the cutscene id and its server start time. Each client
   renders the timeline (`Data/Cutscenes`: shots, fades, captions, cards) from that time,
   so everyone sees the same moment and late joiners jump in at the right place. Skipping
@@ -287,6 +307,48 @@ themselves as targets through `CombatService.RegisterTargets`.
 from the attributes (placeholder poses, BUGS B-018) and shows the combat touch buttons
 near enemies. `EnemyController` draws the "?" / "!" markers, names and health bars.
 `UIController` shows the downed screen.
+
+## Inventory and items (Phase 6)
+
+**Items** (`Data/Items`) have a category (Weapon, Tool, Medical, Supply, Quest), a stack
+size, and optionally a `Use` (Heal or Battery, with a duration) or a `Weapon` block.
+Texts follow the id (`item.<id>`, `item.<id>.desc`). The slot and stack rules
+(`InventoryModel`: free slots, how much fits, sorting, which medical item to use) are
+pure and unit tested.
+
+**InventoryService** owns every player's inventory in server memory and publishes it as
+player attributes. Clients only send requests (`InventoryUse`, `InventoryEquip`,
+`InventoryDrop`, `QuickUseMedical`), validated by `Guard` and rate limits; the server
+re-checks everything (alive, standing, not in combat, item count).
+
+- **Personal items** fill the 8 slots (`Config/Inventory`). Picking up more than fits
+  takes what fits and leaves the rest lying (`Interactions/Pickup`).
+- **Party story items** (`Party = true`: Ethan's phone, Millie's crate) take no slot.
+  They are a party flag, so every player has them, late joiners included, and nobody can
+  drop or use them up; only the story takes them (`TakeItem`).
+- **Timed use:** starting a use sets `UsingItem` / `UseStartedAt` / `UseEndsAt` on the
+  character and slows the player through a movement speed source. Taking damage, going
+  down, dying or respawning cancels it. At the end the server checks again and applies
+  the effect, then takes the item.
+- **Weapons:** the equipped item is the `EquippedItem` attribute. `CombatService` reads it
+  (no require cycle) and scales damage and range; `RigBuilder` shows the prop in the
+  hand. A door with `KeyItem` opens for a player carrying that item (the crowbar pries
+  the site office open) and stays unlocked for everyone.
+- **Flashlight batteries:** `FlashlightService` stays free of inventory code. It asks a
+  recharge provider that `InventoryService` registers: when the light is empty and the
+  player switches it on, one battery from the inventory is loaded at once.
+- **Drops** are anchored parts in `Workspace.Drops`, set up as pickups for everyone, and
+  removed after `DropDespawnSeconds`.
+
+**Movement speed sources.** `MovementService.SetSpeedMultiplier(player, source, value)`
+keeps one multiplier per source (`"Combat"`, `"Item"`) and publishes their product as the
+character's `SpeedMultiplier`. Sources are cleared on respawn and when going down.
+
+**Client.** The inventory is the first tab of the pause menu (`PauseMenu`, fed by
+`UIController` from the attributes). `InventoryController` adds the quick heal key and
+its touch button (shown only when hurt, standing and carrying medicine) and the
+inventory, heal and weapon tips. The HUD shows the use progress bar and the side quests
+under the main objective.
 
 ## Localization
 

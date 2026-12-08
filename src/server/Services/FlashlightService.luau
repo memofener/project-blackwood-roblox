@@ -9,6 +9,11 @@
 	aim remote beams.
 
 	Published: Player.FlashlightBattery (0-100), Character.FlashlightOn, Character.LookVector
+
+	Inventory (Phase 6): InventoryService decides whether the player has a flashlight
+	(SetHasFlashlight) and registers a recharge provider: switching on with an empty
+	battery asks it to load a battery item from the inventory first. The provider keeps
+	this service independent of the inventory (no require cycle).
 ]]
 
 local Players = game:GetService("Players")
@@ -39,6 +44,7 @@ type FlashlightState = {
 }
 
 local states: { [Player]: FlashlightState } = {}
+local rechargeProvider: ((Player) -> boolean)? = nil
 
 -- Studio only (Config/Game Debug.TraceFlashlight): explains every decision in the Output.
 local tracing = RunService:IsStudio() and GameConfig.Debug.TraceFlashlight == true
@@ -173,9 +179,21 @@ local function onToggle(player: Player)
 		end
 	end
 	if not state.On and state.Battery <= 0 then
-		trace(player, "refused: battery empty")
-		NetServer.FireClient("Notify", player, { Key = "notify.battery_dead", Kind = "Warning" })
-		return
+		local recharged = false
+		if rechargeProvider then
+			local ok, result = pcall(rechargeProvider, player)
+			if not ok then
+				warn(("[FlashlightService] recharge provider failed: %s"):format(tostring(result)))
+			end
+			recharged = ok and result == true and state.Battery > 0
+		end
+		if not recharged then
+			trace(player, "refused: battery empty")
+			NetServer.FireClient("Notify", player, { Key = "notify.battery_dead", Kind = "Warning" })
+			return
+		end
+		trace(player, "battery was empty: loaded a battery from the inventory")
+		NetServer.FireClient("Notify", player, { Key = "notify.battery_inserted", Kind = "Item" })
 	end
 	setOn(player, state, not state.On)
 	trace(player, ("switched %s (battery %.0f%%)"):format(if state.On then "ON" else "off", state.Battery))
@@ -231,6 +249,19 @@ function FlashlightService.AddBattery(player: Player, amount: number): number
 	state.Battery = math.clamp(before + amount, 0, BatteryConfig.Max)
 	publishBattery(player, state)
 	return state.Battery - before
+end
+
+function FlashlightService.IsFull(player: Player): boolean
+	return getState(player).Battery >= BatteryConfig.Max
+end
+
+function FlashlightService.HasFlashlight(player: Player): boolean
+	return getState(player).HasFlashlight
+end
+
+-- provider(player) -> true if it loaded charge (AddBattery) from the player's inventory.
+function FlashlightService.SetRechargeProvider(provider: (Player) -> boolean)
+	rechargeProvider = provider
 end
 
 function FlashlightService.SetHasFlashlight(player: Player, has: boolean)

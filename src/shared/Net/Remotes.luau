@@ -14,6 +14,22 @@
 ]]
 
 local Guard = require(script.Parent.Parent.Modules.Guard)
+local Items = require(script.Parent.Parent.Data.Items)
+
+-- Item ids a client may name: personal items only (party story items are never used,
+-- dropped or equipped by a player), and weapons for equipping ("" = bare hands).
+local personalItems = {}
+local weapons = { "" }
+for itemId, definition in Items do
+	if not definition.Party then
+		table.insert(personalItems, itemId)
+	end
+	if definition.Weapon then
+		table.insert(weapons, itemId)
+	end
+end
+table.sort(personalItems)
+table.sort(weapons)
 
 return {
 	-- Movement -------------------------------------------------------------------------
@@ -71,6 +87,34 @@ return {
 	CombatEvent = {
 		Direction = "ToClient",
 		Kind = "RemoteEvent",
+	},
+
+	-- Inventory (Phase 6) ---------------------------------------------------------------
+	-- The server checks that the player carries the item and may use it right now.
+	InventoryUse = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 4, PerSecond = 2 },
+		Args = { Guard.OneOf(personalItems) },
+	},
+	InventoryDrop = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 4, PerSecond = 2 },
+		Args = { Guard.OneOf(personalItems), Guard.Integer(1, 99) },
+	},
+	InventoryEquip = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 4, PerSecond = 2 },
+		Args = { Guard.OneOf(weapons) },
+	},
+	-- Uses the best medical item for the missing health (quick key).
+	QuickUseMedical = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 3, PerSecond = 2 },
+		Args = {},
 	},
 
 	-- Lobby and session flow --------------------------------------------------------

@@ -1,11 +1,18 @@
 --[[
 	QuestService
-	Runs the party's story quest (Data/Quests). One quest is active per session; all
-	players share it. Progress only ever moves forward and only through server-side
-	events (documents read, zones entered, items found, dialogue finished, chapter script):
-	a client can never complete a step or a quest.
+	Runs the party's quests (Data/Quests). All players share every quest. Progress only
+	ever moves forward and only through server-side events (documents read, zones entered,
+	items found, doors opened, dialogue finished, chapter script): a client can never
+	complete a step or a quest.
 
-	Replicated (SessionState): QuestId, QuestStep, QuestProgress, QuestTotal.
+	Tracks (Phase 6):
+	  Main  exactly one story quest at a time (Kind "Main", the default).
+	        Replicated (SessionState): QuestId, QuestStep, QuestProgress, QuestTotal.
+	  Side  any number of side quests next to it, each once per session. They start through
+	        their Trigger event, the "StartQuest" effect or StartQuest().
+	        Replicated: Side_<id> = step, SideProgress_<id>, SideTotal_<id>, SideDone_<id>.
+	        Finishing one applies its OnComplete effects and gives every player in the game
+	        its Rewards (effect RewardItems, InventoryService).
 
 	  QuestService.StartQuest("find_ethan")
 	  QuestService.Notify("DocumentRead", "ethan_note", player)   -- from interactions etc.
@@ -13,16 +20,23 @@
 
 	Every event is also recorded in a session history, and a new step first checks that
 	history: a clue found "too early" still counts when its step comes up.
+
+	Effects registered here: QuestEvent = "<id>" (a "Story" event), StartQuest = "<questId>".
+	Conditions: QuestActive / QuestDone / QuestNotStarted = "<questId>".
+	The pure rules live in Shared/Modules/QuestLogic (unit tested).
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local GameConfig = require(Shared.Config.Game)
 local Quests = require(Shared.Data.Quests)
+local QuestLogic = require(Shared.Modules.QuestLogic)
 local Signal = require(Shared.Modules.Signal)
 
+local NetServer = require(script.Parent.Parent.Net.NetServer)
 local SessionService = require(script.Parent.SessionService)
 local ZoneService = require(script.Parent.ZoneService)
 
@@ -34,144 +48,234 @@ QuestService.StepStarted = Signal.new() -- (questId, stepId, stepIndex)
 QuestService.StepCompleted = Signal.new() -- (questId, stepId, player?)
 QuestService.QuestCompleted = Signal.new() -- (questId)
 
-local activeQuest: string? = nil
-local stepIndex = 0
-local met: { [number]: boolean } = {} -- requirement index -> met (current step)
+type Track = {
+	QuestId: string,
+	Step: number,
+	Met: { [number]: boolean }, -- requirement index -> met (current step)
+}
+
+local main: Track? = nil
+local sides: { [string]: Track } = {}
+local completed: { [string]: boolean } = {} -- quests finished this session
 local history: { [string]: boolean } = {} -- "Event:Id" -> happened this session
 
-local function eventKey(event: string, id: string): string
-	return event .. ":" .. id
+local function isSide(questId: string): boolean
+	return QuestLogic.Kind(Quests[questId]) == "Side"
 end
 
-local function currentStep()
-	local quest = activeQuest and Quests[activeQuest]
-	return quest and quest.Steps[stepIndex]
+local function isCurrent(track: Track): boolean
+	return main == track or sides[track.QuestId] == track
 end
 
-local function publish()
-	local step = currentStep()
-	local total = if step and step.Requires then #step.Requires else 0
-	local progress = 0
-	for _ in met do
-		progress += 1
+local function stepOf(track: Track)
+	local quest = Quests[track.QuestId]
+	return quest and quest.Steps[track.Step]
+end
+
+local function metCount(track: Track): number
+	local count = 0
+	for _ in track.Met do
+		count += 1
 	end
-	SessionService.Set(Attr.QuestId, activeQuest)
-	SessionService.Set(Attr.QuestStep, if activeQuest then stepIndex else nil)
-	SessionService.Set(Attr.QuestProgress, progress)
-	SessionService.Set(Attr.QuestTotal, total)
+	return count
 end
 
-local advance: (player: Player?) -> ()
-
--- Marks requirements of the current step that the history already satisfies.
--- Returns true if the step is complete.
-local function evaluate(): boolean
-	local step = currentStep()
-	if not step or step.Scripted or not step.Requires then
-		return false
-	end
-	local complete = true
-	for index, requirement in step.Requires do
-		if history[eventKey(requirement.Event, requirement.Id)] then
-			met[index] = true
-		elseif not met[index] then
-			complete = false
+local function notifyParty(key: string, args: { [string]: any }?)
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute(Attr.InGame) == true then
+			NetServer.FireClient("Notify", player, { Key = key, Args = args, Kind = "Story" })
 		end
 	end
-	return complete
 end
 
-local function enterStep(index: number)
-	local quest = Quests[activeQuest :: string]
-	stepIndex = index
-	table.clear(met)
-	local step = quest.Steps[index]
+local function publish(track: Track)
+	local step = stepOf(track)
+	local total = if step and step.Requires and not step.Scripted then #step.Requires else 0
+	local progress = metCount(track)
+	if isSide(track.QuestId) then
+		local id = track.QuestId
+		SessionService.Set(Attr.SideQuestPrefix .. id, track.Step)
+		SessionService.Set(Attr.SideProgressPrefix .. id, progress)
+		SessionService.Set(Attr.SideTotalPrefix .. id, total)
+	else
+		SessionService.Set(Attr.QuestId, track.QuestId)
+		SessionService.Set(Attr.QuestStep, track.Step)
+		SessionService.Set(Attr.QuestProgress, progress)
+		SessionService.Set(Attr.QuestTotal, total)
+	end
+end
+
+local function publishMainCleared()
+	SessionService.Set(Attr.QuestId, nil)
+	SessionService.Set(Attr.QuestStep, nil)
+	SessionService.Set(Attr.QuestProgress, 0)
+	SessionService.Set(Attr.QuestTotal, 0)
+end
+
+local function publishSideDone(questId: string)
+	SessionService.Set(Attr.SideQuestPrefix .. questId, nil)
+	SessionService.Set(Attr.SideProgressPrefix .. questId, nil)
+	SessionService.Set(Attr.SideTotalPrefix .. questId, nil)
+	SessionService.Set(Attr.SideDonePrefix .. questId, true)
+end
+
+local advance: (track: Track, player: Player?) -> ()
+
+local function enterStep(track: Track, index: number)
+	track.Step = index
+	table.clear(track.Met)
+	local step = stepOf(track)
 	if GameConfig.DebugLogging then
-		print(("[QuestService] %s: step %d (%s)"):format(activeQuest :: string, index, step.Id))
+		print(("[QuestService] %s: step %d (%s)"):format(track.QuestId, index, step.Id))
 	end
-	local complete = evaluate()
-	publish()
-	QuestService.StepStarted:Fire(activeQuest, step.Id, index)
+	local complete = QuestLogic.Evaluate(step, history, track.Met)
+	publish(track)
+	QuestService.StepStarted:Fire(track.QuestId, step.Id, index)
 	if complete then
-		-- defer so StepStarted listeners see the step before it completes
-		task.defer(advance, nil)
+		-- deferred so StepStarted listeners see the step before it completes; skipped if
+		-- something else has moved the track on in the meantime
+		task.defer(function()
+			if isCurrent(track) and track.Step == index then
+				advance(track, nil)
+			end
+		end)
 	end
 end
 
-advance = function(player: Player?)
-	local questId = activeQuest
-	local quest = questId and Quests[questId]
-	local step = currentStep()
-	if not questId or not quest or not step then
+local function finish(track: Track, player: Player?)
+	local questId = track.QuestId
+	local quest = Quests[questId]
+	completed[questId] = true
+	if isSide(questId) then
+		sides[questId] = nil
+		publishSideDone(questId)
+		notifyParty("notify.side_done", { quest = quest.Title })
+		SessionService.ApplyEffects(quest.OnComplete, player)
+		if quest.Rewards then
+			SessionService.ApplyEffects({ RewardItems = quest.Rewards }, player)
+		end
+	else
+		main = nil
+		publishMainCleared()
+		SessionService.ApplyEffects(quest.OnComplete, player)
+	end
+	QuestService.QuestCompleted:Fire(questId)
+end
+
+advance = function(track: Track, player: Player?)
+	local step = stepOf(track)
+	if not isCurrent(track) or not step then
 		return
 	end
+	local index = track.Step
 	SessionService.ApplyEffects(step.OnComplete, player)
-	QuestService.StepCompleted:Fire(questId, step.Id, player)
-	if activeQuest ~= questId then
+	QuestService.StepCompleted:Fire(track.QuestId, step.Id, player)
+	if not isCurrent(track) or track.Step ~= index then
 		return -- a StepCompleted listener already moved on
 	end
-	if stepIndex < #quest.Steps then
-		enterStep(stepIndex + 1)
+	if index < #Quests[track.QuestId].Steps then
+		enterStep(track, index + 1)
 	else
-		activeQuest = nil
-		stepIndex = 0
-		table.clear(met)
-		publish()
-		SessionService.ApplyEffects(quest.OnComplete, player)
-		QuestService.QuestCompleted:Fire(questId)
+		finish(track, player)
 	end
 end
 
--- Not named Start: the server bootstrap calls every service's Start() without arguments.
-function QuestService.StartQuest(questId: string)
-	assert(Quests[questId], ("unknown quest '%s'"):format(tostring(questId)))
-	activeQuest = questId
-	enterStep(1)
+-- Evaluates a running track against the history; advances or publishes progress.
+local function progress(track: Track, player: Player?)
+	if not isCurrent(track) then
+		return
+	end
+	local step = stepOf(track)
+	if not step or step.Scripted or not step.Requires then
+		return
+	end
+	local before = metCount(track)
+	local complete, after = QuestLogic.Evaluate(step, history, track.Met)
+	if complete then
+		advance(track, player)
+	elseif after ~= before then
+		publish(track)
+	end
 end
 
+-- Starts a quest. A main quest replaces the running main quest; a side quest starts only
+-- once per session (returns false if it is running or finished already).
+-- Not named Start: the server bootstrap calls every service's Start() without arguments.
+function QuestService.StartQuest(questId: string): boolean
+	local quest = Quests[questId]
+	assert(quest, ("unknown quest '%s'"):format(tostring(questId)))
+	local track: Track = { QuestId = questId, Step = 0, Met = {} }
+	if isSide(questId) then
+		if sides[questId] or completed[questId] then
+			return false
+		end
+		sides[questId] = track
+		notifyParty("notify.side_started", { quest = quest.Title })
+	else
+		main = track
+	end
+	enterStep(track, 1)
+	return true
+end
+
+-- The main quest and its current step id.
 function QuestService.GetCurrent(): (string?, string?)
-	local step = currentStep()
-	return activeQuest, if step then step.Id else nil
+	local track = main
+	if not track then
+		return nil, nil
+	end
+	local step = stepOf(track)
+	return track.QuestId, if step then step.Id else nil
+end
+
+function QuestService.IsActive(questId: string): boolean
+	return (main ~= nil and main.QuestId == questId) or sides[questId] ~= nil
+end
+
+function QuestService.IsDone(questId: string): boolean
+	return completed[questId] == true
 end
 
 function QuestService.HasHappened(event: string, id: string): boolean
-	return history[eventKey(event, id)] == true
+	return history[QuestLogic.EventKey(event, id)] == true
 end
 
 -- Reports a gameplay event. Server code only.
 function QuestService.Notify(event: string, id: string, player: Player?)
-	local key = eventKey(event, id)
+	local key = QuestLogic.EventKey(event, id)
 	if history[key] then
 		return
 	end
 	history[key] = true
-	local step = currentStep()
-	if not step or step.Scripted or not step.Requires then
-		return
+
+	-- tracks running before this event (side quests it starts evaluate on their own)
+	local running: { Track } = {}
+	if main then
+		table.insert(running, main)
 	end
-	local before = 0
-	for _ in met do
-		before += 1
+	for _, track in sides do
+		table.insert(running, track)
 	end
-	local complete = evaluate()
-	if complete then
-		advance(player)
-	else
-		local after = 0
-		for _ in met do
-			after += 1
-		end
-		if after ~= before then
-			publish()
-		end
+
+	local known = table.clone(completed)
+	for questId in sides do
+		known[questId] = true
+	end
+	for _, questId in QuestLogic.Triggered(Quests, event, id, known) do
+		QuestService.StartQuest(questId)
+	end
+
+	for _, track in running do
+		progress(track, player)
 	end
 end
 
--- Completes a scripted step. Ignored unless it is the current step.
+-- Completes a scripted step. Ignored unless it is the quest's current step.
 function QuestService.CompleteStep(questId: string, stepId: string)
-	local step = currentStep()
-	if activeQuest == questId and step and step.Id == stepId then
-		advance(nil)
+	local track = if main and main.QuestId == questId then main else sides[questId]
+	local step = track and stepOf(track)
+	if track and step and step.Id == stepId then
+		advance(track, nil)
 	end
 end
 
@@ -183,6 +287,22 @@ function QuestService.Init()
 	end)
 	SessionService.RegisterEffect("QuestEvent", function(id)
 		QuestService.Notify("Story", id, nil)
+	end)
+	SessionService.RegisterEffect("StartQuest", function(questId)
+		if Quests[questId] then
+			QuestService.StartQuest(questId)
+		else
+			warn(("[QuestService] StartQuest: unknown quest '%s'"):format(tostring(questId)))
+		end
+	end)
+	SessionService.RegisterCondition("QuestActive", function(questId)
+		return QuestService.IsActive(questId)
+	end)
+	SessionService.RegisterCondition("QuestDone", function(questId)
+		return QuestService.IsDone(questId)
+	end)
+	SessionService.RegisterCondition("QuestNotStarted", function(questId)
+		return not QuestService.IsActive(questId) and not QuestService.IsDone(questId)
 	end)
 end
 

@@ -19,6 +19,10 @@
 	            { SetFlag = "MetArthur", RevealName = "arthur", Hint = "crouch" }
 	  Next      following node (lines without choices)
 	  Choices   { Text, Next, Effects?, Requires? (SessionService.CheckCondition) }
+	            Requires can also check items (Item / NoItem = "<itemId>", the player who
+	            talks or the party) and side quests (QuestActive / QuestDone /
+	            QuestNotStarted = "<questId>"); these are registered by InventoryService
+	            and QuestService.
 	  End       true: the conversation ends after this node
 ]]
 
@@ -160,6 +164,29 @@ return {
 					{ Text = "dlg.millie_talk.menu.c1", Next = "ethan" },
 					{ Text = "dlg.millie_talk.menu.c2", Next = "blackouts" },
 					{ Text = "dlg.millie_talk.menu.c3", Next = "arthur", Requires = { Flag = "MetArthur" } },
+					-- side quest millie_delivery (Phase 6)
+					{
+						Text = "dlg.millie_talk.menu.c5",
+						Next = "crate_offer",
+						Requires = { QuestNotStarted = "millie_delivery", NoItem = "millie_crate" },
+					},
+					-- the party found the crate before Millie asked for it
+					{
+						Text = "dlg.millie_talk.menu.c7",
+						Next = "crate_early",
+						Requires = { QuestNotStarted = "millie_delivery", Item = "millie_crate" },
+						Effects = {
+							StartQuest = "millie_delivery",
+							TakeItem = { millie_crate = 1 },
+							QuestEvent = "millie_crate_delivered",
+						},
+					},
+					{
+						Text = "dlg.millie_talk.menu.c6",
+						Next = "crate_thanks",
+						Requires = { QuestActive = "millie_delivery", Item = "millie_crate" },
+						Effects = { TakeItem = { millie_crate = 1 }, QuestEvent = "millie_crate_delivered" },
+					},
 					{ Text = "dlg.millie_talk.menu.c4", Next = "bye" },
 				},
 			},
@@ -181,6 +208,43 @@ return {
 			arthur = {
 				Speaker = "millie",
 				Text = "dlg.millie_talk.arthur",
+				Next = "menu",
+			},
+			crate_offer = {
+				Speaker = "millie",
+				Text = "dlg.millie_talk.crate_offer",
+				Next = "crate_ask",
+			},
+			crate_ask = {
+				Speaker = "millie",
+				Text = "dlg.millie_talk.crate_ask",
+				Choices = {
+					{
+						Text = "dlg.millie_talk.crate_ask.c1",
+						Next = "crate_accepted",
+						Effects = { StartQuest = "millie_delivery" },
+					},
+					{ Text = "dlg.millie_talk.crate_ask.c2", Next = "crate_declined" },
+				},
+			},
+			crate_accepted = {
+				Speaker = "millie",
+				Text = "dlg.millie_talk.crate_accepted",
+				Next = "menu",
+			},
+			crate_declined = {
+				Speaker = "millie",
+				Text = "dlg.millie_talk.crate_declined",
+				Next = "menu",
+			},
+			crate_early = {
+				Speaker = "millie",
+				Text = "dlg.millie_talk.crate_early",
+				Next = "crate_thanks",
+			},
+			crate_thanks = {
+				Speaker = "millie",
+				Text = "dlg.millie_talk.crate_thanks",
 				Next = "menu",
 			},
 			bye = {

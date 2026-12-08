@@ -51,4 +51,12 @@ return {
 		Collectible = true,
 		JournalFlag = "Item_ethan_phone",
 	},
+
+	-- Phase 6: inside the locked site office at SCHACHT 2 (side quest northfield_office).
+	northfield_roster = {
+		Style = "Log",
+		Collectible = true,
+		JournalFlag = "ReadNorthfieldRoster",
+		OnRead = { SetFlag = "ReadNorthfieldRoster" },
+	},
 }

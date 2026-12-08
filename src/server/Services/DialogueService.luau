@@ -227,7 +227,9 @@ showNode = function(conversation: Conversation, nodeId: string?)
 	table.clear(conversation.Votes)
 	conversation.Choices = {}
 	for _, choice in node.Choices or {} do
-		if SessionService.CheckCondition(choice.Requires) then
+		-- personal conditions (items) are checked for whoever talks; in party
+		-- conversations that is the player who started it
+		if SessionService.CheckCondition(choice.Requires, conversation.Starter) then
 			table.insert(conversation.Choices, choice)
 		end
 	end

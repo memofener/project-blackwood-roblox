@@ -109,11 +109,15 @@ RigBuilder.KnownProps = {
 	Flashlight = true,
 	ShoulderLight = true,
 	Baton = true,
+	Crowbar = true,
 }
 
 -- Adds primitive accessories by name:
 --   Cap, Apron, Flashlight (in the right hand)                      story NPCs
 --   GuardCap, Baton (right hand), ShoulderLight (lamp on the chest)  Northfield security
+--   Crowbar (right hand)                         players' equipped weapon (InventoryService)
+-- Every prop is one top-level part in `model` (named like the prop), so it can be removed
+-- again by name; extra pieces are welded to and parented inside it.
 function RigBuilder.AddProps(model: Model, propNames: { string }): Props
 	local result: Props = { Flashlight = nil }
 	for _, name in propNames do
@@ -170,6 +174,25 @@ function RigBuilder.AddProps(model: Model, propNames: { string }): Props
 				baton.Material = Enum.Material.SmoothPlastic
 				-- hangs down from the hand along the arm (cylinder axis = local X)
 				RigBuilder.Attach(baton, hand, CFrame.new(0, -0.75, -0.1) * CFrame.Angles(0, 0, math.rad(90)), model)
+			end
+		elseif name == "Crowbar" then
+			local hand = RigBuilder.FindPart(model, { "RightHand", "Right Arm", "Body" })
+			if hand then
+				local bar = Instance.new("Part")
+				bar.Name = "Crowbar"
+				bar.Size = Vector3.new(2.5, 0.16, 0.16)
+				bar.Color = Color3.fromRGB(150, 40, 36)
+				bar.Material = Enum.Material.Metal
+				-- hangs down from the hand along the arm (long axis = local X), like the baton
+				RigBuilder.Attach(bar, hand, CFrame.new(0, -0.85, -0.1) * CFrame.Angles(0, 0, math.rad(90)), model)
+				-- the bent claw at the lower end
+				local claw = Instance.new("Part")
+				claw.Name = "Claw"
+				claw.Size = Vector3.new(0.5, 0.16, 0.16)
+				claw.Color = bar.Color
+				claw.Material = Enum.Material.Metal
+				RigBuilder.Attach(claw, bar, CFrame.new(-1.25, 0, -0.18) * CFrame.Angles(0, math.rad(60), 0), model)
+				claw.Parent = bar
 			end
 		else
 			warn(("[RigBuilder] unknown prop '%s'"):format(tostring(name)))

@@ -6,8 +6,9 @@
 	  - Terrain(): gravel yard and the survey trail from the clearing. Run after
 	    Forest.Terrain (Forest keeps hills and trees out of the site and off the trail).
 	  - Build(parent, rng): chain-link fence with an open gate, the shaft head with a steel
-	    headframe, a site office container, a generator, crates, two floodlight masts
-	    (night lights) and orange survey markers along the trail.
+	    headframe, an enterable site office container (locked; a crowbar pries the door
+	    open, Phase 6), a generator, crates, two floodlight masts (night lights) and
+	    orange survey markers along the trail.
 
 	Blockout geometry like the rest of the world (docs/ASSETS.md). The chain-link panels
 	are see-through for guards (CanQuery off: sight rays pass), but they block movement.
@@ -21,12 +22,15 @@ local Constants = require(Shared.Constants)
 local WorldLayout = require(Shared.Data.WorldLayout)
 local Builder = script.Parent.Parent.Builder
 local Primitives = require(Builder.Primitives)
+local Interactive = require(Builder.Interactive)
 local Props = require(Builder.Props)
 local TerrainBuilder = require(Builder.TerrainBuilder)
+local Wall = require(Builder.Wall)
 
 local Box = Primitives.Box
 local M = Enum.Material
 local Tags = Constants.Tags
+local Attr = Constants.Attributes
 
 local NorthfieldSite = {}
 
@@ -151,31 +155,82 @@ local function buildShaft(parent: Instance)
 		Vector3.new(0.12, top + 3 - collarTop, 0.12), M.Metal, rgb(40, 40, 42), { CanCollide = false, CastShadow = false })
 end
 
+-- The site office: an enterable container (Phase 6, side quest northfield_office). The
+-- door is locked; a crowbar pries it open (Door interaction, KeyItem). Inside: a desk with
+-- the night-shift roster, a locker, a first aid kit and a ceiling light.
 local function buildOffice(parent: Instance)
 	local model = Primitives.Model(parent, "SiteOffice")
 	local office = site.Office
 	local center = office.Center
 	local size = office.Size
-	Box(model, CFrame.new(center + Vector3.new(0, 4, 0)), Vector3.new(size.X, 8, size.Y), M.CorrodedMetal, rgb(84, 96, 88))
-	local frontZ = center.Z + size.Y / 2 + 0.06
-	Box(model, CFrame.new(center.X - 4, 3.3, frontZ), Vector3.new(3, 6.4, 0.12), M.Metal, rgb(60, 66, 62),
-		{ CanCollide = false, Name = "Door" })
-	local window = Box(model, CFrame.new(center.X + 3, 5, frontZ), Vector3.new(3.4, 1.8, 0.12), M.Glass,
-		rgb(255, 214, 150), { CanCollide = false, CastShadow = false, Name = "Window" })
-	Primitives.Tag(window, Tags.NightLamp)
-	local light = Primitives.Light(window, "SpotLight", {
-		Face = Enum.NormalId.Back,
-		Brightness = 1.2,
-		Range = 16,
-		Angle = 90,
-		Color = rgb(255, 210, 150),
-		Shadows = false,
-		Enabled = false,
+	local floorY = 0.4
+	local height = 7.6 -- floor to roof
+	local thickness = 0.3
+	local wallStyle = {
+		Material = M.CorrodedMetal,
+		Color = rgb(84, 96, 88),
+		TrimColor = rgb(60, 66, 62),
+		GlassColor = rgb(255, 214, 150),
+		GlassTransparency = 0.35,
+		LitWindows = true,
+	}
+
+	Box(model, CFrame.new(center.X, floorY / 2, center.Z), Vector3.new(size.X, floorY, size.Y), M.DiamondPlate,
+		rgb(74, 78, 76))
+	Box(model, CFrame.new(center.X, floorY + height + 0.15, center.Z), Vector3.new(size.X + 0.4, 0.3, size.Y + 0.4),
+		M.CorrodedMetal, rgb(76, 86, 80))
+
+	local function wall(position: Vector3, outside: Vector3, length: number, openings)
+		local cf = CFrame.lookAt(position, position + outside)
+		return Wall.Build(model, cf, length, height, thickness, openings, wallStyle)
+	end
+	local halfX, halfZ = size.X / 2, size.Y / 2
+	-- front (+Z, faces the yard). Wall-local X runs along world -X here.
+	local doors = wall(Vector3.new(center.X, floorY, center.Z + halfZ - thickness / 2), Vector3.zAxis, size.X, {
+		{ X = 4, Y = 0, Width = 3, Height = 6.4, Kind = "Door" }, -- world x = center.X - 4
+		{ X = -3, Y = 3.2, Width = 3.4, Height = 1.8, Kind = "Window" }, -- world x = center.X + 3
 	})
-	Primitives.Tag(light, Tags.NightLight)
-	Primitives.Sign(Box(model, CFrame.new(center.X + 3, 7.2, frontZ), Vector3.new(5, 0.9, 0.1), M.SmoothPlastic,
-		rgb(214, 218, 222), { CanCollide = false, CastShadow = false }), Enum.NormalId.Front, "NORTHFIELD SITE OFFICE",
-		{ TextColor = rgb(26, 50, 92), Background = rgb(214, 218, 222) })
+	wall(Vector3.new(center.X, floorY, center.Z - halfZ + thickness / 2), -Vector3.zAxis, size.X, {})
+	wall(Vector3.new(center.X - halfX + thickness / 2, floorY, center.Z), -Vector3.xAxis, size.Y - thickness * 2, {})
+	wall(Vector3.new(center.X + halfX - thickness / 2, floorY, center.Z), Vector3.xAxis, size.Y - thickness * 2, {})
+
+	Interactive.Door(model, doors[1], 3, 6.4, {
+		Locked = true,
+		LockedMessage = "locked.northfield_office",
+		KeyItem = "crowbar",
+		DoorId = "northfield_office",
+		Material = M.Metal,
+		Color = rgb(60, 66, 62),
+		ObjectText = "obj.site_office",
+	})
+
+	local frontZ = center.Z + halfZ + 0.06
+	Primitives.Sign(Box(model, CFrame.new(center.X + 3, floorY + 6.8, frontZ), Vector3.new(5, 0.9, 0.1),
+		M.SmoothPlastic, rgb(214, 218, 222), { CanCollide = false, CastShadow = false }), Enum.NormalId.Front,
+		"NORTHFIELD SITE OFFICE", { TextColor = rgb(26, 50, 92), Background = rgb(214, 218, 222) })
+
+	-- inside: desk with the roster against the back wall, chair, locker, first aid kit
+	local backZ = center.Z - halfZ + thickness
+	local function floorAt(x: number, z: number, yaw: number?): CFrame
+		return CFrame.new(x, floorY, z) * CFrame.Angles(0, yaw or 0, 0)
+	end
+	Props.Table(model, floorAt(center.X + 3, backZ + 1.1), Vector3.new(4.2, 2.6, 2), rgb(120, 122, 118))
+	Props.Chair(model, floorAt(center.X + 3, backZ + 2.9), rgb(50, 52, 56))
+	local roster = Props.Paper(model, floorAt(center.X + 2.2, backZ + 1.1) * CFrame.new(0, 2.6, 0), rgb(236, 232, 214))
+	roster.Name = "Roster"
+	roster:SetAttribute(Attr.ObjectText, "obj.clipboard")
+	Interactive.Readable(roster, "northfield_roster", "prompt.read")
+	Props.Radio(model, floorAt(center.X + 4.4, backZ + 1.4) * CFrame.new(0, 2.6, 0))
+	Box(model, floorAt(center.X - halfX + thickness + 0.6, backZ + 1.4) * CFrame.new(0, 3, 0), Vector3.new(1.2, 6, 2.4),
+		M.Metal, rgb(70, 86, 96), { Name = "Locker" })
+	Interactive.Pickup(Props.FirstAidKit(model, floorAt(center.X - halfX + thickness + 2.2, backZ + 0.9)),
+		"first_aid_kit", 1, "item.first_aid_kit")
+	Props.CeilingLight(model, Vector3.new(center.X, floorY + height - 0.3, center.Z), {
+		Brightness = 0.8,
+		Range = 14,
+		Color = rgb(255, 226, 190),
+		Shadows = false,
+	})
 end
 
 local function floodlight(parent: Instance, position: Vector3, aimAt: Vector3)

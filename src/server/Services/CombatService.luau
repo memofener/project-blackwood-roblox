@@ -12,6 +12,11 @@
 	  - applies the damage through the registered target providers (EnemyService).
 	Players cannot hurt each other.
 
+	Weapons (Phase 6): the player's EquippedItem attribute (InventoryService) names a weapon
+	from Shared/Data/Items; its DamageMultiplier and RangeBonus apply to both attacks and
+	its HitSound replaces the punch sound. While an item is being used (UsingItem on the
+	character, e.g. bandaging) the player cannot attack, block or dodge.
+
 	Clients animate from character attributes (CombatAction, CombatActionAt, Blocking), so
 	every player sees every swing, block and dodge (CombatController).
 
@@ -30,6 +35,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local CombatConfig = require(Shared.Config.Combat)
 local CombatMath = require(Shared.Modules.CombatMath)
+local Items = require(Shared.Data.Items)
 local Signal = require(Shared.Modules.Signal)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
@@ -119,6 +125,32 @@ function CombatService.ClearLine(from: Vector3, to: Vector3): boolean
 	return workspace:Raycast(from, to - from, lineParams()) == nil
 end
 
+-- The equipped weapon's definition (Data/Items Weapon), or nil for bare hands.
+local function weaponOf(player: Player)
+	local itemId = player:GetAttribute(Attr.EquippedItem)
+	local definition = if type(itemId) == "string" then Items[itemId] else nil
+	return if definition then definition.Weapon else nil
+end
+
+-- The attack as this player performs it right now (weapon applied).
+local function effectiveAttack(player: Player, attack)
+	local weapon = weaponOf(player)
+	if not weapon then
+		return attack
+	end
+	local result = table.clone(attack)
+	result.Damage = math.floor(attack.Damage * (weapon.DamageMultiplier or 1) + 0.5)
+	result.Range = attack.Range + (weapon.RangeBonus or 0)
+	result.HitSound = weapon.HitSound
+	return result
+end
+
+-- True while the character is busy using an item (InventoryService).
+local function isUsingItem(character: Model): boolean
+	local using = character:GetAttribute(Attr.UsingItem)
+	return type(using) == "string" and using ~= ""
+end
+
 local function refreshSpeed(player: Player, fighter: Fighter)
 	local multiplier = 1
 	if fighter.Blocking then
@@ -126,7 +158,7 @@ local function refreshSpeed(player: Player, fighter: Fighter)
 	elseif fighter.Attack then
 		multiplier = fighter.Attack.SpeedMultiplier or 1
 	end
-	MovementService.SetSpeedMultiplier(player, multiplier)
+	MovementService.SetSpeedMultiplier(player, "Combat", multiplier)
 end
 
 local function setBlocking(player: Player, fighter: Fighter, blocking: boolean)
@@ -147,6 +179,10 @@ local function applyBlock(player: Player, fighter: Fighter)
 		return
 	end
 	if fighter.Blocking or fighter.Attack or not HealthService.IsStanding(player) then
+		return
+	end
+	local character = PlayerService.GetAliveCharacter(player)
+	if not character or isUsingItem(character) then
 		return
 	end
 	if os.clock() < fighter.State.StaggerUntil then
@@ -192,8 +228,8 @@ local function resolveAttack(player: Player, attack, aim: Vector3)
 		if CombatService.ClearLine(root.Position, candidate.Position) then
 			if candidate.Provider.Damage(candidate.Id, attack.Damage, player, attack) then
 				landed += 1
-				NetServer.FireAllClients("PlaySound", if attack.Stagger > 0 then "HeavyHit" else "PunchHit",
-					candidate.Position)
+				local sound = attack.HitSound or (if attack.Stagger > 0 then "HeavyHit" else "PunchHit")
+				NetServer.FireAllClients("PlaySound", sound, candidate.Position)
 			end
 		end
 	end
@@ -204,14 +240,15 @@ end
 
 local function onAttack(player: Player, kind: string, aim: Vector3)
 	local fighter = fighters[player]
-	local attack = CombatConfig.Attacks[kind]
+	local baseAttack = CombatConfig.Attacks[kind]
 	local character, _, root = PlayerService.GetAliveCharacter(player)
-	if not fighter or not attack or not character or not root or not HealthService.IsStanding(player) then
+	if not fighter or not baseAttack or not character or not root or not HealthService.IsStanding(player) then
 		return
 	end
-	if fighter.Blocking then
-		return -- lower the block first
+	if fighter.Blocking or isUsingItem(character) then
+		return -- lower the block / finish the bandage first
 	end
+	local attack = effectiveAttack(player, baseAttack)
 	local now = os.clock()
 	if not CombatMath.CanStart(fighter.State, kind, attack.Cooldown, now, LATENCY_SLACK) then
 		return
@@ -257,6 +294,9 @@ local function onDodge(player: Player, _direction: Vector3)
 	if not fighter or not character or not root or not HealthService.IsStanding(player) then
 		return
 	end
+	if isUsingItem(character) then
+		return
+	end
 	local now = os.clock()
 	if not CombatMath.CanStart(fighter.State, "Dodge", Dodge.Cooldown, now, LATENCY_SLACK) then
 		return
@@ -286,6 +326,18 @@ local function stagger(player: Player, fighter: Fighter, seconds: number)
 			applyBlock(player, fighter)
 		end
 	end)
+end
+
+-- True while the player attacks, blocks, dodges or is staggered (InventoryService refuses
+-- to start an item use then).
+function CombatService.IsBusy(player: Player): boolean
+	local fighter = fighters[player]
+	if not fighter then
+		return false
+	end
+	local now = os.clock()
+	return fighter.Attack ~= nil or fighter.Blocking or now < fighter.State.BusyUntil
+		or now < fighter.State.StaggerUntil
 end
 
 -- An enemy's attack lands on a player: dodge and block are applied, then the damage.

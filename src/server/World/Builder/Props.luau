@@ -441,4 +441,58 @@ function Props.BatteryPack(parent: Instance, base: CFrame)
 	return pack
 end
 
+-- Inventory items lying in the world (Phase 6). Each returns ONE part (the pickup);
+-- decoration is parented inside it, so it disappears together with the item.
+
+function Props.Bandage(parent: Instance, base: CFrame)
+	local roll = Primitives.Cylinder(parent, at(base, 0, 0.3, 0) * CFrame.Angles(0, math.rad(20), 0), 0.7, 0.6,
+		M.Fabric, rgb(236, 230, 218), { CanCollide = false, CastShadow = false, Name = "Bandage" })
+	return roll
+end
+
+function Props.FirstAidKit(parent: Instance, base: CFrame)
+	local kit = Box(parent, at(base, 0, 0.4, 0), Vector3.new(1.6, 0.8, 1.1), M.SmoothPlastic, rgb(186, 48, 44),
+		{ CanCollide = false, CastShadow = false, Name = "FirstAidKit" })
+	for _, size in { Vector3.new(0.7, 0.04, 0.22), Vector3.new(0.22, 0.04, 0.7) } do
+		local bar = Box(parent, at(base, 0, 0.82, 0), size, M.SmoothPlastic, rgb(240, 240, 236), DECOR)
+		bar.Parent = kit
+	end
+	return kit
+end
+
+-- A crowbar lying flat (LookVector = along the bar).
+function Props.Crowbar(parent: Instance, base: CFrame)
+	local bar = Box(parent, at(base, 0, 0.09, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(2.5, 0.16, 0.16),
+		M.Metal, rgb(150, 40, 36), { CanCollide = false, CastShadow = false, Name = "Crowbar" })
+	local claw = Box(parent, bar.CFrame * CFrame.new(-1.3, 0, -0.18) * CFrame.Angles(0, math.rad(60), 0),
+		Vector3.new(0.5, 0.16, 0.16), M.Metal, rgb(150, 40, 36), DECOR)
+	claw.Parent = bar
+	return bar
+end
+
+-- Wooden delivery crate stamped for Millie's Diner.
+function Props.Crate(parent: Instance, base: CFrame, label: string?)
+	local crate = Box(parent, at(base, 0, 0.8, 0), Vector3.new(2.4, 1.6, 1.7), M.WoodPlanks, rgb(150, 112, 70),
+		{ Name = "Crate" })
+	if label then
+		-- stencilled on the front face
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 60
+		gui.LightInfluence = 1
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(0.8, 0.34)
+		text.Position = UDim2.fromScale(0.1, 0.33)
+		text.BackgroundTransparency = 1
+		text.Text = label
+		text.TextScaled = true
+		text.Font = Enum.Font.GothamBlack
+		text.TextColor3 = rgb(60, 30, 24)
+		text.Parent = gui
+		gui.Parent = crate
+	end
+	return crate
+end
+
 return Props

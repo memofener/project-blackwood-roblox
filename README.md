@@ -5,12 +5,13 @@ Something is wrong in the small town of Blackwood. Your best friend Ethan Miller
 disappeared, and the trail leads into the forest, to the power company that runs the
 town, and to a research programme nobody is supposed to know about.
 
-> **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1) and Phase 5 (combat and
-> enemies).** The code is complete for these phases and passes the project's static
-> checker. It is written without access to Roblox Studio.
-> - **Tested in Studio:** the unit tests up to Phase 4 (83 passed), and Chapter 1 in
->   single player (steps 1 to 7).
-> - **Not tested yet:** multiplayer, phone and gamepad, and **all of Phase 5**.
+> **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1), Phase 5 (combat and
+> enemies) and Phase 6 (inventory and quests), version 0.4.0.** The code is complete for
+> these phases and passes the project's static checker. It is written without access to
+> Roblox Studio.
+> - **Tested in Studio (by the user):** the unit tests up to Phase 4 (83 passed),
+>   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad.
+> - **Not tested yet:** phone, and **all of Phase 6** including its unit tests.
 >
 > Run the test plan in [docs/TESTING.md](docs/TESTING.md) and see
 > [docs/BUGS.md](docs/BUGS.md).
@@ -18,6 +19,20 @@ town, and to a research programme nobody is supposed to know about.
 The game is **German first, English second**; players pick the language in the settings
 (or "Automatic" from their Roblox locale), and players with different languages can play
 together.
+
+## What is in Phase 6
+
+| Area | Implemented |
+| --- | --- |
+| Inventory | Per player: 8 slots, stacks, five categories (weapons, tools, medicine, supplies, important items), a tab in the pause menu (I / D-pad left / bag button) with Use, Equip and Drop |
+| Items | Flashlight and batteries (now items; an empty light loads a battery when you press F), bandages and first aid kits (timed use, cancelled by damage, quick heal on H / Y), a crowbar as a melee weapon that also pries locked doors |
+| Party items | Story items (Ethan's phone, Millie's crate) belong to the whole party, take no slot and cannot be dropped |
+| Quests | Side quests next to the main quest, started by places, dialogue or the story, with rewards for every player; two side quests in Chapter 1: *Millies Lieferung* and *Das Büro an Schacht 2* (a new enterable site office with a document) |
+| Dialogue | Choices can depend on items and quests; dialogue can start quests and take or give items |
+| UI | Use progress bar, side quests on the HUD and in the journal, tips for the inventory, healing and the crowbar |
+
+Placeholders: no item animations or icons, item models are primitive parts, the new sound
+slots are empty. The inventory is not saved yet (Phase 7).
 
 ## What is in Phase 5
 
@@ -64,8 +79,7 @@ No sounds play yet (empty audio slots), and the NPCs have no faces or clothing y
 | Story | Readable documents (note, newspaper, poster, notice, log), replaced in Phase 4 by the full Chapter 1 |
 | Multiplayer | Up to 4 players, host tracking, shared objectives and flags (late-join safe), every client request rate limited and validated on the server |
 
-Not done yet, but planned: inventory, weapons and medical items, side quests, saving,
-vehicles, the rest of the map and Chapters 2–6. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Not done yet, but planned: saving, vehicles, the rest of the map and Chapters 2–6. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -97,6 +111,8 @@ Full instructions, including a workflow without Rojo, are in [docs/SETUP.md](doc
 | Heavy attack | Right mouse button | R2 | Button (near guards) |
 | Block (hold) | Q | L1 | Button (near guards) |
 | Dodge | R (+ direction) | L2 | Button (near guards) |
+| Inventory | I | D-pad left | Bag button |
+| Heal (best medical item) | H | Y | Button (when hurt) |
 | Pause / settings / journal | P | D-pad right | II button |
 | Dialogue: continue | E, Space, Enter, click | A | Tap the panel |
 | Dialogue: choose | 1–4, click | D-pad + A | Tap |
@@ -119,7 +135,7 @@ docs/                  Architecture, setup, testing, roadmap, TODO, bugs, assets
 ## Documentation
 
 - [docs/SETUP.md](docs/SETUP.md): toolchain, building, Studio settings, baking the world
-- [docs/TESTING.md](docs/TESTING.md): the test plan (in German) for Milestone 1, Phase 4 and Phase 5, single and multi-client
+- [docs/TESTING.md](docs/TESTING.md): the test plan (in German) for Milestone 1 and Phases 4 to 6, single and multi-client
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organised and why
 - [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md): authority model, party state, limitations
 - [docs/ROADMAP.md](docs/ROADMAP.md), [docs/TODO.md](docs/TODO.md), [docs/BUGS.md](docs/BUGS.md)

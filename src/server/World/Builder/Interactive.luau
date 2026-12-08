@@ -27,7 +27,8 @@ end
 --[[
 	Hinged door filling an opening. `centre` is the opening centre with LookVector pointing
 	outside (as returned by Wall.Build). The hinge is the panel's local -X edge.
-	options = { Locked, LockedMessage, Color, Material, ObjectText, Glass (bool) }
+	options = { Locked, LockedMessage, Color, Material, ObjectText, Glass (bool),
+	            KeyItem (item id that pries the lock open), DoorId (quest event DoorOpened) }
 	ObjectText / LockedMessage are localization keys or proper names (Shared/Localization).
 ]]
 function Interactive.Door(parent: Instance, centre: CFrame, width: number, height: number, options)
@@ -58,6 +59,8 @@ function Interactive.Door(parent: Instance, centre: CFrame, width: number, heigh
 		[Attr.Locked] = options.Locked == true,
 		[Attr.LockedMessage] = options.LockedMessage,
 		[Attr.ObjectText] = options.ObjectText or "obj.door",
+		[Attr.KeyItem] = options.KeyItem,
+		[Attr.DoorId] = options.DoorId,
 	})
 	return panel
 end
@@ -71,9 +74,10 @@ function Interactive.Readable(part: BasePart, documentId: string, actionText: st
 	return part
 end
 
-function Interactive.Pickup(part: BasePart, pickupId: string, amount: number?, objectText: string?)
+-- itemId: Shared/Data/Items id; amount: how many (default 1)
+function Interactive.Pickup(part: BasePart, itemId: string, amount: number?, objectText: string?)
 	tag(part, "Pickup", {
-		[Attr.PickupId] = pickupId,
+		[Attr.PickupId] = itemId,
 		[Attr.PickupAmount] = amount,
 		[Attr.ObjectText] = objectText,
 	})

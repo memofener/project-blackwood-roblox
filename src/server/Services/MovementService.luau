@@ -9,7 +9,8 @@
 
 	Downed players crawl (mode "Downed", set from HealthService, never requested by the
 	client). Combat spends stamina through SpendStamina and slows players while they block
-	or attack (SetSpeedMultiplier, mirrored to the character for client prediction).
+	or attack, and item use slows them too (SetSpeedMultiplier per source, e.g. "Combat",
+	"Item"; the product of all sources is mirrored to the character for client prediction).
 
 	Also handles fall damage (server-measured impact speed) and a log-only plausibility
 	check of horizontal speed. Characters are physically simulated by their owning client,
@@ -47,7 +48,8 @@ type PlayerMovement = {
 	IgnoreSpeedUntil: number,
 	SpeedViolations: number,
 	SprintedRecently: number,
-	SpeedMultiplier: number,
+	SpeedSources: { [string]: number },
+	SpeedMultiplier: number, -- product of SpeedSources
 }
 
 local movement: { [Player]: PlayerMovement } = {}
@@ -71,6 +73,7 @@ local function newMovement(): PlayerMovement
 		IgnoreSpeedUntil = 0,
 		SpeedViolations = 0,
 		SprintedRecently = 0,
+		SpeedSources = {},
 		SpeedMultiplier = 1,
 	}
 end
@@ -232,18 +235,34 @@ function MovementService.SpendStamina(player: Player, amount: number, allowParti
 	return true
 end
 
--- Slows (or restores, 1) the player's movement, e.g. while blocking or attacking.
-function MovementService.SetSpeedMultiplier(player: Player, multiplier: number)
+local function applySpeedSources(player: Player, data: PlayerMovement)
+	local product = 1
+	for _, value in data.SpeedSources do
+		product *= value
+	end
+	local character = PlayerService.GetAliveCharacter(player)
+	if character and character:GetAttribute(Attr.SpeedMultiplier) ~= product then
+		character:SetAttribute(Attr.SpeedMultiplier, product)
+	end
+	if data.SpeedMultiplier ~= product then
+		data.SpeedMultiplier = product
+		setMode(player, data, data.Mode)
+	end
+end
+
+-- Slows (or restores, 1 / nil) the player's movement for one source, e.g. "Combat" while
+-- blocking or attacking, "Item" while using an item. Sources multiply.
+function MovementService.SetSpeedMultiplier(player: Player, source: string, multiplier: number?)
 	local data = movement[player]
-	if not data or data.SpeedMultiplier == multiplier then
+	if not data then
 		return
 	end
-	data.SpeedMultiplier = multiplier
-	local character = PlayerService.GetAliveCharacter(player)
-	if character then
-		character:SetAttribute(Attr.SpeedMultiplier, multiplier)
+	local value = if multiplier == nil or multiplier == 1 then nil else multiplier
+	if data.SpeedSources[source] == value then
+		return
 	end
-	setMode(player, data, data.Mode)
+	data.SpeedSources[source] = value
+	applySpeedSources(player, data)
 end
 
 -- Call before server-side teleports so the speed check does not flag them.
@@ -270,6 +289,7 @@ function MovementService.Init()
 		data.MinVerticalVelocity = 0
 		data.LastSamplePosition = nil
 		data.IgnoreSpeedUntil = os.clock() + 2
+		table.clear(data.SpeedSources)
 		data.SpeedMultiplier = 1
 		player:SetAttribute(Attr.MaxStamina, StaminaConfig.Max)
 		setMode(player, data, States.Walk)
@@ -279,6 +299,7 @@ function MovementService.Init()
 	HealthService.DownedChanged:Connect(function(player, downed)
 		local data = movement[player]
 		if data then
+			table.clear(data.SpeedSources)
 			data.SpeedMultiplier = 1
 			local character = PlayerService.GetAliveCharacter(player)
 			if character then

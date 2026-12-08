@@ -551,7 +551,10 @@ local function buildRangerCabin(parent: Instance, front: Vector3, rng: Random)
 	Props.Bed(model, place(6, 10.5), rgb(70, 82, 62))
 	Props.Table(model, place(1.8, 13.4), Vector3.new(2, 2.4, 2), rgb(90, 66, 48))
 	local batteries = Props.BatteryPack(model, place(1.8, 13.4) * CFrame.new(0, 2.4, 0))
-	Interactive.Pickup(batteries, "Battery", 30, "obj.batteries")
+	Interactive.Pickup(batteries, "battery", 2, "obj.batteries")
+	-- Phase 6: a first aid kit in the back corner, a crowbar by the front window
+	Interactive.Pickup(Props.FirstAidKit(model, place(-8.4, 13.8)), "first_aid_kit", 1, "item.first_aid_kit")
+	Interactive.Pickup(Props.Crowbar(model, place(7.5, 3)), "crowbar", 1, "item.crowbar")
 	Props.Shelf(model, place(-8.6, 6.5, -math.pi / 2), 6, rng)
 
 	-- hanging lantern (flickers)

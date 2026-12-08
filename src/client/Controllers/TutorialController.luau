@@ -60,6 +60,9 @@ local HINT_ACTIONS = {
 	heavy = "HeavyAttack",
 	block = "Block",
 	dodge = "Dodge",
+	inventory = "Inventory",
+	medical = "UseMedical",
+	weapon = "Inventory",
 }
 
 local player = Players.LocalPlayer

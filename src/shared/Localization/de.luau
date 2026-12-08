@@ -22,6 +22,8 @@ return {
 	["action.heavy_attack"] = "Schwerer Schlag",
 	["action.block"] = "Blocken",
 	["action.dodge"] = "Ausweichen",
+	["action.inventory"] = "Inventar",
+	["action.use_medical"] = "Heilen",
 	["key.mouse_left"] = "Linke Maustaste",
 	["key.mouse_right"] = "Rechte Maustaste",
 	["key.mouse_middle"] = "Mittlere Maustaste",
@@ -103,6 +105,19 @@ return {
 	["quest.free_roam.title"] = "Nach dem Turm",
 	["quest.free_roam.explore"] = "Erkundet Blackwood",
 	["quest.free_roam.explore.detail"] = "Kapitel 2 kommt mit einem späteren Update. Bis dahin könnt ihr die Stadt frei erkunden.",
+	-- Nebenaufgaben (Phase 6)
+	["quest.millie_delivery.title"] = "Millies Lieferung",
+	["quest.millie_delivery.summary"] = "Millies Lieferant hat eine Kiste an der Northway-Tankstelle abgeladen statt am Diner.",
+	["quest.millie_delivery.fetch"] = "Holt Millies Kiste an der Tankstelle",
+	["quest.millie_delivery.fetch.detail"] = "Sie soll neben dem Kiosk der Northway-Tankstelle stehen.",
+	["quest.millie_delivery.deliver"] = "Bringt die Kiste zu Millie",
+	["quest.millie_delivery.deliver.detail"] = "Millie wartet im Diner hinter der Theke.",
+	["quest.northfield_office.title"] = "Das Büro an Schacht 2",
+	["quest.northfield_office.summary"] = "Auf dem Gelände von Northfield steht ein verschlossener Bürocontainer. Was bewachen die Leute hier draußen?",
+	["quest.northfield_office.get_in"] = "Verschafft euch Zutritt zum Bürocontainer",
+	["quest.northfield_office.get_in.detail"] = "Die Tür ist abgeschlossen. Mit einer Brechstange ließe sie sich aufstemmen.",
+	["quest.northfield_office.search"] = "Durchsucht das Büro",
+	["quest.northfield_office.search.detail"] = "Vielleicht liegt dort etwas, das erklärt, was Northfield hier draußen macht.",
 
 	-- Rückblick für Spieler, die später beitreten ---------------------------------------
 	["recap.find_ethan.read_note"] = "Ethan Miller wollte euch heute Abend etwas zeigen und ist nicht erreichbar. Die Gruppe sucht im Haus nach seiner Nachricht.",
@@ -112,6 +127,10 @@ return {
 	["recap.find_ethan.stranger"] = "Ein seltsames Signal hat das Funkgerät im Turm eingeschaltet. Jetzt kommt jemand den Forstweg herauf.",
 	["recap.find_ethan.talk_arthur"] = "Ein alter Mann mit einer Taschenlampe hat die Gruppe am Turm gefunden. Er scheint mehr zu wissen.",
 	["recap.free_roam.explore"] = "Ethan ist verschwunden. Arthur Blackwell, ein Radiotechniker im Ruhestand, will die Gruppe morgen früh in seiner Werkstatt sehen. Kapitel 2 folgt mit einem späteren Update.",
+	["recap.millie_delivery.fetch"] = "Millie hat euch gebeten, ihre Lieferkiste von der Northway-Tankstelle zu holen.",
+	["recap.millie_delivery.deliver"] = "Ihr habt Millies Kiste gefunden. Sie wartet im Diner darauf.",
+	["recap.northfield_office.get_in"] = "Auf dem Gelände von SCHACHT 2 steht ein verschlossener Bürocontainer von Northfield.",
+	["recap.northfield_office.search"] = "Ihr habt die Tür des Bürocontainers an SCHACHT 2 aufgestemmt.",
 
 	-- Personen --------------------------------------------------------------------------
 	["npc.arthur.name"] = "Arthur Blackwell",
@@ -158,6 +177,17 @@ return {
 	["dlg.millie_talk.blackouts"] = "Northfield sagt, das sind alte Leitungen. Komisch nur, dass vorher jedes Mal die Hunde anfangen. Und dann dieses Summen.",
 	["dlg.millie_talk.arthur"] = "Arthur? Kommt alle paar Wochen auf einen Kaffee und redet mit niemandem. Früher hat er für irgendeine große Firma gearbeitet. Darüber spricht er nicht.",
 	["dlg.millie_talk.bye"] = "Pass auf dich auf, Schätzchen. Und bleib nachts von den Straßen im Norden weg.",
+	["dlg.millie_talk.menu.c5"] = "Kann ich Ihnen irgendwie helfen?",
+	["dlg.millie_talk.menu.c6"] = "Ich habe Ihre Kiste von der Tankstelle.",
+	["dlg.millie_talk.menu.c7"] = "An der Tankstelle stand eine Kiste mit Ihrem Namen drauf.",
+	["dlg.millie_talk.crate_offer"] = "Ach, Schätzchen, wenn du so fragst … Mein Lieferant hat meine Kiste heute Mittag an der Northway-Tankstelle abgeladen. Er wollte raus aus der Stadt, bevor es dunkel wird.",
+	["dlg.millie_talk.crate_ask"] = "Ich kann den Laden nicht allein lassen. Holst du sie mir? Sie steht neben dem Kiosk. Da ist Kaffee drin – und Verbandszeug, davon bekommt ihr was ab.",
+	["dlg.millie_talk.crate_ask.c1"] = "Klar, ich hole sie.",
+	["dlg.millie_talk.crate_ask.c2"] = "Vielleicht später.",
+	["dlg.millie_talk.crate_accepted"] = "Du bist ein Schatz. Aber bleib auf der Hauptstraße, ja? Keine Abkürzungen durch den Wald.",
+	["dlg.millie_talk.crate_declined"] = "Schon gut. Die Kiste läuft mir nicht weg. Hoffe ich.",
+	["dlg.millie_talk.crate_thanks"] = "Oh, Gott sei Dank! Hier, für euch alle: Verbandszeug. So wie ihr ausseht, braucht ihr es nötiger als ich.",
+	["dlg.millie_talk.crate_early"] = "Meine Lieferung! Der Kerl hat sie also wirklich an der Tankstelle abgeladen. Und ihr bringt sie mir einfach so vorbei?",
 
 	-- Gesprächsfenster ------------------------------------------------------------------
 	["dialogue.votes"] = "Stimmen: {votes}",
@@ -191,6 +221,9 @@ return {
 	["hint.block"] = "[{key}] gedrückt halten zum Blocken. Der Block fängt Schläge von vorn ab und kostet Ausdauer.",
 	["hint.dodge"] = "[{key}] und eine Richtung: ausweichen. Während des Ausweichens trifft dich kein Schlag.",
 	["hint.revive"] = "Jemand aus der Gruppe ist am Boden! Hingehen und [{key}] gedrückt halten zum Wiederbeleben.",
+	["hint.inventory"] = "[{key}] öffnet dein Inventar. Dort kannst du Gegenstände benutzen, ausrüsten und ablegen.",
+	["hint.medical"] = "Du bist verletzt. [{key}] benutzt das passende Heilmittel aus deinem Inventar. Das dauert ein paar Sekunden, in denen du langsam bist.",
+	["hint.weapon"] = "Du hast eine Brechstange gefunden. Im Inventar ([{key}]) kannst du sie als Waffe ausrüsten. Manche Türen bekommst du damit auch auf.",
 
 	-- HUD -------------------------------------------------------------------------------
 	["hud.health"] = "LEBEN",
@@ -201,6 +234,8 @@ return {
 	["hud.objective_progress"] = "{done}/{total}",
 	["hud.host_tag"] = "(Host)",
 	["hud.downed"] = "AM BODEN",
+	["hud.side"] = "NEBENAUFGABE",
+	["hud.using"] = "Benutze: {item}",
 
 	-- Tod -------------------------------------------------------------------------------
 	["death.title"] = "DIR WIRD SCHWARZ VOR AUGEN",
@@ -223,6 +258,26 @@ return {
 	["notify.revived_by"] = "{player} hat dich wieder auf die Beine gebracht.",
 	["notify.player_bled_out"] = "{player} hat das Bewusstsein verloren.",
 	["notify.party_wiped"] = "Niemand steht mehr. Ihr kommt zu Hause wieder zu euch.",
+	-- Inventar (Phase 6)
+	["notify.item_added"] = "+{count} {item}",
+	["notify.inventory_full"] = "Deine Taschen sind voll: {item} passt nicht mehr hinein.",
+	["notify.inventory_partial"] = "Nicht alles passt in deine Taschen: {count} × {item} genommen.",
+	["notify.item_dropped"] = "Abgelegt: {count} × {item}",
+	["notify.item_handed_over"] = "Abgegeben: {item}",
+	["notify.use_cancelled"] = "Unterbrochen: {item}",
+	["notify.health_full"] = "Du bist nicht verletzt.",
+	["notify.no_medical"] = "Du hast nichts dabei, um dich zu verarzten.",
+	["notify.healed"] = "+{amount} Leben",
+	["notify.cannot_use_now"] = "Das geht gerade nicht.",
+	["notify.equipped"] = "Ausgerüstet: {item}",
+	["notify.unequipped"] = "Waffe weggesteckt. Du kämpfst mit den Fäusten.",
+	["notify.battery_inserted"] = "Neue Batterien eingelegt.",
+	["notify.no_flashlight"] = "Du hast keine Taschenlampe.",
+	["notify.door_pried"] = "Du stemmst die Tür mit der Brechstange auf.",
+	["notify.side_started"] = "Neue Nebenaufgabe: {quest}",
+	["notify.side_done"] = "Nebenaufgabe erledigt: {quest}",
+	["notify.reward"] = "Belohnung: {count} × {item}",
+	["notify.reward_dropped"] = "Kein Platz mehr: {item} liegt vor deinen Füßen.",
 
 	-- Interaktion -----------------------------------------------------------------------
 	["prompt.open"] = "Öffnen",
@@ -252,8 +307,29 @@ return {
 	["obj.lookout_cab"] = "Turmkabine",
 	["obj.ranger_cabin"] = "Rangerhütte",
 	["obj.ethan_phone"] = "Handy",
+	["obj.millie_crate"] = "Kiste (Millie's Diner)",
+	["obj.site_office"] = "Bürocontainer",
+	["obj.clipboard"] = "Klemmbrett",
 
 	["item.ethan_phone"] = "Ethans Handy",
+	["item.ethan_phone.desc"] = "Display gesprungen, 3 % Akku. Die Sprachnotiz SIGNAL_1017 lässt sich nicht abspielen.",
+	["item.flashlight"] = "Taschenlampe",
+	["item.flashlight.desc"] = "Eine schwere Stabtaschenlampe. Ist die Batterie leer, legst du beim Einschalten neue Batterien ein – wenn du welche dabeihast.",
+	["item.battery"] = "Batterien",
+	["item.battery.desc"] = "Ein Satz Batterien. Lädt die Taschenlampe um {charge} % auf.",
+	["item.bandage"] = "Verband",
+	["item.bandage.desc"] = "Heilt {amount} Lebenspunkte. Das Anlegen dauert ein paar Sekunden.",
+	["item.first_aid_kit"] = "Erste-Hilfe-Kasten",
+	["item.first_aid_kit.desc"] = "Heilt {amount} Lebenspunkte. Die Behandlung dauert – such dir vorher eine ruhige Ecke.",
+	["item.crowbar"] = "Brechstange",
+	["item.crowbar.desc"] = "Rostig, schwer, zuverlässig. Ausgerüstet triffst du härter und weiter. Öffnet manche verschlossene Tür.",
+	["item.millie_crate"] = "Millies Lieferkiste",
+	["item.millie_crate.desc"] = "Eine Holzkiste mit dem Stempel MILLIE'S DINER. Schwer. Drinnen klappert es.",
+	["inv.category.weapon"] = "Waffen",
+	["inv.category.tool"] = "Werkzeug",
+	["inv.category.medical"] = "Medizin",
+	["inv.category.supply"] = "Vorräte",
+	["inv.category.quest"] = "Wichtige Gegenstände",
 
 	["locked.default"] = "Abgeschlossen.",
 	["locked.diner_back"] = "Von außen verriegelt.",
@@ -269,6 +345,7 @@ return {
 	["locked.video"] = "Für immer geschlossen. Drinnen hängen noch verblichene Filmplakate.",
 	["locked.foodmart"] = "Abgeschlossen, obwohl noch offen sein müsste. Drinnen brennt Licht, aber an der Kasse steht niemand.",
 	["locked.lookout_cab"] = "Mit einem Vorhängeschloss gesichert. Das Schloss ist nagelneu – jemand war vor Kurzem hier oben.",
+	["locked.northfield_office"] = "Abgeschlossen. Ein billiges Schloss – mit einer Brechstange ließe sich die Tür aufstemmen.",
 	["locked.knock_1"] = "Niemand macht auf.",
 	["locked.knock_2"] = "Du klopfst. Irgendwo drinnen fängt ein Hund an zu bellen – und hört abrupt wieder auf.",
 	["locked.knock_3"] = "Auf der Treppe stapeln sich Zeitungen. Hier war seit Tagen niemand.",
@@ -365,18 +442,45 @@ return {
 		.. "SPRACHMEMO\n"
 		.. "SIGNAL_1017 · 2:47\n"
 		.. "Wiedergabe nicht möglich – Datei beschädigt.",
+	["doc.northfield_roster.title"] = "Dienstplan Nachtschicht – Schacht 2",
+	["doc.northfield_roster.subtitle"] = "Northfield Energy · Werkschutz · 14.–20. Oktober",
+	["doc.northfield_roster.body"] = "BESETZUNG\n"
+		.. "Tor Route 9: Kowalski, Brandt\n"
+		.. "Zaun Schacht 2: Ortega, Lindqvist\n"
+		.. "Streife Forstweg: Hale (bis Markierung 14, NICHT weiter)\n\n"
+		.. "DIENSTANWEISUNGEN\n"
+		.. "– Keine Zivilisten auf dem Gelände. Wer am Zaun auftaucht, wird nicht angesprochen, sondern der Leitstelle gemeldet.\n"
+		.. "– Bei Brummen: Posten halten, Gehörschutz auf, Meldung an die Leitstelle. Kein offener Funk.\n"
+		.. "– Rangerstation 4 ist seit dem 5.10. geräumt. Der Forstweg gehört nachts uns.\n"
+		.. "– Do. 17.10.: Nachtschicht verlängert bis 6:00 Uhr. Anweisung von oben. Keine Fragen.\n\n"
+		.. "– Schichtleitung",
 
 	-- Pausenmenü und Einstellungen ------------------------------------------------------
 	["pause.resume"] = "Weiter",
 	["pause.tab.journal"] = "Tagebuch",
 	["pause.tab.settings"] = "Einstellungen",
 	["pause.tab.controls"] = "Steuerung",
+	["pause.tab.inventory"] = "Inventar",
 	["pause.coop_note"] = "Koop: Die anderen spielen weiter, während dieses Menü offen ist.",
 	["pause.rebind_note"] = "Tasten neu belegen kommt zusammen mit dem Speichern der Einstellungen (Phase 7).",
 	["pause.journal.tasks"] = "AUFGABEN",
 	["pause.journal.no_task"] = "Gerade keine Aufgabe.",
 	["pause.journal.documents"] = "DOKUMENTE",
 	["pause.journal.empty"] = "Noch nichts. Notizen, Zeitungen und Logbücher, die du liest, werden hier aufbewahrt.",
+	["pause.journal.side"] = "NEBENAUFGABEN",
+	["pause.journal.side_done"] = "erledigt",
+	["inv.slots"] = "Plätze: {used}/{max}",
+	["inv.empty"] = "Deine Taschen sind leer.",
+	["inv.party"] = "FÜR DIE GRUPPE",
+	["inv.party_note"] = "Wichtige Gegenstände gehören der ganzen Gruppe und belegen keinen Platz.",
+	["inv.use"] = "Benutzen",
+	["inv.equip"] = "Ausrüsten",
+	["inv.unequip"] = "Wegstecken",
+	["inv.drop"] = "Ablegen",
+	["inv.equipped"] = "AUSGERÜSTET",
+	["inv.weapon_fists"] = "Waffe: Fäuste",
+	["inv.weapon"] = "Waffe: {item}",
+	["inv.medical_hint"] = "[{key}] verarztet dich mit dem passenden Heilmittel.",
 
 	["settings.category.general"] = "ALLGEMEIN",
 	["settings.category.controls"] = "STEUERUNG",

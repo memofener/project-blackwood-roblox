@@ -5,18 +5,57 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Milestone 1 and Phase 4 only partly tested, Phase 5 not tested in Roblox Studio
+### B-001 Phase 6 not tested in Roblox Studio; phone not tested at all
 
-- **Severity:** blocker for marking Milestone 1, Phase 4 and Phase 5 done.
-- **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Third
-  playtest: single player story steps 1 to 7 of Chapter 1 work, the world looks right.
-  Not tested yet: multiplayer (Local Server), phone and gamepad, `Debug.ForceDaylight`.
-  **Phase 5 (combat, guards, downed and revive) has not run at all**, including its five
-  new unit test files.
-- **Description:** The project was written without access to Studio or Rojo. Runtime API mistakes, visual
-  problems and tuning issues are expected on the first playtest, especially in the new
-  Phase 4 systems (menu without a character, cutscene camera, NPC rigs, dialogue UI).
-- **Action:** run docs/TESTING.md and log results here.
+- **Severity:** blocker for marking Milestone 1 and Phases 4 to 6 done.
+- **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Playtests by
+  the user: Chapter 1 steps 1 to 7 in single player, the world, **Phase 5 combat,
+  multiplayer (Local Server) and gamepad all worked**. Not tested yet: phone (touch
+  buttons, layouts), `Debug.ForceDaylight`, the Phase 5 unit test files (not reported),
+  and **all of Phase 6** (inventory, item use, crowbar, side quests, the new unit tests
+  `InventoryModel.spec` and `QuestLogic.spec`).
+- **Description:** The project is written without access to Studio or Rojo. Runtime API
+  mistakes, layout problems and tuning issues are expected on the first Phase 6
+  playtest, especially in the inventory tab, the use bar, dropped items and the new site
+  office.
+- **Action:** run the Phase 6 parts of docs/TESTING.md and log results here.
+
+### B-025 Item use has no animation, item props are primitive
+
+- **Severity:** low (presentation).
+- **Description:** Bandaging, using a first aid kit and loading a battery only show the
+  progress bar and slow the player down; the character does not move its arms. The
+  crowbar in the hand, the bandage, the first aid kit, the crowbar on the ground and
+  Millie's crate are built from plain parts. Dropped items are a coloured block, not a
+  model of the item. Items have no icons in the inventory.
+- **Action:** animations and meshes in the art pass (ASSETS.md).
+
+### B-026 Dropped item placement untested
+
+- **Severity:** unknown (untested).
+- **Description:** A dropped item is placed 3 studs in front of the player, or at their
+  feet when a wall is in the way, on the first collidable surface below. On stairs,
+  furniture or the edge of a roof it may land in an awkward spot, and a thin wall the
+  ray misses could put it on the other side. Drops are anchored and never fall.
+- **Action:** drop items indoors, on stairs and next to walls (TESTING.md).
+
+### B-027 Inventory is lost when a player leaves
+
+- **Severity:** medium until Phase 7.
+- **Description:** Inventories live in server memory only. A player who leaves loses
+  everything they carried (it is not dropped either); after rejoining the same server
+  they get the starter items (flashlight, one battery) again. Party story items are not
+  affected (they are party flags). Saving comes with the save system in Phase 7.
+
+### B-028 Inventory tab on phone and with a gamepad untested
+
+- **Severity:** unknown (untested).
+- **Description:** The inventory tab with its Use / Equip / Drop buttons was laid out
+  without seeing it. On a phone, rows with long German item names or descriptions may
+  wrap or be cut off (see also B-014). Gamepad selection of the row buttons relies on
+  the default GUI navigation, which worked for the other tabs, but the inventory rows
+  are rebuilt on every change and the selection may jump back to the tab bar.
+- **Action:** check in the phone emulator and with a gamepad.
 
 ### B-018 Combat and downed poses are placeholders
 
@@ -106,6 +145,8 @@ actual behaviour, and the place file or commit.
   call sounds whose slots are empty (ASSETS.md). The signal event is carried by captions,
   flashlight flicker and camera shake alone. Phase 5 adds more empty slots: punches,
   hits, blocks, dodges, the guards' "?" / "!" / knockout, going down and being revived.
+  Phase 6 adds four more: crowbar hit, prying a door open, equipping and using medical
+  items (bandaging plays the empty `UseMedical` slot).
 - **Action:** fill the audio slots once suitable assets are cleared.
 
 ### B-013 Personal conversation blocks joining a party conversation
@@ -238,6 +279,25 @@ actual behaviour, and the place file or commit.
   `MovementController` disabled the PlayerModule controls in the main menu, and
   `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
   only while a character exists and again when a character is added.
+
+## Fixed in Phase 6 (found by review or the static checker, before any playtest)
+
+- `SessionService.SetFlag(name, nil)` sets the flag to **true** (nil means "no value
+  given"), so a party story item could never have been taken away again. New
+  `SessionService.ClearFlag(name)`; `InventoryService.Take` uses it.
+- The inventory key had Tab as a second key; Roblox opens the player list with Tab, so
+  only I remains.
+- A side quest started by an event could also be advanced by that same event a second
+  time. `QuestService.Notify` now evaluates only the quests that were running before the
+  event; quests it starts check the history themselves, and a deferred step advance
+  checks that its step is still the current one.
+- Millie still explained where her crate was, and asked the party to fetch it, when they
+  were already carrying it. Her menu now offers *"An der Tankstelle stand eine Kiste mit
+  Ihrem Namen drauf."* [There was a crate with your name on it at the gas station.]
+  instead, which starts and completes the side quest in one go.
+- Item and category texts are built from ids at run time; the static checker now knows
+  those keys (`item.<id>`, `item.<id>.desc`, `inv.category.<category>`) and reports
+  missing ones as errors.
 
 ## Fixed in Phase 5 (found by review or the static checker, before any playtest)
 

@@ -24,6 +24,7 @@ local modules = {
 	Services.MovementService,
 	Services.CombatService,
 	Services.FlashlightService,
+	Services.InventoryService,
 	Services.QuestService,
 	Services.CutsceneService,
 	Services.NPCService,

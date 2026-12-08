@@ -18,8 +18,8 @@ first three phases:
 ## Phase 4 – Story introduction — 🟡
 
 Chapter 1, *The Disappearance*, as a complete playable introduction. Code complete and
-partly tested in Studio: single player, Chapter 1 steps 1 to 7 work. Multiplayer, phone
-and gamepad are not tested yet.
+tested in Studio by the user: single player (Chapter 1 steps 1 to 7), multiplayer
+(Local Server) and gamepad work. **Phone is not tested yet**.
 
 | Scope from the brief | State |
 | --- | --- |
@@ -39,15 +39,16 @@ Pulled forward to make this possible:
 
 **To finish Milestone 1 and Phase 4:**
 
-1. Run docs/TESTING.md in Studio, single player and 2–4 clients.
-2. Fix what the playtest finds; review the cutscene shots.
+1. Test on a phone (Studio device emulation, then a real device).
+2. Review the cutscene shots (BUGS B-009).
 3. Tune speeds, stamina, fog and light levels by eye.
 4. Then mark these phases ✅.
 
 ## Phase 5 – Combat and enemies — 🟡
 
-Code complete, **not tested in Studio**. Unarmed player combat (weapons and items come
-with the inventory in Phase 6).
+Code complete and tested in Studio by the user: single player, multiplayer and gamepad
+worked. **Phone is not tested yet**, and the numbers in `Config/Combat` and
+`Data/Enemies` are still untuned. Weapons came with the inventory in Phase 6.
 
 | Scope from the brief | State |
 | --- | --- |
@@ -63,16 +64,35 @@ with the inventory in Phase 6).
 Placeholders: combat poses are code-driven, not animations (BUGS B-018); all combat
 sounds are empty slots.
 
-**To finish Phase 5:** run the Phase 5 parts of TESTING.md (single player and Local
-Server), tune `Config/Combat` and `Data/Enemies`, and fix what the playtest finds.
+**To finish Phase 5:** test the combat touch buttons on a phone (BUGS B-022), tune
+`Config/Combat` and `Data/Enemies` by feel.
 
-## Phase 6 – Inventory and quests ⬜
+## Phase 6 – Inventory and quests — 🟡
 
-- Per-player inventory: capacity, categories, protected quest items, item use.
-- Medical supplies; the flashlight and batteries move into the inventory.
-- Full QuestService: side quests next to the main quest, rewards. (v1 with multi-step
-  party objectives and the journal list exists since Phase 4.)
-- More dialogue features on the Phase 4 system: conditions on inventory, side missions.
+Code complete, **not tested in Studio**. Only the static checker
+(`tools/luau_check.py`) has run; the new unit tests (`InventoryModel.spec`,
+`QuestLogic.spec`, new `DataConsistency` cases) have not been run yet.
+
+| Scope from the brief | State |
+| --- | --- |
+| Per-player inventory: capacity, categories, protected quest items | 🟡 `InventoryService` + `InventoryModel` (pure, unit tested): 8 slots, stacks per item, five categories, flashlight not droppable, party story items in no one's slots |
+| Item use | 🟡 Timed use on the server with a progress bar, slowed walking, cancelled by damage, being downed or dying; quick heal key (H / Y / touch button) |
+| Medical supplies | 🟡 Bandage (+25, 2.5 s) and first aid kit (+60, 4.5 s), placed in the house, the ranger cabin, the Corner Mart and the site office |
+| Flashlight and batteries in the inventory | 🟡 The flashlight is a starter item; batteries are stackable items, used from the inventory or loaded automatically when the light is empty and F is pressed |
+| Melee weapons | 🟡 Crowbar: equip / unequip, ×1.6 damage, +1 stud range, own hit sound slot, shown in the hand; also pries open locked doors with `KeyItem = "crowbar"` |
+| Dropping items | 🟡 Dropped items lie in the world for anyone to pick up, then disappear after 10 minutes |
+| Full QuestService: side quests next to the main quest, rewards | 🟡 One main track plus any number of side tracks; side quests start by trigger event, dialogue effect or code; rewards go to every player in the game, leftovers are dropped at their feet |
+| Side missions | 🟡 *Millies Lieferung* [Millie's Delivery] (crate from the gas station, started in Millie's dialogue) and *Das Büro an Schacht 2* [The Shaft 2 Office] (Northfield site office, pried open with the crowbar, night-shift roster document) |
+| Dialogue conditions on inventory and side missions | 🟡 `Item`, `NoItem`, `QuestActive`, `QuestDone`, `QuestNotStarted`; effects `GiveItem`, `TakeItem`, `StartQuest`, `RewardItems` |
+| Inventory screen | 🟡 First tab of the pause menu (I / D-pad left / bag button): items by category, Use / Equip / Drop, party items, weapon line |
+| Journal and HUD | 🟡 Side quests in the journal (running and finished) and under the main objective on the HUD |
+
+Placeholders: no bandaging or item animations; the crowbar, bandage, kit and crate are
+primitive parts; the new sound slots are empty; items have no icons. The inventory is
+not saved between sessions (Phase 7).
+
+**To finish Phase 6:** run the Phase 6 parts of TESTING.md (single player and Local
+Server), run the unit tests, and fix what the playtest finds.
 
 ## Phase 7 – Save system ⬜
 

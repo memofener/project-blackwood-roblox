@@ -180,7 +180,8 @@ local function buildCornerMart(parent: Instance, rng: Random)
 	-- checkout counter by the door, with a battery pack on it
 	Props.Counter(model, cf * CFrame.new(15.5, floor, 13) * CFrame.Angles(0, math.pi / 2, 0), 9, rgb(60, 64, 70))
 	Box(model, cf * CFrame.new(15.5, floor + 4, 15), Vector3.new(1.6, 1.2, 1.4), M.SmoothPlastic, rgb(40, 40, 44))
-	Interactive.Pickup(Props.BatteryPack(model, cf * CFrame.new(15.2, floor + 3.4, 11)), "Battery", 40, "obj.batteries")
+	Interactive.Pickup(Props.BatteryPack(model, cf * CFrame.new(15.2, floor + 3.4, 11)), "battery", 2, "obj.batteries")
+	Interactive.Pickup(Props.Bandage(model, cf * CFrame.new(15.2, floor + 3.4, 16.8)), "bandage", 1, "item.bandage")
 
 	for _, position in {
 		Vector3.new(-12, ceiling, 8), Vector3.new(4, ceiling, 8), Vector3.new(-12, ceiling, 24), Vector3.new(4, ceiling, 24),
@@ -353,6 +354,11 @@ local function buildGasStation(parent: Instance, rng: Random)
 		Sign = { Text = "FOOD MART", Width = 14, Height = 1.8, Y = 9.6, TextColor = rgb(236, 242, 255),
 			Background = rgb(32, 62, 124), Glow = true },
 	}, rng)
+
+	-- Millie's delivery crate, left on the apron beside the kiosk (side quest millie_delivery)
+	local cratePosition = Vector3.new(center.X + 15.5, 0.5, kioskFront.Z + 2)
+	Interactive.StoryItem(Props.Crate(model, CFrame.lookAt(cratePosition, cratePosition + Vector3.new(0, 0, -1)),
+		"MILLIE'S DINER"), "millie_crate", nil, "obj.millie_crate")
 
 	local priceSign = Vector3.new(center.X + 40, SIDEWALK_TOP, front + 6)
 	Props.PostSign(model, CFrame.lookAt(priceSign, priceSign + Vector3.new(0, 0, -1)), "NORTHWAY\nREGULAR  3.89",

@@ -4,7 +4,9 @@
 	world builder: the hinge is on the panel's local -X edge. Decorative parts (knob)
 	are welded to the panel with WeldConstraints and are unanchored, so they follow.
 
-	Attributes: Locked (bool), LockedMessage (localization key), Open (bool, maintained here)
+	Attributes: Locked (bool), LockedMessage (localization key), Open (bool, maintained here),
+	            KeyItem (item id: a player carrying it opens the lock for good, e.g. a crowbar),
+	            DoorId (QuestService hears "DoorOpened" with this id the first time it opens)
 	The door swings away from whoever opens it. The swing is tweened on the server: it is
 	authoritative for collision and replicates to everyone.
 ]]
@@ -17,7 +19,9 @@ local Constants = require(Shared.Constants)
 local InteractionConfig = require(Shared.Config.Interaction)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
+local InventoryService = require(script.Parent.Parent.Services.InventoryService)
 local PlayerService = require(script.Parent.Parent.Services.PlayerService)
+local QuestService = require(script.Parent.Parent.Services.QuestService)
 
 local Attr = Constants.Attributes
 local DoorConfig = InteractionConfig.Door
@@ -39,10 +43,18 @@ end
 
 function Door.Interact(player: Player, panel: BasePart, prompt: ProximityPrompt)
 	if panel:GetAttribute(Attr.Locked) == true then
-		local message = panel:GetAttribute(Attr.LockedMessage) or DoorConfig.LockedMessage
-		NetServer.FireClient("Notify", player, { Key = message, Kind = "Info" })
-		NetServer.FireAllClients("PlaySound", "DoorLocked", panel.Position)
-		return
+		local keyItem = panel:GetAttribute(Attr.KeyItem)
+		if type(keyItem) == "string" and InventoryService.Has(player, keyItem) then
+			-- pried open: unlocked for everyone from now on
+			panel:SetAttribute(Attr.Locked, false)
+			NetServer.FireAllClients("PlaySound", "PryOpen", panel.Position)
+			NetServer.FireClient("Notify", player, { Key = "notify.door_pried", Kind = "Info" })
+		else
+			local message = panel:GetAttribute(Attr.LockedMessage) or DoorConfig.LockedMessage
+			NetServer.FireClient("Notify", player, { Key = message, Kind = "Info" })
+			NetServer.FireAllClients("PlaySound", "DoorLocked", panel.Position)
+			return
+		end
 	end
 
 	local closed = closedCFrames[panel]
@@ -72,6 +84,10 @@ function Door.Interact(player: Player, panel: BasePart, prompt: ProximityPrompt)
 
 	panel:SetAttribute(Attr.Open, not isOpen)
 	prompt.ActionText = if isOpen then "prompt.open" else "prompt.close"
+	local doorId = panel:GetAttribute(Attr.DoorId)
+	if not isOpen and type(doorId) == "string" then
+		QuestService.Notify("DoorOpened", doorId, player)
+	end
 	NetServer.FireAllClients("PlaySound", if isOpen then "DoorClose" else "DoorOpen", panel.Position)
 
 	local tween = TweenService:Create(
