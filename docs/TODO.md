@@ -6,8 +6,10 @@
       "Inventar und Nebenaufgaben in der Gruppe"):
   - [ ] Unit tests: all 16 test files pass (new: `InventoryModel`, `QuestLogic`, more
         `DataConsistency` cases).
-  - [ ] Inventory tab: opening with I / D-pad left / bag button, rows, Use / Equip /
+  - [x] Inventory opens with the gamepad (user's test).
+  - [ ] Inventory screen with I (fix for the camera's zoom key), slot grid, Use / Equip /
         Drop, party items (B-028 on phone and gamepad).
+  - [ ] Journal screen: J, L1 / R1, touch button, documents open above it and return.
   - [ ] Healing with H / Y and the touch button; interruption by damage.
   - [ ] Loading batteries with F when the light is empty.
   - [ ] Crowbar: in the hand, damage, prying the site office open.

@@ -4,7 +4,7 @@
 
 	  Player attributes   Health/MaxHealth/Alive, Stamina/Exhausted, FlashlightBattery, Zone,
 	                      Downed/BleedOutEndsAt (downed screen), RespawnAt (death countdown),
-	                      Inv_<id>/EquippedItem (inventory tab, Phase 6)
+	                      Inv_<id>/EquippedItem (inventory screen, Phase 6)
 	  Character           UsingItem/UseStartedAt/UseEndsAt (item use progress bar)
 	  SessionState        QuestId/QuestStep/QuestProgress/QuestTotal (party quest),
 	                      Side_*/SideProgress_*/SideTotal_*/SideDone_* (side quests),
@@ -13,12 +13,16 @@
 
 	Two ScreenGuis:
 	  BlackwoodUI       (DisplayOrder 5)   HUD, notifications, downed and death screens
-	  BlackwoodOverlay  (DisplayOrder 20)  document reader and pause menu, above the main
-	                                       menu, cutscenes and dialogue
+	  BlackwoodOverlay  (DisplayOrder 20)  inventory and journal screens, document reader
+	                                       and pause menu, above the main menu, cutscenes
+	                                       and dialogue
 
-	Modal screens (pause menu, document reader) block gameplay input, movement and prompts
-	and free the cursor through ClientState (reason "Modal"). While downed, prompts are
-	blocked (reason "Downed"): a downed player cannot interact (the server refuses too).
+	Modal screens (inventory, journal, pause menu, document reader) block gameplay input,
+	movement and prompts and free the cursor through ClientState (reason "Modal"). The
+	inventory and the journal are one at a time: opening one closes the other; a gamepad
+	switches between them with L1 / R1. A document opened from the journal lies on top of
+	it and returns to it when closed. While downed, prompts are blocked (reason "Downed"):
+	a downed player cannot interact (the server refuses too).
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -55,6 +59,9 @@ local Hud = require(UI.Hud)
 local Notifications = require(UI.Notifications)
 local DocumentReader = require(UI.DocumentReader)
 local PauseMenu = require(UI.PauseMenu)
+local InventoryScreen = require(UI.InventoryScreen)
+local JournalScreen = require(UI.JournalScreen)
+local ScreenTabs = require(UI.Components.ScreenTabs)
 local DeathScreen = require(UI.DeathScreen)
 local DownedScreen = require(UI.DownedScreen)
 local Button = require(UI.Components.Button)
@@ -69,6 +76,7 @@ UIController.PauseClosed = Signal.new()
 
 local Attr = Constants.Attributes
 local CLOSE_ACTION = "Blackwood_CloseUI"
+local SWITCH_ACTION = "Blackwood_SwitchScreen"
 local LOCATION_COOLDOWN = 45
 local NOTIFY_KINDS = { Info = true, Warning = true, Item = true, Party = true, Story = true }
 local MODAL_BLOCKS = { "Gameplay", "Movement", "Prompts", "Cursor" }
@@ -81,6 +89,7 @@ local hud = nil
 local notifications = nil
 local reader = nil
 local pauseMenu = nil
+local screens: { [string]: any } = {} -- "Inventory" | "Journal" -> its screen
 local deathScreen = nil
 local downedScreen = nil
 local wasAlive = false
@@ -136,21 +145,146 @@ function UIController.IsModalOpen(): boolean
 	return next(openModals) ~= nil
 end
 
+--[[ Inventory and journal screens ------------------------------------------------------ ]]
+
+local SCREEN_KEYS = { Inventory = "Inventory", Journal = "Journal" } -- screen -> its key action
+local OTHER_SCREEN = { Inventory = "Journal", Journal = "Inventory" }
+
+local function openScreenName(): string?
+	for name, screen in screens do
+		if screen.IsOpen then
+			return name
+		end
+	end
+	return nil
+end
+
+local function keyboardKey(action: string): string
+	local binding = InputController.GetBindings()[action]
+	local input = binding and (binding.Keyboard or {})[1]
+	return if input then KeyNames.Keyboard(input) else "?"
+end
+
+-- The close / switch hint in a screen's header, for the current input device.
+local function screenHint(name: string): string
+	local kind = InputController.GetInputType()
+	local other = OTHER_SCREEN[name]
+	if kind == "Gamepad" then
+		return Localization.T("screen.hint.gamepad", { other = ScreenTabs.Label(other) })
+	elseif kind == "Touch" then
+		return ""
+	end
+	return Localization.T("screen.hint.keyboard", {
+		key = keyboardKey(SCREEN_KEYS[name]),
+		switch = keyboardKey(SCREEN_KEYS[other]),
+		other = ScreenTabs.Label(other),
+	})
+end
+
+local openScreen: (name: string) -> ()
+
+-- While a screen is open, L1 / R1 switch between the inventory and the journal.
+local function bindSwitch(enabled: boolean)
+	if enabled then
+		ContextActionService:BindActionAtPriority(SWITCH_ACTION, function(_, state)
+			if state == Enum.UserInputState.Begin and not (reader and reader.IsOpen) then
+				local current = openScreenName()
+				if current then
+					openScreen(OTHER_SCREEN[current])
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
+	else
+		ContextActionService:UnbindAction(SWITCH_ACTION)
+	end
+end
+
+local function closeScreen(name: string)
+	local screen = screens[name]
+	if screen and screen.IsOpen then
+		screen:Close()
+		setModal(name, false)
+		if not openScreenName() then
+			bindSwitch(false)
+			selectForGamepad(nil)
+		end
+	end
+end
+
+local closePause: () -> ()
+
+openScreen = function(name: string)
+	local screen = screens[name]
+	if not screen or screen.IsOpen or not isInGame() then
+		return
+	end
+	local other = OTHER_SCREEN[name]
+	local switching = screens[other] ~= nil and screens[other].IsOpen
+	screen:SetHint(screenHint(name))
+	screen:Open()
+	-- the new modal first, so gameplay input never comes free in between
+	setModal(name, true)
+	if switching then
+		screens[other]:Close()
+		setModal(other, false)
+	end
+	closePause()
+	bindSwitch(true)
+	selectForGamepad(screen:SelectionTarget())
+	AudioController.Play(if switching then "UIClick" else "UIOpen")
+end
+
+local function toggleScreen(name: string)
+	if reader and reader.IsOpen then
+		return
+	end
+	local screen = screens[name]
+	if screen and screen.IsOpen then
+		closeScreen(name)
+	else
+		openScreen(name)
+	end
+end
+
+function UIController.OpenInventory()
+	openScreen("Inventory")
+end
+
+function UIController.OpenJournal()
+	openScreen("Journal")
+end
+
+local function refreshScreen(name: string)
+	local screen = screens[name]
+	if screen and screen.IsOpen then
+		screen:Refresh()
+	end
+end
+
 local function closeDocument()
 	if reader and reader.IsOpen then
 		reader:Close()
 		setModal("Document", false)
-		selectForGamepad(if pauseMenu and pauseMenu.IsOpen then pauseMenu.ResumeButton else nil)
+		local current = openScreenName()
+		if current then
+			selectForGamepad(screens[current]:SelectionTarget())
+		else
+			selectForGamepad(if pauseMenu and pauseMenu.IsOpen then pauseMenu.ResumeButton else nil)
+		end
 	end
 end
 
--- tab: optional ("Inventory" | "Journal" | "Settings" | "Controls")
+-- tab: optional ("Settings" | "Controls")
 -- Returns whether the pause menu is open afterwards (false if it failed to build).
 function UIController.OpenPause(tab: string?): boolean
 	if not pauseMenu then
 		return false
 	end
 	if not pauseMenu.IsOpen then
+		for name in screens do
+			closeScreen(name)
+		end
 		pauseMenu:Open(tab)
 		setModal("Pause", true)
 		selectForGamepad(pauseMenu.ResumeButton)
@@ -161,7 +295,7 @@ function UIController.OpenPause(tab: string?): boolean
 	return true
 end
 
-local function closePause()
+closePause = function()
 	if pauseMenu and pauseMenu.IsOpen then
 		pauseMenu:Close()
 		setModal("Pause", false)
@@ -171,8 +305,11 @@ local function closePause()
 end
 
 closeTopModal = function()
+	local current = openScreenName()
 	if reader and reader.IsOpen then
 		closeDocument()
+	elseif current then
+		closeScreen(current)
 	elseif pauseMenu and pauseMenu.IsOpen then
 		closePause()
 	end
@@ -189,6 +326,7 @@ local function addToJournal(documentId: string)
 		end
 	end
 	table.insert(journal, { Id = documentId, Title = "doc." .. documentId .. ".title" })
+	refreshScreen("Journal")
 end
 
 function UIController.OpenDocument(documentId: string)
@@ -379,22 +517,27 @@ end
 local function inventoryData()
 	local items = personalItems()
 	local equipped = player:GetAttribute(Attr.EquippedItem)
-	local groups, byCategory = {}, {}
+	local list = {}
 	for _, entry in InventoryModel.Sorted(Items, items, InventoryConfig.CategoryOrder) do
 		local definition = Items[entry.Id]
-		local group = byCategory[definition.Category]
-		if not group then
-			group = { Category = "inv.category." .. string.lower(definition.Category), Items = {} }
-			byCategory[definition.Category] = group
-			table.insert(groups, group)
+		-- one tile per stack: a stack of up to MaxStack items takes one slot
+		local stacks = {}
+		local maxStack = math.max(definition.MaxStack or 1, 1)
+		local left = entry.Count
+		while left > 0 do
+			table.insert(stacks, math.min(left, maxStack))
+			left -= maxStack
 		end
 		local use = definition.Use
-		table.insert(group.Items, {
+		table.insert(list, {
 			Id = entry.Id,
 			Count = entry.Count,
+			Stacks = stacks,
 			Name = "item." .. entry.Id,
 			Desc = "item." .. entry.Id .. ".desc",
 			DescArgs = if use then { amount = use.Amount, charge = use.Charge } else nil,
+			Category = "inv.category." .. string.lower(definition.Category),
+			Color = definition.Color,
 			Use = use ~= nil,
 			Equip = definition.Weapon ~= nil,
 			Equipped = equipped == entry.Id,
@@ -414,7 +557,12 @@ local function inventoryData()
 	table.sort(partyIds)
 	for _, itemId in partyIds do
 		if state and state:GetAttribute(Attr.FlagPrefix .. "Item_" .. itemId) == true then
-			table.insert(party, { Name = "item." .. itemId, Desc = "item." .. itemId .. ".desc" })
+			table.insert(party, {
+				Id = itemId,
+				Name = "item." .. itemId,
+				Desc = "item." .. itemId .. ".desc",
+				Color = Items[itemId].Color,
+			})
 		end
 	end
 
@@ -423,30 +571,13 @@ local function inventoryData()
 		Slots = InventoryConfig.Slots,
 		Weapon = if type(equipped) == "string" and Items[equipped] then "item." .. equipped else nil,
 		MedicalKey = actionKeyName("UseMedical"),
-		Groups = groups,
+		Items = list,
 		Party = party,
 	}
 end
 
 local function refreshInventoryPage()
-	if pauseMenu then
-		pauseMenu:RefreshInventory()
-	end
-end
-
-local function toggleInventory()
-	if not pauseMenu or (reader and reader.IsOpen) then
-		return
-	end
-	if pauseMenu.IsOpen then
-		if pauseMenu.ActiveTab == "Inventory" then
-			closePause()
-		else
-			pauseMenu:ShowTab("Inventory")
-		end
-	elseif isInGame() then
-		UIController.OpenPause("Inventory")
-	end
+	refreshScreen("Inventory")
 end
 
 -- Item use progress bar for the own character.
@@ -482,6 +613,7 @@ local function watchSession()
 		if announce then
 			AudioController.Play("ObjectiveUpdated")
 		end
+		refreshScreen("Journal")
 	end
 
 	local function refreshParty()
@@ -530,6 +662,7 @@ local function watchSession()
 	local function refreshSides()
 		local active = QuestLogic.ReadSides(Quests, state:GetAttributes(), Attr)
 		hud:SetSideObjectives(active)
+		refreshScreen("Journal")
 	end
 	local sidePrefixes = { Attr.SideQuestPrefix, Attr.SideProgressPrefix, Attr.SideTotalPrefix, Attr.SideDonePrefix }
 	local partyItemPrefix = Attr.FlagPrefix .. "Item_"
@@ -631,7 +764,7 @@ function UIController.Start()
 			local rows = {}
 			for _, action in {
 				"Sprint", "Crouch", "Flashlight", "TogglePerspective",
-				"LightAttack", "HeavyAttack", "Block", "Dodge", "Inventory", "UseMedical", "Pause",
+				"LightAttack", "HeavyAttack", "Block", "Dodge", "Inventory", "Journal", "UseMedical", "Pause",
 			} do
 				local binding = InputController.GetBindings()[action]
 				if binding then
@@ -645,22 +778,8 @@ function UIController.Start()
 			})
 			return rows
 		end,
-		GetJournal = journalData,
-		GetInventory = inventoryData,
-		UseItem = function(id)
-			closePause() -- the use takes a few seconds: show the world and the progress bar
-			NetClient.Fire("InventoryUse", id)
-		end,
-		EquipItem = function(id)
-			NetClient.Fire("InventoryEquip", id)
-		end,
-		DropItem = function(id)
-			NetClient.Fire("InventoryDrop", id, 1)
-		end,
-		OpenDocument = function(id)
-			closePause()
-			UIController.OpenDocument(id)
-		end,
+		OpenScreen = openScreen,
+		CanOpenScreens = isInGame, -- not from the main menu's settings
 		Resume = closePause,
 	}, "Blackwood " .. GameConfig.Version)
 	if built then
@@ -674,7 +793,54 @@ function UIController.Start()
 		end
 	end)
 
-	-- mobile pause button (Pause has no on-screen CAS button)
+	-- the inventory and journal screens, each built in isolation like the pause menu
+	local screenBuilders = {
+		Inventory = function()
+			return InventoryScreen.new(overlay, {
+				GetInventory = inventoryData,
+				UseItem = function(id)
+					closeScreen("Inventory") -- the use takes a few seconds: show the world and the bar
+					NetClient.Fire("InventoryUse", id)
+				end,
+				EquipItem = function(id)
+					NetClient.Fire("InventoryEquip", id)
+				end,
+				DropItem = function(id)
+					NetClient.Fire("InventoryDrop", id, 1)
+				end,
+				Switch = openScreen,
+				Close = function()
+					closeScreen("Inventory")
+				end,
+			})
+		end,
+		Journal = function()
+			return JournalScreen.new(overlay, {
+				GetJournal = journalData,
+				OpenDocument = UIController.OpenDocument, -- on top of the journal
+				Switch = openScreen,
+				Close = function()
+					closeScreen("Journal")
+				end,
+			})
+		end,
+	}
+	for name, build in screenBuilders do
+		local ok, screen = pcall(build)
+		if ok then
+			screens[name] = screen
+		else
+			warn(("[UI] %s screen failed to build: %s"):format(name, tostring(screen)))
+		end
+	end
+	InputController.InputTypeChanged:Connect(function()
+		local current = openScreenName()
+		if current then
+			screens[current]:SetHint(screenHint(current))
+		end
+	end)
+
+	-- mobile buttons (Pause, Inventory and Journal have no on-screen CAS buttons)
 	if UserInputService.TouchEnabled then
 		local pauseButton = Button.new(hud.Frame, "II", function()
 			if pauseMenu and pauseMenu.IsOpen then
@@ -685,25 +851,35 @@ function UIController.Start()
 		end, { Size = UDim2.fromOffset(44, 44), Name = "PauseButton" })
 		pauseButton.AnchorPoint = Vector2.new(1, 0)
 		pauseButton.Position = UDim2.new(1, -16, 0, 64)
-		-- inventory (the Inventory action has no on-screen CAS button either)
-		local bagButton = Button.new(hud.Frame, "pause.tab.inventory", toggleInventory,
-			{ Size = UDim2.fromOffset(104, 44), Name = "InventoryButton", TextSize = 14 })
+		local bagButton = Button.new(hud.Frame, "pause.tab.inventory", function()
+			toggleScreen("Inventory")
+		end, { Size = UDim2.fromOffset(104, 44), Name = "InventoryButton", TextSize = 14 })
 		bagButton.AnchorPoint = Vector2.new(1, 0)
 		bagButton.Position = UDim2.new(1, -68, 0, 64)
+		local journalButton = Button.new(hud.Frame, "pause.tab.journal", function()
+			toggleScreen("Journal")
+		end, { Size = UDim2.fromOffset(104, 44), Name = "JournalButton", TextSize = 14 })
+		journalButton.AnchorPoint = Vector2.new(1, 0)
+		journalButton.Position = UDim2.new(1, -180, 0, 64)
 	end
 
-	InputController.Bind("Inventory", function(state)
-		if state == Enum.UserInputState.Begin then
-			toggleInventory()
-		end
-	end)
+	for name, action in SCREEN_KEYS do
+		InputController.Bind(action, function(state)
+			if state == Enum.UserInputState.Begin then
+				toggleScreen(name)
+			end
+		end)
+	end
 
 	InputController.Bind("Pause", function(state)
 		if state ~= Enum.UserInputState.Begin then
 			return
 		end
+		local current = openScreenName()
 		if reader.IsOpen then
 			closeDocument()
+		elseif current then
+			closeScreen(current)
 		elseif pauseMenu and pauseMenu.IsOpen then
 			closePause()
 		elseif isInGame() then

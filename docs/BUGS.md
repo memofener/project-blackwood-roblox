@@ -12,8 +12,10 @@ actual behaviour, and the place file or commit.
   the user: Chapter 1 steps 1 to 7 in single player, the world, **Phase 5 combat,
   multiplayer (Local Server) and gamepad all worked**. Not tested yet: phone (touch
   buttons, layouts), `Debug.ForceDaylight`, the Phase 5 unit test files (not reported),
-  and **all of Phase 6** (inventory, item use, crowbar, side quests, the new unit tests
-  `InventoryModel.spec` and `QuestLogic.spec`).
+  and **almost all of Phase 6** (item use, crowbar, side quests, the new unit tests
+  `InventoryModel.spec` and `QuestLogic.spec`). First Phase 6 report: the inventory
+  opened with the gamepad, not with I (fixed, not re-tested). The inventory and the
+  journal have since become screens of their own (not tested yet).
 - **Description:** The project is written without access to Studio or Rojo. Runtime API
   mistakes, layout problems and tuning issues are expected on the first Phase 6
   playtest, especially in the inventory tab, the use bar, dropped items and the new site
@@ -47,15 +49,17 @@ actual behaviour, and the place file or commit.
   they get the starter items (flashlight, one battery) again. Party story items are not
   affected (they are party flags). Saving comes with the save system in Phase 7.
 
-### B-028 Inventory tab on phone and with a gamepad untested
+### B-028 Inventory and journal screens untested on phone and with a gamepad
 
 - **Severity:** unknown (untested).
-- **Description:** The inventory tab with its Use / Equip / Drop buttons was laid out
-  without seeing it. On a phone, rows with long German item names or descriptions may
-  wrap or be cut off (see also B-014). Gamepad selection of the row buttons relies on
-  the default GUI navigation, which worked for the other tabs, but the inventory rows
-  are rebuilt on every change and the selection may jump back to the tab bar.
-- **Action:** check in the phone emulator and with a gamepad.
+- **Description:** Both screens were laid out without seeing them: the inventory as a
+  820 × 500 panel (slot grid and item details), the journal as an 860 × 520 notebook.
+  At the smallest UI scale (phones) they should fit, but long German item names may be
+  cut off in the slot tiles (the full name is in the details), and the notebook pages
+  may need scrolling. Gamepad: moving onto a tile shows its details, A jumps to its
+  buttons, L1 / R1 switch screens. The tiles are rebuilt on every inventory change;
+  the selection is put back on the same item, but this has not been seen working.
+- **Action:** check in the phone emulator and with a gamepad (TESTING.md).
 
 ### B-018 Combat and downed poses are placeholders
 
@@ -229,6 +233,15 @@ actual behaviour, and the place file or commit.
 
 ## Fixed after the first playtests (re-tested unless noted)
 
+- **Inventory did not open with I** (first Phase 6 report; the gamepad's D-pad left
+  worked). I is also the zoom key of Roblox's default camera. The camera module binds
+  it through ContextActionService at the same priority as ours, and binds it again
+  every time its controller restarts (our camera switches between Scriptable and
+  Custom), so the most recent binding, the camera's, swallowed the key. Bindings can
+  now be marked `HighPriority` in `Config/Keybinds` and are then bound at
+  `ContextActionPriority.High`; I (inventory) and J (journal) use it. **Not re-tested.**
+  At the same time, the inventory and the journal moved out of the pause menu into
+  screens of their own (user's request).
 - **Pause and settings menu would not open.** Phase 4 changed the settings row
   `UI/Components/Toggle.luau` to use `Localization`, but its `require` was missing. Building
   the pause menu errored, which stopped `UIController.Start` halfway: P and the

@@ -12,6 +12,9 @@
 	ContextActionService already ignores keys typed into a TextBox (chat).
 	Touch buttons of CombatOnly and OnDemand actions stay hidden until SetTouchButtonVisible
 	shows them.
+	Actions are bound at the Default priority. Bindings marked HighPriority are bound at
+	High, so a Roblox default binding of the same key (the camera's I / O zoom keys, bound
+	again whenever the camera module restarts) cannot swallow them.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -30,7 +33,8 @@ local InputController = {}
 InputController.InputTypeChanged = Signal.new() -- ("KeyboardMouse" | "Gamepad" | "Touch")
 
 local ACTION_PREFIX = "Blackwood_"
-local ALWAYS_ENABLED = { Pause = true, Inventory = true } -- keyboard shortcuts that also close their menu
+-- keyboard shortcuts that also work (and close or switch their screen) while a menu is open
+local ALWAYS_ENABLED = { Pause = true, Inventory = true, Journal = true }
 
 local handlers: { [string]: { (Enum.UserInputState) -> () } } = {}
 local held: { [string]: boolean } = {}
@@ -93,7 +97,10 @@ local function bindAction(action: string, binding)
 		table.insert(inputs, keyCode)
 	end
 	local name = ACTION_PREFIX .. action
-	ContextActionService:BindAction(name, function(_, state, input)
+	local priority = if binding.HighPriority
+		then Enum.ContextActionPriority.High.Value
+		else Enum.ContextActionPriority.Default.Value
+	ContextActionService:BindActionAtPriority(name, function(_, state, input)
 		if not gameplayEnabled then
 			-- While a menu is open, gamepad buttons belong to menu navigation (d-pad);
 			-- only keyboard shortcuts of always-enabled actions (Pause) still work.
@@ -104,7 +111,7 @@ local function bindAction(action: string, binding)
 		end
 		dispatch(action, state)
 		return Enum.ContextActionResult.Sink
-	end, binding.Touch == true, table.unpack(inputs))
+	end, binding.Touch == true, priority, table.unpack(inputs))
 	if binding.Touch then
 		ContextActionService:SetTitle(name, Localization.T(binding.Label))
 		if binding.TouchPosition then

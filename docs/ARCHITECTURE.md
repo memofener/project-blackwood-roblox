@@ -64,7 +64,8 @@ StarterPlayer
                   KeyNames (display names of keys and mouse buttons)
     Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Cinematic, Menu,
                   Dialogue, Tutorial, Flashlight, Environment, Combat, Enemy, Inventory
-    UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, DeathScreen,
+    UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, InventoryScreen,
+                  JournalScreen, DeathScreen,
                   DownedScreen, MainMenu, DialogueBox, HintPanel, Components/
   StarterCharacterScripts/Health           src/character (disables default regeneration)
 Workspace
@@ -205,7 +206,7 @@ Handlers then do the work: door tween, battery charge, document open plus party 
 | Enemy type, AI state, awareness, health, name | Enemy model attributes (`EnemyType`, `AIState`, `Awareness`, `Health`, `MaxHealth`, `NameKey`) | "?" / "!" markers and health bars; shared enemy health for all players |
 | NPC name shown, conversation available | NPC model attributes (`NameKey`, `DialogueId`) | The Talk prompt follows them |
 | Running conversation | `DialogueUpdate` messages per participant | Contains the player's own vote; late joiners of a party conversation get the current state |
-| Inventory counts, equipped weapon | `Player` attributes (`Inv_<itemId>` = count, `EquippedItem`) | Only the server writes them; the inventory tab, the quick heal button and every client's weapon display read them |
+| Inventory counts, equipped weapon | `Player` attributes (`Inv_<itemId>` = count, `EquippedItem`) | Only the server writes them; the inventory screen, the quick heal button and every client's weapon display read them |
 | Item being used and its timing | Character attributes (`UsingItem`, `UseStartedAt`, `UseEndsAt`, server time) | Progress bar; the client blocks combat input while it is set |
 | Party story items | SessionState flags (`Flag_Item_<itemId>`) | Belong to the whole party, late-join safe, usable as dialogue conditions |
 | Side quests | SessionState attributes (`Side_<id>` = step, `SideProgress_<id>`, `SideTotal_<id>`, `SideDone_<id>`) | Journal, HUD and recap for everyone, including late joiners |
@@ -344,8 +345,14 @@ re-checks everything (alive, standing, not in combat, item count).
 keeps one multiplier per source (`"Combat"`, `"Item"`) and publishes their product as the
 character's `SpeedMultiplier`. Sources are cleared on respawn and when going down.
 
-**Client.** The inventory is the first tab of the pause menu (`PauseMenu`, fed by
-`UIController` from the attributes). `InventoryController` adds the quick heal key and
+**Client.** The inventory and the journal are screens of their own, not pause menu tabs
+(`InventoryScreen`: slot grid and item details; `JournalScreen`: a notebook with tasks
+and documents; both fed by `UIController` from the replicated state, with a shared header
+`Components/ScreenTabs`). Only one is open at a time; L1 / R1 switch on a gamepad, I / J
+on a keyboard. A document opened from the journal lies above it (overlay ZIndex) and
+hands the gamepad selection back when closed. The inventory key I is bound above Roblox's
+defaults (`Keybinds` `HighPriority`): the default camera binds I for zooming every time
+its controller restarts (camera type changes), and would otherwise swallow the key. `InventoryController` adds the quick heal key and
 its touch button (shown only when hurt, standing and carrying medicine) and the
 inventory, heal and weapon tips. The HUD shows the use progress bar and the side quests
 under the main objective.
@@ -404,7 +411,7 @@ workflow in SETUP.md lets designers move to hand-built geometry without code cha
 | `InteractionController` | Custom prompt UI and touch / click forwarding |
 | `EnvironmentController` | Lighting from the clock and weather, zone fog, night, flicker and blink lights |
 | `AudioController` | One-shots, zone ambience crossfades, volumes (asset IDs pending) |
-| `UIController` | ScreenGuis, HUD wiring (objective from the quest state), notifications, document reader, pause menu with journal, downed and death screens, modal handling |
+| `UIController` | ScreenGuis, HUD wiring (objective from the quest state), notifications, document reader, inventory and journal screens, pause menu, downed and death screens, modal handling |
 | `CinematicController` | Story cutscenes and the menu camera flight, letterbox, fades, captions, chapter cards, hold-to-skip vote |
 | `MenuController` | Main menu and lobby: party list, ready / start, late-join recap and Join |
 | `DialogueController` | Conversation panel, continue and choice input, vote display |

@@ -239,9 +239,12 @@ Hilfreich für Phase 6 (Server, `NAME` durch deinen Roblox-Namen ersetzen):
    die Türen der Nachbarn (jede mit eigener Meldung). In Häusern, auf Straßen und auf
    Gehwegen wachsen keine Grashalme. Direkt um Häuser und Straßen herum kann ein bis zu
    4 Studs breiter Rand aus Blattgras (LeafyGrass, ohne Halme) liegen.
-5. **Pausenmenü:** P öffnet es mit *Tagebuch*, *Einstellungen* und *Steuerung*. Das
-   Tagebuch zeigt die Aufgaben der aktuellen Quest und die gelesenen Dokumente; Dokumente
-   lassen sich von dort erneut öffnen.
+5. **Pausenmenü:** P öffnet es mit *Einstellungen* und *Steuerung*, rechts daneben
+   zwei Knöpfe für *Inventar* und *Tagebuch*.
+   **Tagebuch** (eigener Bildschirm, Taste **J**): ein aufgeschlagenes Notizbuch. Links
+   stehen die Aufgaben der aktuellen Quest (erledigte durchgestrichen) und die
+   Nebenaufgaben, rechts die gelesenen Dokumente. Ein Dokument lässt sich von dort erneut
+   öffnen; es liegt über dem Tagebuch, und nach dem Schließen ist das Tagebuch wieder da.
 6. **Tod** (z. B. zwei Stürze von der Turmplattform): *DIR WIRD SCHWARZ VOR AUGEN*, ein
    Countdown, nach 6 s Wiedereinstieg im Haus.
 7. **Tageslicht schnell prüfen:** in der Befehlszeile des **Servers** ausführen:
@@ -340,20 +343,28 @@ Bürocontainer-Rätsel zusätzlich `SpawnAtNorthfield` (und `EnemiesFromStart`, 
 Wachen dabei sein sollen). Die Befehle zum Verletzen und Batterie-Leeren stehen oben
 unter *Abkürzungen für Studio*.
 
-**Tasten:** **I** öffnet das Inventar (Gamepad: Steuerkreuz links, Handy: Taschen-Knopf
-oben rechts), **H** heilt (Gamepad: Y). Beide stehen im Pausenmenü unter *Steuerung*.
+**Tasten:** **I** öffnet das Inventar (Gamepad: Steuerkreuz links, Handy: Knopf
+*Inventar* oben rechts), **J** das Tagebuch (Handy: Knopf *Tagebuch*), **H** heilt
+(Gamepad: Y). Alle stehen im Pausenmenü unter *Steuerung*. Inventar und Tagebuch sind
+eigene Bildschirme, nicht mehr Reiter im Pausenmenü.
 
 **Startausrüstung und Inventar:**
 
-1. Nach dem Start **I** drücken. Das Pausenmenü öffnet sich direkt auf dem ersten Reiter
-   **Inventar**. Erwartet:
-   - oben *„Plätze: 2/8“* und *„Waffe: Fäuste“*
-   - unter **Werkzeug** die *Taschenlampe* (ohne *Ablegen*-Knopf)
-   - unter **Vorräte** *Batterien* ×1 mit *Benutzen* und *Ablegen*
-   - jede Zeile mit einer kurzen Beschreibung
-2. **I** noch einmal (oder Esc / P) schließt das Menü wieder.
-3. Ethans Handy (nach dem Fund im Wald) steht unten unter **FÜR DIE GRUPPE** mit dem
-   Hinweis, dass wichtige Gegenstände der ganzen Gruppe gehören. Es belegt keinen Platz.
+1. Nach dem Start **I** drücken. Erwartet: ein eigener Bildschirm im Stil einer
+   Stofftasche (dunkelbraun, mit Naht am Rand):
+   - oben die Reiter **Inventar** (markiert) und **Tagebuch**, rechts ein Hinweis
+     *„[I] oder [E]: schließen · [J]: Tagebuch“* und ein **×**
+   - links *„Plätze: 2/8 · Waffe: Fäuste“* und darunter 8 Felder: *Taschenlampe* und
+     *Batterien*, jeweils mit einem Farbquadrat statt eines Bildes, dazu 6 leere Felder
+   - rechts die Beschreibung des ausgewählten Gegenstands (anfangs der erste) mit den
+     Knöpfen *Benutzen* und *Ablegen*; bei der Taschenlampe gibt es keinen Knopf
+2. Ein Feld anklicken: Es bekommt einen bernsteinfarbenen Rand, rechts erscheinen seine
+   Beschreibung und Knöpfe. Mehr als 6 Batterien belegen zwei Felder (Stapel zu 6).
+3. **I**, **E**, **P** oder das **×** schließen das Inventar. **J** wechselt direkt
+   zum Tagebuch, **I** von dort zurück. Esc öffnet weiterhin das Roblox-Menü.
+4. Ethans Handy (nach dem Fund im Wald) steht unter **FÜR DIE GRUPPE** als kleineres
+   Feld; ausgewählt zeigt es seine Beschreibung und den Hinweis, dass wichtige
+   Gegenstände der ganzen Gruppe gehören. Es belegt keinen Platz und hat keine Knöpfe.
 
 **Gegenstände aufheben:**
 
@@ -386,8 +397,8 @@ oben rechts), **H** heilt (Gamepad: Y). Beide stehen im Pausenmenü unter *Steue
    eine Wache): *„Unterbrochen: Verband“*, der Verband bleibt im Inventar.
 5. Bei vollem Leben: *„Du bist nicht verletzt.“* Ohne Heilmittel:
    *„Du hast nichts dabei, um dich zu verarzten.“*
-6. Dasselbe über das Inventar: *Benutzen* in der Verband-Zeile schließt das Menü und
-   startet den Balken.
+6. Dasselbe über das Inventar: Verband auswählen, *Benutzen*. Das Inventar schließt
+   sich, und der Balken startet.
 
 **Taschenlampe und Batterien:**
 
@@ -400,8 +411,9 @@ oben rechts), **H** heilt (Gamepad: Y). Beide stehen im Pausenmenü unter *Steue
 
 **Brechstange:**
 
-1. Im Inventar bei der Brechstange *Ausrüsten*: *„Ausgerüstet: Brechstange“*, die Zeile
-   zeigt **AUSGERÜSTET**, oben *„Waffe: Brechstange“*. Die Figur hält eine rote Stange
+1. Im Inventar die Brechstange auswählen, *Ausrüsten*: *„Ausgerüstet: Brechstange“*.
+   Ihr Feld bekommt unten einen bernsteinfarbenen Strich, die Beschreibung zeigt
+   **AUSGERÜSTET**, oben steht *„Waffe: Brechstange“*. Die Figur hält eine rote Stange
    in der rechten Hand (einfache Teile, Platzhalter).
 2. Schläge gegen eine Wache machen sichtbar mehr Schaden als mit Fäusten (×1,6) und
    reichen etwas weiter.
@@ -411,7 +423,8 @@ oben rechts), **H** heilt (Gamepad: Y). Beide stehen im Pausenmenü unter *Steue
 
 **Ablegen:**
 
-1. Im Inventar bei *Verband* auf *Ablegen*: *„Abgelegt: 1 × Verband“*. Vor dir liegt ein
+1. Im Inventar *Verband* auswählen, *Ablegen*: *„Abgelegt: 1 × Verband“*. Das Inventar
+   bleibt offen, der Verband bleibt ausgewählt, solange noch einer da ist. Vor dir liegt ein
    heller Block mit dem Aufheben-Hinweis *Verband*.
 2. Wieder aufheben geht wie bei jedem Fundstück. Nach 10 Minuten verschwindet ein
    abgelegter Gegenstand.
@@ -581,13 +594,17 @@ erkennt ihn beim Play automatisch.
    BUGS B-014).
    Die vier Kampfknöpfe erscheinen nur, solange eine Wache in der Nähe ist (Phase 5).
    Ihre Lage am Bildschirm ist ungeprüft.
-   Phase 6: Der Taschen-Knopf oben rechts öffnet das Inventar. Der Heilen-Knopf erscheint
-   nur, wenn du verletzt bist und ein Heilmittel dabeihast. Bitte prüfen, ob die
-   Inventar-Zeilen mit ihren Knöpfen auf den Bildschirm passen (BUGS B-028).
+   Phase 6: Oben rechts stehen *Tagebuch*, *Inventar* und **II**; sie öffnen und
+   schließen ihren Bildschirm. Der Heilen-Knopf erscheint nur, wenn du verletzt bist und
+   ein Heilmittel dabeihast. Bitte prüfen, ob Inventar (Felder, Beschreibung, Knöpfe) und
+   Tagebuch (beide Seiten) auf den Bildschirm passen (BUGS B-028).
 2. **Gamepad:** Das Menü wählt zuerst *Spiel starten* bzw. *Beitreten* aus. Antworten
    lassen sich mit dem Steuerkreuz auswählen und mit A bestätigen. B schließt den
    Dokumentenleser.
-   Phase 6: Steuerkreuz links öffnet und schließt das Inventar, Y heilt. Im Inventar
-   müssen sich *Benutzen*, *Ausrüsten* und *Ablegen* mit dem Steuerkreuz erreichen
-   lassen; bitte melden, falls die Auswahl nach einem Klick auf die Reiterleiste
-   zurückspringt (BUGS B-028).
+   Phase 6: Steuerkreuz links öffnet das Inventar, B schließt es, Y heilt.
+   - Mit dem Steuerkreuz von Feld zu Feld: Die Beschreibung rechts folgt der Auswahl.
+   - A auf einem Feld springt zu seinen Knöpfen (*Benutzen*, *Ausrüsten*, *Ablegen*).
+   - Nach *Ablegen* oder *Ausrüsten* bleibt die Auswahl auf dem Gegenstand.
+   - **L1 / R1** wechseln zwischen Inventar und Tagebuch; im Tagebuch wählt das
+     Steuerkreuz die Dokumente, A öffnet eines, B schließt es wieder.
+   Bitte melden, wenn die Auswahl verloren geht oder springt (BUGS B-028).

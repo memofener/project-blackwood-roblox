@@ -5,6 +5,10 @@
 	hidden until their controller shows them (e.g. UseMedical while hurt and carrying medicine).
 	Keyboard entries are KeyCodes or mouse buttons (Enum.UserInputType.MouseButton1/2).
 	Label is a localization key (Shared/Localization).
+	HighPriority = true binds above Roblox's own default bindings (ContextActionService
+	priority High): needed where a key is also a Roblox default, e.g. I (camera zoom).
+	GamepadNote (localization key) replaces the gamepad column in the controls list for
+	actions without a gamepad button of their own.
 	Interact is not listed: ProximityPrompts handle it (Config/Interaction).
 ]]
 
@@ -70,12 +74,25 @@ return {
 		TouchPosition = UDim2.new(1, -300, 1, -150),
 		CombatOnly = true,
 	},
-	-- Inventory (Phase 6). Mobile opens the inventory with the bag button in the HUD.
+	-- Inventory and journal: screens of their own. Mobile opens them with the buttons in
+	-- the HUD. I is also the default camera's zoom-in key: the camera module binds it after
+	-- us at the same priority and would swallow it, hence HighPriority.
 	Inventory = {
 		Label = "action.inventory",
 		Keyboard = { Enum.KeyCode.I },
 		Gamepad = { Enum.KeyCode.DPadLeft },
 		Touch = false,
+		HighPriority = true,
+	},
+	-- Every gamepad button is taken during play: gamepads switch to the journal from the
+	-- inventory with L1 / R1.
+	Journal = {
+		Label = "action.journal",
+		Keyboard = { Enum.KeyCode.J },
+		Gamepad = {},
+		Touch = false,
+		HighPriority = true,
+		GamepadNote = "controls.journal_gamepad",
 	},
 	UseMedical = {
 		Label = "action.use_medical",

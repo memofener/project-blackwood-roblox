@@ -84,8 +84,8 @@ Code complete, **not tested in Studio**. Only the static checker
 | Full QuestService: side quests next to the main quest, rewards | 🟡 One main track plus any number of side tracks; side quests start by trigger event, dialogue effect or code; rewards go to every player in the game, leftovers are dropped at their feet |
 | Side missions | 🟡 *Millies Lieferung* [Millie's Delivery] (crate from the gas station, started in Millie's dialogue) and *Das Büro an Schacht 2* [The Shaft 2 Office] (Northfield site office, pried open with the crowbar, night-shift roster document) |
 | Dialogue conditions on inventory and side missions | 🟡 `Item`, `NoItem`, `QuestActive`, `QuestDone`, `QuestNotStarted`; effects `GiveItem`, `TakeItem`, `StartQuest`, `RewardItems` |
-| Inventory screen | 🟡 First tab of the pause menu (I / D-pad left / bag button): items by category, Use / Equip / Drop, party items, weapon line |
-| Journal and HUD | 🟡 Side quests in the journal (running and finished) and under the main objective on the HUD |
+| Inventory screen | 🟡 A screen of its own (I / D-pad left / touch button): slot grid with one tile per stack, item details with Use / Equip / Drop, party items, weapon line. Opening it works with a gamepad (user's test); the I key fix is untested |
+| Journal and HUD | 🟡 The journal is a screen of its own too (J, L1 / R1 from the inventory, touch button): a notebook with tasks and side quests (running and finished) and the documents. Side quests also appear under the main objective on the HUD |
 
 Placeholders: no bandaging or item animations; the crowbar, bandage, kit and crate are
 primitive parts; the new sound slots are empty; items have no icons. The inventory is

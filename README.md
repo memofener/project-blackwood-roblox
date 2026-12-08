@@ -24,12 +24,12 @@ together.
 
 | Area | Implemented |
 | --- | --- |
-| Inventory | Per player: 8 slots, stacks, five categories (weapons, tools, medicine, supplies, important items), a tab in the pause menu (I / D-pad left / bag button) with Use, Equip and Drop |
+| Inventory | Per player: 8 slots, stacks, five categories (weapons, tools, medicine, supplies, important items), a screen of its own (I / D-pad left / touch button) with a slot grid and Use, Equip and Drop |
 | Items | Flashlight and batteries (now items; an empty light loads a battery when you press F), bandages and first aid kits (timed use, cancelled by damage, quick heal on H / Y), a crowbar as a melee weapon that also pries locked doors |
 | Party items | Story items (Ethan's phone, Millie's crate) belong to the whole party, take no slot and cannot be dropped |
 | Quests | Side quests next to the main quest, started by places, dialogue or the story, with rewards for every player; two side quests in Chapter 1: *Millies Lieferung* and *Das Büro an Schacht 2* (a new enterable site office with a document) |
 | Dialogue | Choices can depend on items and quests; dialogue can start quests and take or give items |
-| UI | Use progress bar, side quests on the HUD and in the journal, tips for the inventory, healing and the crowbar |
+| UI | The journal as a screen of its own (J): a notebook with tasks, side quests and documents; use progress bar, side quests on the HUD, tips for the inventory, healing and the crowbar |
 
 Placeholders: no item animations or icons, item models are primitive parts, the new sound
 slots are empty. The inventory is not saved yet (Phase 7).
@@ -111,9 +111,10 @@ Full instructions, including a workflow without Rojo, are in [docs/SETUP.md](doc
 | Heavy attack | Right mouse button | R2 | Button (near guards) |
 | Block (hold) | Q | L1 | Button (near guards) |
 | Dodge | R (+ direction) | L2 | Button (near guards) |
-| Inventory | I | D-pad left | Bag button |
+| Inventory | I | D-pad left | Button |
+| Journal | J | D-pad left, then R1 | Button |
 | Heal (best medical item) | H | Y | Button (when hurt) |
-| Pause / settings / journal | P | D-pad right | II button |
+| Pause / settings | P | D-pad right | II button |
 | Dialogue: continue | E, Space, Enter, click | A | Tap the panel |
 | Dialogue: choose | 1–4, click | D-pad + A | Tap |
 | Skip cutscene (vote) | Hold Space or Enter | Hold A | Tap the button |

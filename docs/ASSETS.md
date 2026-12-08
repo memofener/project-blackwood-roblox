@@ -119,9 +119,10 @@ looks at them (BUGS.md).
 - **Fonts:** Roblox built-in fonts only: SpecialElite, Gotham, PatrickHand and Merriweather
   in the UI, plus Garamond on some shop signs.
 - **Icons:** none yet. The HUD uses text labels; enemy markers are the text characters
-  "?" and "!". The inventory (Phase 6) lists items as text rows with a description;
-  an icon per item (flashlight, batteries, bandage, first aid kit, crowbar, Ethan's
-  phone, Millie's crate) and a bag icon for the touch button would help a lot. The map
+  "?" and "!". The inventory screen (Phase 6) shows each item as a tile with a coloured
+  square in place of an icon. An icon per item (flashlight, batteries, bandage, first
+  aid kit, crowbar, Ethan's phone, Millie's crate) would replace those squares; bag and
+  notebook icons would suit the touch buttons for the inventory and the journal. The map
   needs an icon set too.
 - **Vignettes:** built from UIGradients, with no image assets.
 - **Map:** needs an illustrated or rendered map image (not scheduled yet; was planned

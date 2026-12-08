@@ -53,7 +53,7 @@ local HINT_ACTIONS = {
 	flashlight = "Flashlight",
 	sprint = "Sprint",
 	crouch = "Crouch",
-	journal = "Pause",
+	journal = "Journal",
 	perspective = "TogglePerspective",
 	stealth = "Crouch",
 	attack = "LightAttack",
@@ -82,7 +82,10 @@ local function keyName(action: string): string
 	end
 	if kind == "Gamepad" then
 		local button = (binding.Gamepad or {})[1]
-		return if button then KeyNames.Gamepad(button) else "?"
+		if button then
+			return KeyNames.Gamepad(button)
+		end
+		return if binding.GamepadNote then Localization.T(binding.GamepadNote) else "?"
 	end
 	local input = (binding.Keyboard or {})[1]
 	return if input then KeyNames.Keyboard(input) else "?"
