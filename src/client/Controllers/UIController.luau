@@ -214,9 +214,18 @@ end
 
 local closePause: () -> ()
 
+local missingWarned: { [string]: boolean } = {}
+
 openScreen = function(name: string)
 	local screen = screens[name]
-	if not screen or screen.IsOpen or not isInGame() then
+	if not screen then
+		if not missingWarned[name] then
+			missingWarned[name] = true
+			warn(("[UI] the %s screen is not available (it failed to build, see the warning at start)"):format(name))
+		end
+		return
+	end
+	if screen.IsOpen or not isInGame() then
 		return
 	end
 	local other = OTHER_SCREEN[name]

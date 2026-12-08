@@ -238,8 +238,15 @@ actual behaviour, and the place file or commit.
   it through ContextActionService at the same priority as ours, and binds it again
   every time its controller restarts (our camera switches between Scriptable and
   Custom), so the most recent binding, the camera's, swallowed the key. Bindings can
-  now be marked `HighPriority` in `Config/Keybinds` and are then bound at
-  `ContextActionPriority.High`; I (inventory) and J (journal) use it. **Not re-tested.**
+  now be marked `HighPriority` in `Config/Keybinds`; I (inventory) and J (journal) use
+  it. **First fix failed** (second report: J worked, I still did not), so something
+  binds I at High priority or above. Second fix: `HighPriority` now binds at High + 1000,
+  and the keyboard keys of these actions have a fallback through
+  `UserInputService.InputBegan` that fires the action if our ContextActionService
+  handler never saw the press; it warns once
+  `[Input] Inventory: key I did not reach ContextActionService … using the fallback`.
+  `[UI] the Inventory screen is not available …` would mean the screen failed to build
+  instead. **Not re-tested.**
   At the same time, the inventory and the journal moved out of the pause menu into
   screens of their own (user's request).
 - **Pause and settings menu would not open.** Phase 4 changed the settings row
