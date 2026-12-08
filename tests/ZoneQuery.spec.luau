@@ -52,6 +52,18 @@ return function(t)
 			end
 		end)
 
+		t.it("die Orte im Osten liegen in ihren Zonen (Phase 8a)", function()
+			local research = WorldLayout.ResearchSite
+			expect(ZoneQuery.Find(Zones, research.Booth + Vector3.new(0, 3, 0)).Id).toBe("ResearchSite")
+			for _, guard in research.Guards do
+				expect(ZoneQuery.Find(Zones, guard.Post + Vector3.new(0, 3, 0)).Id).toBe("ResearchSite")
+			end
+			local mill = WorldLayout.Industrial.Sawmill
+			local millCenter = Vector3.new((mill.MinX + mill.MaxX) / 2, 3, (mill.MinZ + mill.MaxZ) / 2)
+			expect(ZoneQuery.Find(Zones, millCenter).Id).toBe("Industrial")
+			expect(ZoneQuery.Find(Zones, Vector3.new(WorldLayout.Route9.EndX - 10, 3, 0)).Id).toBe("Route9")
+		end)
+
 		t.it("die Lichtung am Turm liegt in der Zone RangerLookout", function()
 			local zone = ZoneQuery.Find(Zones, WorldLayout.RangerLookout.Center + Vector3.new(0, 3, 0))
 			expect(zone.Id).toBe("RangerLookout")

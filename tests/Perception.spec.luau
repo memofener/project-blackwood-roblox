@@ -70,6 +70,21 @@ return function(t)
 		t.it("Ducken halbiert die Weite (in diesem Testwert)", function()
 			expect(Perception.SightRange(vision, context({ Daylight = 0, Crouching = true }))).toBeNear(15)
 		end)
+
+		t.it("schlechtes Wetter verkürzt die Weite (Phase 8a)", function()
+			expect(Perception.SightRange(vision, context({ WeatherSight = 0.7 }))).toBeNear(42)
+			expect(Perception.SightRange(vision, context({ Daylight = 0, WeatherSight = 0.5 }))).toBeNear(15)
+		end)
+
+		t.it("ohne Wetterangabe bleibt die Weite unverändert, mehr als 1 wird nicht angerechnet", function()
+			expect(Perception.SightRange(vision, context({ WeatherSight = nil }))).toBeNear(60)
+			expect(Perception.SightRange(vision, context({ WeatherSight = 1.5 }))).toBeNear(60)
+		end)
+
+		t.it("ganz nah wird man auch im Sturm bemerkt", function()
+			expect(Perception.CanSee(vision, context({ Distance = 4, WeatherSight = 0.1 }))).toBeTrue()
+			expect(Perception.CanSee(vision, context({ Distance = 40, WeatherSight = 0.5 }))).toBeFalse()
+		end)
 	end)
 
 	t.describe("Perception: Sehen", function()
@@ -124,6 +139,14 @@ return function(t)
 
 		t.it("wer stillsteht, macht keine Schritte", function()
 			expect(Perception.FootstepRadius(footsteps, "Sprint", 0.4, false)).toBe(0)
+		end)
+
+		t.it("Regen übertönt Geräusche: der Radius schrumpft mit dem Wetter (Phase 8a)", function()
+			expect(Perception.WeatherRadius(20, 0.65)).toBeNear(13)
+			expect(Perception.WeatherRadius(20, 1)).toBeNear(20)
+			expect(Perception.WeatherRadius(20, 2)).toBeNear(20)
+			local hearing = { Multiplier = 1 }
+			expect(Perception.CanHear(hearing, Perception.WeatherRadius(16, 0.5), 10)).toBeFalse()
 		end)
 
 		t.it("ein Geräusch wird innerhalb seines Radius gehört", function()

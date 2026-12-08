@@ -76,6 +76,7 @@ local LIGHT_CHECK_INTERVAL = 5
 
 local GROUPS = {
 	northfield = WorldLayout.NorthfieldSite.Guards,
+	research = WorldLayout.ResearchSite.Guards, -- Blackwood Research perimeter (Phase 8a)
 }
 
 local EnemyService = {}
@@ -214,8 +215,10 @@ local function clearWalk(enemy: Enemy, to: Vector3): boolean
 	return true
 end
 
+local LIT_AREAS = WorldLayout.LitAreas()
+
 local function inLitArea(position: Vector3): boolean
-	for _, area in WorldLayout.NorthfieldSite.LitAreas do
+	for _, area in LIT_AREAS do
 		if flatDistance(position, area.Position) <= area.Radius then
 			return true
 		end
@@ -660,6 +663,9 @@ end
 
 --[[ Thinking ------------------------------------------------------------------------- ]]
 
+-- Weather factors of this think (Config/Environment Weather, blended by EnvironmentService).
+type Weather = { Sight: number, Hearing: number }
+
 type Seen = {
 	Player: Player,
 	Root: BasePart,
@@ -669,7 +675,7 @@ type Seen = {
 	Heard: boolean,
 }
 
-local function perceive(enemy: Enemy, daylight: number): { [Player]: Seen }
+local function perceive(enemy: Enemy, daylight: number, weather: Weather): { [Player]: Seen }
 	local def = enemy.Def
 	local vision = def.Vision
 	local root = enemy.Root
@@ -699,6 +705,7 @@ local function perceive(enemy: Enemy, daylight: number): { [Player]: Seen }
 			FlashlightOn = character:GetAttribute(Attr.FlashlightOn) == true,
 			Daylight = daylight,
 			Lit = inLitArea(playerRoot.Position),
+			WeatherSight = weather.Sight,
 		}
 		-- the ray is the expensive part: only cast it when the target could be seen at all
 		local inReach = distance <= vision.CloseRange
@@ -710,7 +717,9 @@ local function perceive(enemy: Enemy, daylight: number): { [Player]: Seen }
 		end
 		local velocity = playerRoot.AssemblyLinearVelocity
 		local moving = Vector3.new(velocity.X, 0, velocity.Z).Magnitude > MovementConfig.MovingSpeedThreshold
-		local radius = Perception.FootstepRadius(CombatConfig.Footsteps, mode, MovementConfig.Crouch.NoiseMultiplier, moving)
+		local radius = Perception.WeatherRadius(
+			Perception.FootstepRadius(CombatConfig.Footsteps, mode, MovementConfig.Crouch.NoiseMultiplier, moving),
+			weather.Hearing)
 		result[player] = {
 			Player = player,
 			Root = playerRoot,
@@ -876,7 +885,7 @@ local function act(enemy: Enemy, info: Seen?, now: number)
 	end
 end
 
-local function think(enemy: Enemy, now: number, daylight: number, night: boolean)
+local function think(enemy: Enemy, now: number, daylight: number, night: boolean, weather: Weather)
 	local dt = math.min(now - enemy.LastThink, 1)
 	enemy.LastThink = now
 	local def = enemy.Def
@@ -904,7 +913,7 @@ local function think(enemy: Enemy, now: number, daylight: number, night: boolean
 	end
 	enemy.NextThink = now + THINK_INTERVAL
 
-	local seen = perceive(enemy, daylight)
+	local seen = perceive(enemy, daylight, weather)
 	local info = updateKnowledge(enemy, seen, dt, now)
 
 	local post = enemy.Placement.Post
@@ -971,6 +980,10 @@ local function loop()
 		wasPaused = false
 		local daylight = Perception.Daylight(EnvironmentService.GetClockTime())
 		local night = EnvironmentService.IsNight()
+		local weather: Weather = {
+			Sight = EnvironmentService.GetWeatherFactor("Sight", 1),
+			Hearing = EnvironmentService.GetWeatherFactor("Hearing", 1),
+		}
 		local due = {}
 		for _, enemy in enemies do
 			if now >= enemy.NextThink then
@@ -979,7 +992,7 @@ local function loop()
 		end
 		for _, enemy in due do
 			if enemies[enemy.Id] == enemy then
-				local ok, err = pcall(think, enemy, now, daylight, night)
+				local ok, err = pcall(think, enemy, now, daylight, night, weather)
 				if not ok then
 					warn(("[EnemyService] enemy #%d failed to think: %s"):format(enemy.Id, tostring(err)))
 					enemy.NextThink = now + 1
@@ -1007,6 +1020,26 @@ end
 
 function EnemyService.IsGroupActive(group: string): boolean
 	return activeGroups[group] == true
+end
+
+--[[
+	Sends the calm guards of a group within `radius` of `position` to look at it, as if they
+	had heard something there (security camera alarm, Phase 8a). Guards that are already
+	chasing or searching keep doing that. Returns how many guards were sent.
+]]
+function EnemyService.AlertGroup(group: string, position: Vector3, radius: number): number
+	local now = os.clock()
+	local sent = 0
+	for _, enemy in enemies do
+		if enemy.Group == group and enemy.State ~= S.Dead and EnemyBrain.IsCalm(enemy.State)
+			and flatDistance(enemy.Root.Position, position) <= radius then
+			enemy.SuspiciousPoint = position
+			enemy.Awareness = math.max(enemy.Awareness, enemy.Def.Hearing.AwarenessOnNoise)
+			enemy.NextThink = math.min(enemy.NextThink, now)
+			sent += 1
+		end
+	end
+	return sent
 end
 
 -- Every active group back to its posts with full health.
@@ -1042,7 +1075,8 @@ function EnemyService.Init()
 		end,
 	})
 
-	CombatService.NoiseMade:Connect(function(position: Vector3, radius: number)
+	CombatService.NoiseMade:Connect(function(position: Vector3, noiseRadius: number)
+		local radius = Perception.WeatherRadius(noiseRadius, EnvironmentService.GetWeatherFactor("Hearing", 1))
 		for _, enemy in enemies do
 			if enemy.State ~= S.Dead
 				and Perception.CanHear(enemy.Def.Hearing, radius, (enemy.Root.Position - position).Magnitude) then
@@ -1073,6 +1107,7 @@ function EnemyService.Start()
 	if RunService:IsStudio() and GameConfig.Debug.EnemiesFromStart then
 		WorldService.WaitUntilReady()
 		EnemyService.SetGroupActive("northfield", true)
+		EnemyService.SetGroupActive("research", true)
 	end
 end
 

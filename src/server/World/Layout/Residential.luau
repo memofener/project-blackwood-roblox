@@ -249,7 +249,7 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 		rgb(150, 148, 142))
 	Box(model, cf * CFrame.new(width / 2 + 6, 0.05, -setback / 2 + 2), Vector3.new(10, 0.3, setback + 4), M.Concrete,
 		rgb(140, 138, 132))
-	Props.ParkedCar(model, cf * CFrame.new(width / 2 + 6, 0.2, -6), rgb(60, 66, 76))
+	-- the driveway's car is the party's drivable pickup (WorldLayout.Vehicles, VehicleService)
 	Props.Mailbox(model, cf * CFrame.new(-11, 0, -setback + 1.5))
 	Props.Fence(model, cf:PointToWorldSpace(Vector3.new(-width / 2, 0, depth + 14)),
 		cf:PointToWorldSpace(Vector3.new(width / 2, 0, depth + 14)))

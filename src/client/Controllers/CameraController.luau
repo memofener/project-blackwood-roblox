@@ -20,6 +20,11 @@
 	Cinematic mode (SetCinematic): CinematicController owns the camera (cutscenes, main
 	menu background). This controller then only manages the mouse cursor and hands the
 	camera back to the character afterwards.
+
+	Vehicle mode (SetVehicle, Phase 8a): while seated in a vehicle the shoulder offset,
+	crouch height and bobbing fade out, third person zooms further out, and the field of
+	view widens with speed. The driver's camera follows the VehicleSeat (Roblox's default
+	vehicle camera: it swings in behind the vehicle).
 ]]
 
 local Players = game:GetService("Players")
@@ -62,6 +67,8 @@ local cameraOffset = Vector3.zero
 local fieldOfView = CameraConfig.FOV.Default
 local bodyParts: { BasePart } = {}
 local cinematic = false
+local vehicleSeat: BasePart? = nil -- the seat while riding a vehicle (SetVehicle)
+local vehicleDriver = false
 
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -83,14 +90,16 @@ local function applyPerspective()
 	end
 	player.CameraMode = Enum.CameraMode.Classic
 	-- pin the zoom to the default distance for a moment, then allow the normal range
-	player.CameraMinZoomDistance = Third.DefaultDistance
-	player.CameraMaxZoomDistance = Third.DefaultDistance
+	-- (further out while riding a vehicle)
+	local ranges = if vehicleSeat then CameraConfig.Vehicle else Third
+	player.CameraMinZoomDistance = ranges.DefaultDistance
+	player.CameraMaxZoomDistance = ranges.DefaultDistance
 	local token = {}
 	zoomToken = token
 	task.delay(0.2, function()
 		if zoomToken == token then
-			player.CameraMinZoomDistance = Third.MinDistance
-			player.CameraMaxZoomDistance = Third.MaxDistance
+			player.CameraMinZoomDistance = ranges.MinDistance
+			player.CameraMaxZoomDistance = ranges.MaxDistance
 		end
 	end)
 end
@@ -129,7 +138,9 @@ function CameraController.SetCinematic(active: boolean)
 		camera.CameraType = Enum.CameraType.Custom
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid then
+		if vehicleDriver and vehicleSeat and vehicleSeat.Parent then
+			camera.CameraSubject = vehicleSeat
+		elseif humanoid then
 			camera.CameraSubject = humanoid
 		end
 		applyPerspective()
@@ -137,6 +148,32 @@ function CameraController.SetCinematic(active: boolean)
 end
 
 -- Adds camera trauma (0..1). Shake strength is trauma squared; it decays over time.
+-- Riding a vehicle (seat = the seat sat in) or not (nil). driver: the seat is the
+-- VehicleSeat, so the camera follows the vehicle.
+function CameraController.SetVehicle(seat: BasePart?, driver: boolean)
+	if seat == vehicleSeat and driver == vehicleDriver then
+		return
+	end
+	vehicleSeat = seat
+	vehicleDriver = driver and seat ~= nil
+	if cinematic then
+		return -- SetCinematic(false) restores the subject and perspective later
+	end
+	local camera = workspace.CurrentCamera
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if vehicleDriver and seat then
+		camera.CameraSubject = seat
+	elseif humanoid then
+		camera.CameraSubject = humanoid
+	end
+	applyPerspective()
+end
+
+function CameraController.IsInVehicle(): boolean
+	return vehicleSeat ~= nil
+end
+
 function CameraController.Shake(amount: number)
 	trauma = math.clamp(trauma + amount, 0, 1)
 end
@@ -203,12 +240,13 @@ local function afterCamera(dt: number)
 	end
 
 	local mode = MovementController.GetMode()
+	local riding = vehicleSeat ~= nil
 
 	-- crouch height and first-person eye position (applied by the default camera)
 	if humanoid then
 		local target = Vector3.new(
 			0,
-			if mode == States.Crouch then MovementConfig.Crouch.CameraOffsetY else 0,
+			if mode == States.Crouch and not riding then MovementConfig.Crouch.CameraOffsetY else 0,
 			if perspective == "First" then CameraConfig.FirstPerson.ForwardOffset else 0
 		)
 		cameraOffset = cameraOffset:Lerp(target, blend(CameraConfig.OffsetBlendSpeed, dt))
@@ -216,7 +254,8 @@ local function afterCamera(dt: number)
 	end
 
 	-- over-the-shoulder offset, shortened if it would push the camera into a wall
-	shoulderBlend += ((if perspective == "Third" then 1 else 0) - shoulderBlend) * blend(CameraConfig.OffsetBlendSpeed, dt)
+	local shoulderTarget = if perspective == "Third" and not riding then 1 else 0
+	shoulderBlend += (shoulderTarget - shoulderBlend) * blend(CameraConfig.OffsetBlendSpeed, dt)
 	local offset = Vector3.zero
 	if shoulderBlend > 0.01 and character then
 		offset = Third.ShoulderOffset * shoulderBlend
@@ -240,7 +279,7 @@ local function afterCamera(dt: number)
 		speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	end
 	local grounded = humanoid ~= nil and humanoid.FloorMaterial ~= Enum.Material.Air
-	local bobbing = SettingsController.Get("ViewBobbing") and grounded and speed > 1
+	local bobbing = SettingsController.Get("ViewBobbing") and grounded and speed > 1 and not riding
 	bobWeight += ((if bobbing then 1 else 0) - bobWeight) * blend(8, dt)
 	local amplitude = if mode == States.Sprint then Bobbing.SprintAmplitude else Bobbing.WalkAmplitude
 	if mode == States.Crouch then
@@ -277,7 +316,9 @@ local function afterCamera(dt: number)
 
 	-- field of view
 	local targetFov = SettingsController.Get("FieldOfView")
-	if mode == States.Sprint and speed > MovementConfig.MovingSpeedThreshold then
+	if riding then
+		targetFov += CameraConfig.Vehicle.FovBoost * math.clamp(speed / CameraConfig.Vehicle.FovBoostSpeed, 0, 1)
+	elseif mode == States.Sprint and speed > MovementConfig.MovingSpeedThreshold then
 		targetFov += CameraConfig.FOV.SprintBoost
 	end
 	fieldOfView += (targetFov - fieldOfView) * blend(CameraConfig.FOV.BlendSpeed, dt)

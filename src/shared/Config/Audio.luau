@@ -50,6 +50,21 @@ return {
 		PryOpen = { SoundId = "", Volume = 0.8, Group = "SFX" },
 		ItemEquip = { SoundId = "", Volume = 0.5, Group = "SFX" },
 		UseMedical = { SoundId = "", Volume = 0.6, Group = "SFX" },
+		-- weather (Phase 8a): thunder plays without a position, loudness by distance
+		ThunderNear = { SoundId = "", Volume = 0.9, Group = "Ambience" },
+		ThunderFar = { SoundId = "", Volume = 0.7, Group = "Ambience" },
+		-- vehicles (Phase 8a)
+		VehicleHorn = { SoundId = "", Volume = 0.9, Group = "SFX" },
+		VehicleDoor = { SoundId = "", Volume = 0.6, Group = "SFX" },
+		-- Blackwood Research security cameras (Phase 8a)
+		CameraSpotted = { SoundId = "", Volume = 0.7, Group = "SFX" },
+		CameraAlarm = { SoundId = "", Volume = 0.9, Group = "SFX" },
+	},
+
+	-- Looping sounds that controllers start and steer themselves (AudioController.CreateLoop).
+	Loops = {
+		Rain = { SoundId = "", Volume = 0.6, Group = "Ambience" }, -- WeatherController
+		Engine = { SoundId = "", Volume = 0.55, Group = "SFX" }, -- VehicleController, per vehicle
 	},
 
 	-- Looping ambience per zone id (Data/Zones). Crossfaded by AudioController.
@@ -61,6 +76,8 @@ return {
 		LoggingRoad = { SoundId = "", Volume = 0.6 },
 		RangerLookout = { SoundId = "", Volume = 0.55 },
 		NorthfieldSite = { SoundId = "", Volume = 0.55 },
+		Industrial = { SoundId = "", Volume = 0.5 },
+		ResearchSite = { SoundId = "", Volume = 0.5 },
 		Interior = { SoundId = "", Volume = 0.35 },
 	},
 

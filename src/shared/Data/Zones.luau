@@ -21,6 +21,8 @@ houseSize = Vector3.new(math.abs(houseSize.X), math.abs(houseSize.Y), math.abs(h
 local lookout = WorldLayout.RangerLookout.Center
 local logging = WorldLayout.LoggingRoad
 local site = WorldLayout.NorthfieldSite
+local east = WorldLayout.EastBounds
+local research = WorldLayout.ResearchSite.Fence
 
 return {
 	{
@@ -98,6 +100,36 @@ return {
 		Priority = 3,
 		Ambience = "NorthfieldSite",
 		FogAdd = 0.04,
+	},
+	-- Phase 8a: the east land along Route 9
+	{
+		Id = "Route9",
+		DisplayName = "zone.route9.name",
+		Subtitle = "zone.route9.subtitle",
+		Center = Vector3.new((east.MinX + east.MaxX) / 2, 100, (east.MinZ + east.MaxZ) / 2),
+		Size = Vector3.new(east.MaxX - east.MinX, 700, east.MaxZ - east.MinZ),
+		Priority = 1,
+		Ambience = "Forest",
+		FogAdd = 0.03,
+	},
+	{
+		Id = "Industrial",
+		DisplayName = "zone.industrial.name",
+		Subtitle = "zone.industrial.subtitle",
+		Center = Vector3.new(475, 100, -5),
+		Size = Vector3.new(290, 700, 260), -- sawmill to rail yard (X 330..620, Z -135..125)
+		Priority = 2,
+		Ambience = "Industrial",
+	},
+	{
+		Id = "ResearchSite",
+		DisplayName = "zone.research_site.name",
+		Subtitle = "zone.research_site.subtitle",
+		-- the fenced campus, the patrol path round it and the gate checkpoint
+		Center = Vector3.new((research.MinX + research.MaxX) / 2, 100, (research.MinZ - 16 + research.MaxZ + 30) / 2),
+		Size = Vector3.new(research.MaxX - research.MinX + 32, 700, research.MaxZ + 30 - (research.MinZ - 16)),
+		Priority = 3,
+		Ambience = "ResearchSite",
 	},
 	{
 		Id = "Home",

@@ -6,14 +6,16 @@ disappeared, and the trail leads into the forest, to the power company that runs
 town, and to a research programme nobody is supposed to know about.
 
 > **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1), Phase 5 (combat and
-> enemies), Phase 6 (inventory and quests) and Phase 7 (save system), version 0.5.0.**
+> enemies), Phase 6 (inventory and quests), Phase 7 (save system) and Phase 8a (weather,
+> vehicles, industrial district, Blackwood Research), version 0.6.0.**
 > The code is complete for these phases and passes the project's static checker. It is
 > written without access to Roblox Studio.
 > - **Tested in Studio (by the user):** the unit tests up to Phase 4 (83 passed),
 >   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad;
 >   from Phase 6 only that the inventory opens with the gamepad and the journal with J.
-> - **Not tested yet:** phone, **almost all of Phase 6** and **all of Phase 7** (saves,
->   the real DataStore), including their unit tests.
+> - **Not tested yet:** phone, **almost all of Phase 6**, **all of Phase 7** (saves,
+>   the real DataStore) and **all of Phase 8a** (weather, driving, the east of the map,
+>   security cameras), including their unit tests.
 >
 > Run the test plan in [docs/TESTING.md](docs/TESTING.md) and see
 > [docs/BUGS.md](docs/BUGS.md).
@@ -21,6 +23,20 @@ town, and to a research programme nobody is supposed to know about.
 The game is **German first, English second**; players pick the language in the settings
 (or "Automatic" from their Roblox locale), and players with different languages can play
 together.
+
+## What is in Phase 8a
+
+| Area | Implemented |
+| --- | --- |
+| Weather | Rain and thunderstorms join the weather cycle: rain around the camera that stops under roofs, lightning flashes, thunder that arrives later the further away the strike was. Guards see and hear less in rain. Both effects can be switched off in the settings |
+| Vehicles | A drivable pickup for four (driver + three passengers) at the house on Maple Street, downtown and the sawmill. Gas, brake, steering, horn, headlights at night, speedometer, a vehicle camera; jump to get out. The engine is loud enough for guards to hear |
+| Route 9 | Main Street continues east as a county road to the washed-out bridge |
+| Industrial district | The old sawmill, the substation, two warehouses, a rail siding with freight cars and the signal box (all locked) |
+| Blackwood Research | Northfield Energy's fenced campus: gate checkpoint with booth, barrier and guard, two patrols round the fence, five sweeping security cameras that raise the alarm and send the guards, main building, Lab B, car park, radio mast. Outside only: the way in is Chapter 4 |
+
+Placeholders: all new sounds are silent slots, the rain uses a stand-in texture, and the
+vehicle is primitive blockout geometry (ASSETS.md). Whether the pickup drives and steers
+the right way round could not be checked without Studio (BUGS B-034).
 
 ## What is in Phase 7
 

@@ -30,6 +30,14 @@ function TerrainBuilder.Base(minX: number, maxX: number, minZ: number, maxZ: num
 	getTerrain():FillBlock(CFrame.new(center), size, material)
 end
 
+-- Removes all terrain above Y = 0 in a rectangle (hills that reach into a built area).
+-- The analytic GroundHeight is not changed: only use it where nothing reads it later.
+function TerrainBuilder.Flatten(minX: number, maxX: number, minZ: number, maxZ: number)
+	local size = Vector3.new(maxX - minX, 120, maxZ - minZ)
+	local center = Vector3.new((minX + maxX) / 2, 60, (minZ + maxZ) / 2)
+	getTerrain():FillBlock(CFrame.new(center), size, Enum.Material.Air)
+end
+
 -- Repaints the top layer of a rectangle without changing its height.
 function TerrainBuilder.Paint(minX: number, maxX: number, minZ: number, maxZ: number, material: Enum.Material)
 	local size = Vector3.new(maxX - minX, 4, maxZ - minZ)

@@ -17,6 +17,8 @@ Constants.Tags = {
 	NPC = "NPC", -- NPC models (client draws name tags)
 	StoryProp = "StoryProp", -- world props the story script controls (attribute PropId)
 	Enemy = "Enemy", -- enemy models (client draws health bars and alert icons)
+	Vehicle = "Vehicle", -- drivable vehicle models (Phase 8a, VehicleService)
+	SecurityCamera = "SecurityCamera", -- Blackwood Research cameras (Phase 8a)
 }
 
 Constants.Attributes = {
@@ -63,7 +65,24 @@ Constants.Attributes = {
 	ClockStamp = "ClockStamp",
 	ClockScale = "ClockScale",
 	Weather = "Weather",
+	LightningPosition = "LightningPosition", -- Vector3 of the latest strike (Phase 8)
+	LightningAt = "LightningAt", -- server time of the latest strike
 	SignalInterference = "SignalInterference", -- 0..1 while the ECHO signal is active
+
+	-- Vehicles (model attributes, Phase 8a)
+	VehicleType = "VehicleType", -- key in Config/Vehicles Types
+	VehicleId = "VehicleId",
+	SeatIndex = "SeatIndex", -- on each seat: 1 = the driver's VehicleSeat
+	ExitOffset = "ExitOffset", -- on each seat: where its passenger gets out (vehicle space)
+	Headlights = "Headlights", -- true while the headlights are on
+
+	-- Security cameras (model attributes, Phase 8a)
+	CameraState = "CameraState", -- "Off" | "Scan" | "Suspicious" | "Alarm"
+	CameraYaw = "CameraYaw", -- base yaw in degrees (the sweep is computed from the server time)
+	CameraSweep = "CameraSweep", -- sweep width in degrees
+	CameraPeriod = "CameraPeriod", -- seconds for one sweep back and forth
+	CameraPhase = "CameraPhase", -- 0..1 offset so neighbouring cameras do not move in step
+	CameraPitch = "CameraPitch", -- degrees, negative looks down
 
 	-- Interactables
 	InteractionType = "InteractionType",
@@ -144,6 +163,7 @@ Constants.Names = {
 	NPCs = "NPCs",
 	CutsceneFocus = "CutsceneFocus",
 	Enemies = "Enemies",
+	Vehicles = "Vehicles", -- Workspace folder of the drivable vehicles (Phase 8a)
 }
 
 return Constants

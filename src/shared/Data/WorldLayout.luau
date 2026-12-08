@@ -139,6 +139,121 @@ WorldLayout.GasStation = {
 	Center = Vector3.new(152, 0, 78),
 }
 
+--[[ East side (Phase 8a) ----------------------------------------------------------------
+	Main Street continues east past the old town limits as Route 9, a two-lane county road,
+	to the industrial district (old sawmill, substation, rail yard, warehouses) and
+	Northfield Energy's fenced Blackwood Research campus. Beyond the campus the road ends at
+	the washed-out bridge. Bounds above stay the town + forest area the forest generator
+	fills; EastBounds is the new land (Layout/Industrial and Layout/ResearchSite build it).
+]]
+
+WorldLayout.EastBounds = {
+	MinX = 420, -- open to the town area (Bounds.MaxX) between MinZ and MaxZ
+	MaxX = 900,
+	MinZ = -330,
+	MaxZ = 260,
+}
+
+WorldLayout.Route9 = {
+	Z = 0,
+	StartX = 300, -- Main Street's east end
+	EndX = 862, -- barricade: the bridge is out
+	RoadHalfWidth = 10,
+	ShoulderWidth = 4, -- gravel on both sides
+}
+
+WorldLayout.Industrial = {
+	-- north of Route 9
+	Sawmill = { MinX = 336, MaxX = 452, MinZ = -128, MaxZ = -16 },
+	Substation = { MinX = 478, MaxX = 548, MinZ = -96, MaxZ = -30, GateX = 513 },
+	-- south of Route 9
+	Warehouses = {
+		{ Center = Vector3.new(372, 0, 46), Size = Vector2.new(56, 30) },
+		{ Center = Vector3.new(452, 0, 46), Size = Vector2.new(56, 30) },
+	},
+	Rail = { MinX = 330, MaxX = 610, TrackZ = { 96, 110 } },
+	SignalBox = Vector3.new(540, 0, 76),
+}
+
+-- Northfield's research campus. The fence keeps everyone out until Chapter 4 (the
+-- interior is Phase 9); Phase 8a has the outside: the gate checkpoint, security cameras
+-- and guards patrolling the fence. Fence: MinZ is the north side, the gate is in the south
+-- fence where the access road from Route 9 arrives.
+WorldLayout.ResearchSite = {
+	Fence = { MinX = 640, MaxX = 812, MinZ = -244, MaxZ = -72, GateX = 720, GateWidth = 14, Height = 12 },
+	AccessRoad = { X = 720, FromZ = -10, ToZ = -72, HalfWidth = 7 },
+	Booth = Vector3.new(733, 0, -54), -- gate booth, east of the access road
+	BarrierZ = -50, -- the boom across the access road
+	MainBuilding = { MinX = 672, MaxX = 782, MinZ = -214, MaxZ = -150, Height = 26 },
+	Lab = { MinX = 660, MaxX = 700, MinZ = -132, MaxZ = -104, Height = 14 },
+	ParkingLot = { MinX = 736, MaxX = 798, MinZ = -132, MaxZ = -86 },
+	-- floodlights: guards see as well as by day inside these circles at night
+	LitAreas = {
+		{ Position = Vector3.new(720, 0, -52), Radius = 22 },
+		{ Position = Vector3.new(640, 0, -72), Radius = 14 },
+		{ Position = Vector3.new(812, 0, -72), Radius = 14 },
+		{ Position = Vector3.new(640, 0, -244), Radius = 14 },
+		{ Position = Vector3.new(812, 0, -244), Radius = 14 },
+	},
+	-- Security cameras on poles just outside the fence. Yaw: degrees, 0 = looking north
+	-- (-Z), 90 = west, 180 = south, 270 = east (CFrame.Angles(0, rad(yaw), 0)). Each camera
+	-- sweeps Sweep degrees around its yaw in Period seconds.
+	Cameras = {
+		{ Position = Vector3.new(741, 9, -60), Yaw = 180, Pitch = -18, Sweep = 70, Period = 9, Phase = 0 },
+		{ Position = Vector3.new(636, 10, -68), Yaw = 135, Pitch = -20, Sweep = 80, Period = 11, Phase = 0.3 },
+		{ Position = Vector3.new(816, 10, -68), Yaw = 225, Pitch = -20, Sweep = 80, Period = 11, Phase = 0.7 },
+		{ Position = Vector3.new(816, 10, -248), Yaw = 315, Pitch = -20, Sweep = 80, Period = 12, Phase = 0.1 },
+		{ Position = Vector3.new(636, 10, -248), Yaw = 45, Pitch = -20, Sweep = 80, Period = 12, Phase = 0.55 },
+	},
+	-- Studio test spawn (Config/Game Debug.SpawnAtResearch): across Route 9 from the gate.
+	TestSpawn = Vector3.new(706, 0, 30),
+	Guards = {
+		-- gate guard beside the booth, watching the access road
+		{ Type = "NorthfieldGuard", Post = Vector3.new(728, 0, -46), Facing = Vector3.new(0, 0, 1) },
+		-- perimeter patrol, clockwise round the outside of the fence
+		{
+			Type = "NorthfieldGuard",
+			Post = Vector3.new(700, 0, -64),
+			Facing = Vector3.new(-1, 0, 0),
+			Route = {
+				Vector3.new(700, 0, -64),
+				Vector3.new(632, 0, -64),
+				Vector3.new(632, 0, -252),
+				Vector3.new(820, 0, -252),
+				Vector3.new(820, 0, -64),
+				Vector3.new(746, 0, -64),
+			},
+		},
+		-- the same round, the other way and half a lap behind
+		{
+			Type = "NorthfieldGuard",
+			Post = Vector3.new(820, 0, -160),
+			Facing = Vector3.new(0, 0, -1),
+			Route = {
+				Vector3.new(820, 0, -160),
+				Vector3.new(820, 0, -252),
+				Vector3.new(632, 0, -252),
+				Vector3.new(632, 0, -64),
+				Vector3.new(820, 0, -64),
+			},
+		},
+	},
+}
+
+-- Drivable vehicles (VehicleService). Position = ground level under the vehicle's
+-- centre, Facing = its front. Type = Config/Vehicles Types.
+WorldLayout.Vehicles = {
+	-- the party's pickup in the driveway of the house on Maple Street
+	{ Type = "Pickup", Position = Vector3.new(-2, 0.2, 175), Facing = Vector3.new(-1, 0, 0),
+		Color = Color3.fromRGB(60, 66, 76) },
+	-- downtown, in the parking lot behind Main Street's north side
+	{ Type = "Pickup", Position = Vector3.new(174, 0.25, -74), Facing = Vector3.new(0, 0, 1),
+		Color = Color3.fromRGB(120, 104, 60) },
+	-- the sawmill yard on Route 9
+	{ Type = "Pickup", Position = Vector3.new(372, 0.2, -30), Facing = Vector3.new(0, 0, 1),
+		Color = Color3.fromRGB(130, 44, 36) },
+}
+
 -- Returns the CFrame of a house-style anchor (origin = front wall centre, LookVector = facing).
 function WorldLayout.AnchorCFrame(anchor): CFrame
 	return CFrame.lookAt(anchor.Position, anchor.Position + anchor.Facing)
@@ -155,6 +270,18 @@ function WorldLayout.LotCFrame(lot): CFrame
 	end
 	local position = Vector3.new(centerX, 0, frontZ)
 	return CFrame.lookAt(position, position + Vector3.new(0, 0, -1))
+end
+
+-- Every floodlit circle (guards see as well as by day inside them at night).
+function WorldLayout.LitAreas(): { { Position: Vector3, Radius: number } }
+	local list = {}
+	for _, area in WorldLayout.NorthfieldSite.LitAreas do
+		table.insert(list, area)
+	end
+	for _, area in WorldLayout.ResearchSite.LitAreas do
+		table.insert(list, area)
+	end
+	return list
 end
 
 return WorldLayout

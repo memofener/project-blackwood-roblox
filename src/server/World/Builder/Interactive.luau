@@ -107,6 +107,18 @@ function Interactive.StoryItem(part: BasePart, itemId: string, documentId: strin
 end
 
 -- Marks an instance the chapter scripts control (found by StoryService.GetProp(propId)).
+-- A locked gate or door that never opens in this version (it only explains itself):
+-- handled by the Door interaction, which shows lockedMessage. Phase 8a.
+function Interactive.LockedPanel(part: BasePart, lockedMessage: string, objectText: string?)
+	part.CanTouch = false
+	tag(part, "Door", {
+		[Attr.Locked] = true,
+		[Attr.LockedMessage] = lockedMessage,
+		[Attr.ObjectText] = objectText,
+	})
+	return part
+end
+
 function Interactive.StoryProp(instance: Instance, propId: string)
 	instance:SetAttribute(Attr.PropId, propId)
 	Primitives.Tag(instance, Tags.StoryProp)

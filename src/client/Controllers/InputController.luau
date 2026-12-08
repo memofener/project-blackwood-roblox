@@ -52,6 +52,7 @@ local bindings = {}
 local gameplayEnabled = true
 local inputType = "KeyboardMouse"
 local touchVisible: { [string]: boolean } = {}
+local passthrough: { [string]: { [string]: boolean } } = {} -- action -> reasons letting its keys through
 
 local function dispatch(action: string, state: Enum.UserInputState)
 	if state == Enum.UserInputState.Cancel then
@@ -109,6 +110,10 @@ local function bindAction(action: string, binding)
 	local name = ACTION_PREFIX .. action
 	local priority = if binding.HighPriority then HIGH_PRIORITY else Enum.ContextActionPriority.Default.Value
 	ContextActionService:BindActionAtPriority(name, function(_, state, input)
+		local through = passthrough[action]
+		if through and next(through) ~= nil then
+			return Enum.ContextActionResult.Pass -- another system owns these keys right now
+		end
 		if not gameplayEnabled then
 			-- While a menu is open, gamepad buttons belong to menu navigation (d-pad);
 			-- only keyboard shortcuts of always-enabled actions (Pause) still work.
@@ -142,6 +147,30 @@ function InputController.Bind(action: string, handler: (Enum.UserInputState) -> 
 	assert(Keybinds[action], ("[Input] unknown action '%s'"):format(action))
 	handlers[action] = handlers[action] or {}
 	table.insert(handlers[action], handler)
+end
+
+--[[
+	While a reason is active, the listed actions are not ours: their keys go on to
+	Roblox's own bindings (in a vehicle the default vehicle controls use the gamepad
+	triggers, which are attacks on foot). Held actions receive an End first.
+	  InputController.SetPassthrough("Vehicle", { "HeavyAttack", "Dodge" }, true)
+	  InputController.SetPassthrough("Vehicle", nil, false)   -- releases every action
+]]
+function InputController.SetPassthrough(reason: string, actions: { string }?, active: boolean)
+	if active then
+		for _, action in actions or {} do
+			assert(Keybinds[action], ("[Input] unknown action '%s'"):format(action))
+			passthrough[action] = passthrough[action] or {}
+			passthrough[action][reason] = true
+			if held[action] then
+				dispatch(action, Enum.UserInputState.End)
+			end
+		end
+	else
+		for _, reasons in passthrough do
+			reasons[reason] = nil
+		end
+	end
 end
 
 function InputController.IsHeld(action: string): boolean

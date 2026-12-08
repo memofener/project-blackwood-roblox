@@ -247,6 +247,67 @@ function Props.Fence(parent: Instance, from: Vector3, to: Vector3, color: Color3
 	end
 end
 
+--[[
+	Chain-link fence run between two ground points (Phase 8a; Layout/NorthfieldSite has
+	its own older copy). The mesh is see-through for guards and cameras (CanQuery off:
+	sight rays pass) but blocks movement. options = { Height (default 8), Color,
+	ClimbBlock (studs: an invisible wall above the fence up to this height, so nobody
+	climbs over from a vehicle roof) }
+]]
+function Props.ChainLink(parent: Instance, from: Vector3, to: Vector3, options)
+	options = options or {}
+	local length = (to - from).Magnitude
+	if length < 0.5 then
+		return
+	end
+	local height = options.Height or 8
+	local steel = options.Color or rgb(118, 122, 126)
+	local frame = CFrame.lookAt(from, to)
+	local posts = math.max(1, math.ceil(length / 8))
+	for index = 0, posts do
+		Primitives.Post(parent, from:Lerp(to, index / posts), height + 0.2, 0.35, M.Metal, steel)
+	end
+	Box(parent, frame * CFrame.new(0, (height - 0.6) / 2 + 0.2, -length / 2), Vector3.new(0.1, height - 0.6, length),
+		M.Metal, steel, { Transparency = 0.62, CanQuery = false, CastShadow = false, Name = "ChainLink" })
+	Box(parent, frame * CFrame.new(0, height - 0.3, -length / 2), Vector3.new(0.18, 0.18, length), M.Metal, steel)
+	for _, y in { height + 0.25, height + 0.7 } do
+		Box(parent, frame * CFrame.new(0, y, -length / 2), Vector3.new(0.06, 0.06, length), M.Metal,
+			rgb(70, 72, 74), { CanCollide = false, CastShadow = false, Name = "BarbedWire" })
+	end
+	if options.ClimbBlock and options.ClimbBlock > height then
+		local extra = options.ClimbBlock - height
+		Box(parent, frame * CFrame.new(0, height + extra / 2, -length / 2), Vector3.new(0.4, extra, length),
+			M.SmoothPlastic, rgb(0, 0, 0), {
+				Transparency = 1, CanQuery = false, CastShadow = false, Name = "ClimbBlocker",
+			})
+	end
+end
+
+-- Floodlight mast aimed at a point; lit at night (NightLight / NightLamp tags).
+function Props.Floodlight(parent: Instance, position: Vector3, aimAt: Vector3, height: number?)
+	local model = Primitives.Model(parent, "Floodlight")
+	local mast = height or 15
+	local steel = rgb(118, 122, 126)
+	Primitives.Post(model, position, mast, 0.6, M.Metal, steel)
+	local headPosition = position + Vector3.new(0, mast + 0.4, 0)
+	local aim = CFrame.lookAt(headPosition, aimAt)
+	local head = Box(model, aim, Vector3.new(2.2, 1.2, 0.8), M.Metal, rgb(52, 54, 56))
+	local lens = Box(model, aim * CFrame.new(0, 0, -0.42), Vector3.new(1.9, 0.9, 0.06), M.SmoothPlastic,
+		rgb(236, 240, 255), { CanCollide = false, CastShadow = false, Name = "Lens" })
+	Primitives.Tag(lens, Tags.NightLamp)
+	local light = Primitives.Light(head, "SpotLight", {
+		Face = Enum.NormalId.Front,
+		Brightness = 3,
+		Range = 48,
+		Angle = 95,
+		Color = rgb(220, 232, 255),
+		Shadows = false,
+		Enabled = false,
+	})
+	Primitives.Tag(light, Tags.NightLight)
+	return model
+end
+
 -- Corkboard on two legs with a readable poster (bulletin board).
 function Props.BulletinBoard(parent: Instance, base: CFrame, documentId: string)
 	local wood = rgb(84, 64, 46)

@@ -42,5 +42,11 @@ return {
 			Type = "Toggle", Default = true },
 		{ Key = "FlashlightShadows", Label = "settings.flashlight_shadows", Category = "Graphics",
 			Type = "Toggle", Default = true },
+		-- Phase 8a: rain particles (weaker devices can switch them off) and the bright
+		-- lightning flash (photosensitivity: thunder still plays without it)
+		{ Key = "RainEffects", Label = "settings.rain_effects", Category = "Graphics",
+			Type = "Toggle", Default = true },
+		{ Key = "LightningFlashes", Label = "settings.lightning_flashes", Category = "Graphics",
+			Type = "Toggle", Default = true },
 	},
 }

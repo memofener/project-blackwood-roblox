@@ -5,7 +5,7 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Phases 6 and 7 not tested in Roblox Studio; phone not tested at all
+### B-001 Phases 6 to 8a not tested in Roblox Studio; phone not tested at all
 
 - **Severity:** blocker for marking Milestone 1 and Phases 4 to 7 done.
 - **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Playtests by
@@ -17,12 +17,83 @@ actual behaviour, and the place file or commit.
   opened with the gamepad, not with I; the journal opened with J. The I key has had a
   second fix (not re-tested). The inventory and the journal are screens of their own
   (not tested yet). **Phase 7 (save system) has not run at all**: neither the mock store
-  nor the real DataStore, nor the new unit tests (`SaveData.spec`).
+  nor the real DataStore, nor the new unit tests (`SaveData.spec`). **Phase 8a (weather,
+  vehicles, Route 9, industrial district, Blackwood Research, security cameras) has not
+  run at all**, nor its unit tests (`WeatherMath.spec`, `VehicleMath.spec`,
+  `SecurityCameraMath.spec` and the new cases in `Perception`, `DataConsistency`,
+  `ZoneQuery`).
 - **Description:** The project is written without access to Studio or Rojo. Runtime API
   mistakes, layout problems and tuning issues are expected on the first Phase 6
   playtest, especially in the inventory tab, the use bar, dropped items and the new site
   office.
-- **Action:** run the Phase 6 and Phase 7 parts of docs/TESTING.md and log results here.
+- **Action:** run the Phase 6, 7 and 8a parts of docs/TESTING.md and log results here.
+
+### B-034 Vehicle drive and steering directions are assumptions
+
+- **Severity:** high until tested (the pickup could drive backwards or steer the wrong way).
+- **Description:** The wheel motors spin around the chassis' right axis and the front
+  knuckles turn around the up axis. Which sign of `AngularVelocity` and `TargetAngle`
+  means "forward" and "left" depends on how Roblox orients the hinge attachments; it
+  could not be checked without Studio. `Config/Vehicles` has `DriveSign = -1` and
+  `SteerSign = -1` as the best guess.
+- **To check:** TESTING.md, Phase 8a, "Fahrzeug: Richtung". If W drives backwards, set
+  `DriveSign = 1`; if A steers right, set `SteerSign = 1`. Nothing else has to change.
+
+### B-035 Vehicle: no suspension, blockout body, tuning untested
+
+- **Severity:** medium.
+- **Description:** The wheels hang on rigid hinges (no springs), so the pickup is stiff
+  and may hop over kerbs (sidewalks are 0.8 studs high, the wheels 1.5 studs in radius)
+  and bump over rails. Speed, torque, steering and the speed check's tolerance
+  (`Config/Vehicles` Supervision.SpeedCheck) are first guesses: a correct driver on a
+  bad connection might be reclaimed by the server for a moment (the car brakes for 2 s).
+  Touch steering uses Roblox's default vehicle controls (the thumbstick); not tried.
+- **Action:** tune after the first drive; add SpringConstraints if it feels too stiff.
+
+### B-036 Cutscenes empty the vehicles
+
+- **Severity:** low.
+- **Description:** When a cutscene starts, everybody is taken out of every vehicle
+  (placed next to it) so the cinematic camera and character teleports work. The vehicle
+  stays where it was, with the parking brake on.
+- **Action:** none planned; revisit if a chapter needs a cutscene while driving.
+
+### B-037 Security cameras and guards cannot see into a vehicle
+
+- **Severity:** low (could be an exploit for sneaking past the gate).
+- **Description:** Sight is a single ray to the player's head. The pickup's glass is a
+  normal part, so it blocks the ray: a player sitting in a vehicle is invisible to
+  cameras and guards. They still hear the engine (noise radius by speed) and the horn.
+- **Action:** decide after the playtest whether glass should be CanQuery off.
+
+### B-038 Blackwood Research guards are there from the very start
+
+- **Severity:** design question.
+- **Description:** The research group (three guards and the five cameras) is activated
+  when the game starts, new or continued, so a party that drives east during Chapter 1
+  meets armed guards. This is intended (the campus is "off limits"), but Chapter 4 may
+  want to change who is on duty.
+- **Action:** revisit when Chapter 4 is written (Phase 9).
+
+### B-039 East terrain: flattened areas may cut forest hills
+
+- **Severity:** low (visual).
+- **Description:** To keep the forest generation unchanged, the built areas of the east
+  land remove all terrain above ground level inside their rectangles
+  (`TerrainBuilder.Flatten`). Where an old forest hill reached into such a rectangle it is
+  cut off with a vertical face. The town's east edge hills between Z -330 and 260 are no
+  longer built (the land is open to Route 9), so the eastern tree line of the town forest
+  now looks into the east land.
+- **Action:** look at the edges of the sawmill and the substation in Studio; move or
+  shrink a rectangle (`Layout/Industrial` KEEP_CLEAR) if a cliff is visible.
+
+### B-040 Weather and vehicle sounds and the rain texture are placeholders
+
+- **Severity:** medium (no audio feedback).
+- **Description:** Rain, thunder, engine, horn, door, camera beep and siren have empty
+  SoundIds (silent), and the rain particles use a built-in sparkle texture. Lightning
+  flashes and the camera lamps work without them.
+- **Action:** ASSETS.md, Phase 8a.
 
 ### B-029 Progress inside a chapter is not saved
 
@@ -337,6 +408,19 @@ actual behaviour, and the place file or commit.
   `MovementController` disabled the PlayerModule controls in the main menu, and
   `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
   only while a character exists and again when a character is added.
+
+## Fixed in Phase 8a (found by review or the static checker, before any playtest)
+
+- Vehicle speed check: a reclaimed vehicle would have gone back to the driver while the
+  server still held it. The reclaim now has its own flag and only ends after
+  `ReclaimSeconds`.
+- `VehicleSeat` is not a `Seat`: the seat list is typed loosely, and tags go through
+  CollectionService.
+- The speedometer used `{Speed}` but placeholders are lowercase (`{speed}`).
+- The town's invisible east wall ran right across Route 9; it now has an opening where the
+  east land joins (the east land has its own walls).
+- The forest's east edge hills would have buried Route 9 and the sawmill. They are skipped
+  there, drawing the same random numbers, so every other hill and tree stays where it was.
 
 ## Fixed in Phase 7 (not tested in Studio yet)
 

@@ -45,6 +45,13 @@ are licensed to use (Roblox-uploaded or Creator Store, with distribution allowed
 | Ambience: RangerLookout | Wind, creaking tower, a faint electrical hum (story signal) |
 | Ambience: Interior | Room tone, fridge hum, clock |
 | Ambience: NorthfieldSite | Generator drone, floodlight buzz, wind through the chain-link fence |
+| ThunderNear, ThunderFar (Phase 8a) | A sharp crack with a long rumble; a distant, low rolling rumble. Both 4–8 s, mono, not positional (the client sets volume by distance) |
+| Loop: Rain (Phase 8a) | Steady rain on leaves and asphalt, seamless loop. Quieter indoors (the client turns it down) |
+| Loop: Engine (Phase 8a) | Idling pickup engine, seamless loop; the client raises pitch and volume with speed |
+| VehicleHorn, VehicleDoor (Phase 8a) | An old pickup's horn (about 0.6 s); a car door closing |
+| CameraSpotted, CameraAlarm (Phase 8a) | A short electronic double beep; a siren or klaxon of 2–3 s, positional at the camera |
+| Ambience: Industrial (Phase 8a) | Transformer hum, wind, a distant freight car creaking |
+| Ambience: ResearchSite (Phase 8a) | Floodlight buzz, ventilation drone, a faint radio crackle |
 
 ## Geometry — blockout primitives
 
@@ -56,17 +63,25 @@ geometry itself is meant to be replaced.
 | --- | --- |
 | Pine and dead trees (`Nature.luau`) | MeshPart conifers in 3–4 variants with LODs. This is the largest part-count saving |
 | Bushes, rocks, logs | MeshParts |
-| Cars (`Props.ParkedCar`) | Vehicle meshes (also used for drivable cars in Phase 8) |
+| Cars (`Props.ParkedCar`) | Vehicle meshes |
+| Drivable pickup (`Builder/Vehicles.luau`, Phase 8a): chassis, body, cab, glass, bed, lights, cylinder wheels | A pickup mesh with separate wheel meshes. The physics (chassis, wheels, hinges, seats) stays; the body parts are welded and massless, so a mesh can replace them one to one |
 | Furniture, appliances, shelves | MeshPart furniture kit |
 | Building facades (`Structures.Solid`) | Modular facade kit (wall, window and door modules) |
 | Street lights, poles, signs, hydrants | MeshParts |
 | Lookout tower | Proper timber tower mesh |
-| Northfield site (`Layout/NorthfieldSite.luau`): fence, headframe, office container (now enterable: desk, chair, radio, locker, clipboard), generator, floodlights, pickup | Industrial mesh kit (also needed for the Industrial District in Phase 8) |
+| Northfield site (`Layout/NorthfieldSite.luau`): fence, headframe, office container (now enterable: desk, chair, radio, locker, clipboard), generator, floodlights, pickup | Industrial mesh kit (shared with the industrial district) |
+| Industrial district (`Layout/Industrial.luau`, Phase 8a): sawmill hall, office, burner, log piles, substation (transformers, gantry), warehouses, rail track, boxcars, flatcar, signal box, utility poles | Industrial mesh kit; track and rolling stock meshes |
+| Blackwood Research (`Layout/ResearchSite.luau`, Phase 8a): fence, gate, booth, canopy, barrier, main building, Lab B, radio mast, floodlights | Modern office facade kit, security gate kit |
+| Security cameras (`Layout/ResearchSite.luau`): pole, mount, head box, lamp | A CCTV camera mesh split into the fixed mount and the turning head (the client turns the parts named `Head` and `Lamp`) |
 | Items in the world (`Props.Bandage`, `Props.FirstAidKit`, `Props.Crowbar`, `Props.Crate`, `Props.BatteryPack`) | Small item meshes; the crate label is a `SurfaceGui` with a built-in font |
 | Crowbar in the hand (`RigBuilder` prop `Crowbar`) | The same crowbar mesh, welded to the right hand |
 | Dropped items (`Workspace.Drops`): a coloured block per item | The item's own mesh |
 
 ## Textures and materials
+
+**Rain (Phase 8a):** `Config/Environment` Weather.Rain.Texture uses the built-in
+`rbxasset://textures/particles/sparkles_main.dds` as a stand-in. Replace it with a thin,
+vertical rain-streak texture (white on transparent, about 32×256) that we own.
 
 Roblox built-in materials are used: Brick, Concrete, WoodPlanks, Asphalt, Slate,
 Fabric, Metal, Glass, Neon, plus terrain Grass, LeafyGrass, Ground, Mud and Rock. A

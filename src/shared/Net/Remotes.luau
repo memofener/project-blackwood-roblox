@@ -117,6 +117,15 @@ return {
 		Args = {},
 	},
 
+	-- Vehicles (Phase 8a) ----------------------------------------------------------------
+	-- Entering is a prompt (Interaction "Vehicle"), leaving is the jump key (Roblox default).
+	VehicleHorn = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 3, PerSecond = 1 },
+		Args = {},
+	},
+
 	-- Lobby and session flow --------------------------------------------------------
 	LobbySetReady = {
 		Direction = "ToServer",

@@ -127,6 +127,16 @@ local function northfieldTestSpawn(slot: number): CFrame?
 	return CFrame.lookAt(base, base + Vector3.new(-1, 0, 0))
 end
 
+-- Studio only (Config/Game Debug.SpawnAtResearch): on Route 9, across from the Blackwood
+-- Research gate, looking at it.
+local function researchTestSpawn(slot: number): CFrame?
+	if not (RunService:IsStudio() and GameConfig.Debug.SpawnAtResearch) then
+		return nil
+	end
+	local base = WorldLayout.ResearchSite.TestSpawn + Vector3.new((slot - 2.5) * 3, ROOT_HEIGHT, 0)
+	return CFrame.lookAt(base, base + Vector3.new(0, 0, -1))
+end
+
 function PlayerService.SpawnPlayer(player: Player)
 	if player.Parent ~= Players or not isInGame(player) then
 		return
@@ -135,7 +145,8 @@ function PlayerService.SpawnPlayer(player: Player)
 	if SessionService.GetPhase() == Constants.Phases.Playing then
 		spawnCFrame = teammateSpawn(player)
 	end
-	spawnCFrame = spawnCFrame or northfieldTestSpawn(spawnSlot(player)) or WorldService.GetSpawnCFrame(spawnSlot(player))
+	spawnCFrame = spawnCFrame or researchTestSpawn(spawnSlot(player)) or northfieldTestSpawn(spawnSlot(player))
+		or WorldService.GetSpawnCFrame(spawnSlot(player))
 
 	-- Make sure the destination is streamed in before the character appears there.
 	local ok, err = pcall(function()

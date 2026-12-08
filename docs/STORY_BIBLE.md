@@ -33,11 +33,17 @@ story eventually explains. Violence is never played for fun.
   - The old logging road leads north from the east end of Main Street.
   - Ranger Station 4 (closed since October 2) sits beside the old fire lookout.
   - A Northfield "survey area" sign marks land the county no longer patrols.
-- **Northfield Energy research campus:** "off Route 9". Officially a grid research site
-  (Phase 8: Blackwood Research Site).
-- **Underground facility:** beneath the ridge north of the lookout (Phase 8).
-- **Industrial district:** Northfield's substation, the old sawmill and rail yard
-  (Phase 8).
+- **Route 9:** Main Street goes on east out of town as a two-lane county road. It ends
+  at the washed-out bridge (road closed), the town's second way out that no longer works.
+- **Industrial district (built in Phase 8a):** along Route 9. The Blackwood Lumber Co.
+  sawmill (est. 1921, shut for years; a 2009 calendar still hangs in the office), the
+  Northfield substation, two warehouses (Blackwood Freight and the Northfield Supply
+  Depot) and the Blackwood & Northern rail siding with its signal box.
+- **Blackwood Research (built in Phase 8a, outside only):** Northfield Energy's fenced
+  campus off Route 9, officially a grid research site. Gate checkpoint with a guard,
+  perimeter patrols, sweeping cameras, the main building, Lab B and a radio mast whose
+  red light can be seen from town. Everything is locked; the way in belongs to Chapter 4.
+- **Underground facility:** beneath the ridge north of the lookout (Phase 9, Chapter 4).
 
 ## Timeline
 

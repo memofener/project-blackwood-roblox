@@ -30,12 +30,13 @@ ReplicatedFirst
   LoadingScreen (LocalScript)              src/first
 ReplicatedStorage
   Shared                                   src/shared
-    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat, Inventory, Save)
+    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat, Inventory, Save,
+                 Vehicles, Security)
     Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies, Items, Checkpoints)
     Localization/ init (lookup, formatting, binding) + de (primary) + en
     Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath,
                  CombatMath, Perception, ThreatSelector, EnemyBrain, DownedRules, InventoryModel,
-                 QuestLogic, SaveData)
+                 QuestLogic, SaveData, WeatherMath, VehicleMath, SecurityCameraMath)
     Net/Remotes  every network message, its direction, rate limit and argument validators
     Constants    tag, attribute and instance names shared by both sides
   Remotes        (created at runtime by NetServer)
@@ -48,12 +49,13 @@ ServerScriptService
     Services/     ZoneService, SessionService, DataService, WorldService, EnvironmentService, FocusService,
                   PlayerService, HealthService, MovementService, CombatService,
                   FlashlightService, InventoryService, QuestService, CutsceneService, NPCService,
-                  DialogueService, EnemyService, LobbyService, InteractionService, StoryService
+                  DialogueService, EnemyService, VehicleService, SecurityCameraService, LobbyService,
+                  InteractionService, StoryService
     Modules/      RigBuilder (humanoid bodies and primitive props for NPCs and enemies)
-    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive (handlers for InteractionService)
+    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive, Vehicle (handlers for InteractionService)
     Story/        Chapter1 (scripted moments of chapter 1)
-    World/        WorldBuilder + Builder/ (primitives, walls, structures, props, nature, terrain)
-                  + Layout/ (Streets, Downtown, Residential, Forest, NorthfieldSite)
+    World/        WorldBuilder + Builder/ (primitives, walls, structures, props, nature, terrain, vehicles)
+                  + Layout/ (Streets, Downtown, Residential, Forest, NorthfieldSite, Industrial, ResearchSite)
 ServerStorage
   Tests          src: tests/ (TestKit + *.spec)
 StarterPlayer
@@ -63,7 +65,8 @@ StarterPlayer
     Modules/      ClientState (who blocks gameplay, movement, prompts, cursor, HUD),
                   KeyNames (display names of keys and mouse buttons)
     Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Cinematic, Menu,
-                  Dialogue, Tutorial, Flashlight, Environment, Combat, Enemy, Inventory
+                  Dialogue, Tutorial, Flashlight, Environment, Weather, Combat, Enemy, Inventory,
+                  Vehicle, SecurityCamera
     UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, InventoryScreen,
                   JournalScreen, DeathScreen,
                   DownedScreen, MainMenu, DialogueBox, HintPanel, Components/
@@ -100,11 +103,12 @@ that needs parameters gets another name (`QuestService.StartQuest(id)`,
 EnvironmentService → FocusService → PlayerService → HealthService → MovementService →
 CombatService → FlashlightService → InventoryService → QuestService → CutsceneService →
 NPCService →
-DialogueService → EnemyService → LobbyService → InteractionService → StoryService.
+DialogueService → EnemyService → VehicleService → SecurityCameraService → LobbyService →
+InteractionService → StoryService.
 
 **Client order:** Settings → Input → Audio → Interaction → UI → Movement → Camera →
-Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment → Combat → Enemy →
-Inventory.
+Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment → Weather → Combat → Enemy →
+Inventory → Vehicle → SecurityCamera.
 
 **Session flow** (`SessionState.Phase`: Lobby → Intro → Playing):
 
@@ -412,6 +416,42 @@ calls each chapter's `Resume(checkpointId)`.
 **Rewards** with an id (`RewardItems = { Id, Items }`, side quests use `quest:<id>`) are
 recorded with `DataService.MarkReward` before the items are given.
 
+## Weather, vehicles and security cameras (Phase 8a)
+
+**Weather.** `EnvironmentService` owns the weather cycle (`Config/Environment` Weather:
+Clear, Mist, Fog, Rain, Storm, picked by weight and held for a random duration,
+`WeatherMath`). It publishes `Workspace.Weather`, and during a storm the latest strike as
+`LightningPosition` + `LightningAt` (server time, near a random player). Clients blend fog
+and dimming between states and draw rain, flash and thunder themselves; nothing else is
+sent. Guards read `EnvironmentService.GetWeatherFactor("Sight" | "Hearing")`, blended the
+same way, and `Perception` scales sight range and noise radii with it. Studio:
+`Debug.ForceWeather` locks one state.
+
+**Vehicles.** `VehicleService` spawns the vehicles of `WorldLayout.Vehicles`
+(`Builder/Vehicles`: chassis, welded massless body, `VehicleSeat` + `Seat`s, four wheels
+on motor hinges, servo-steered front knuckles, collision group `Vehicles`). Entering is an
+interaction (prompt on the model) that seats the player server-side; jumping gets you out
+and the server places you beside the vehicle. The driver's client becomes network owner
+of the whole assembly and sets the hinges from `VehicleSeat.ThrottleFloat/SteerFloat`
+(`VehicleMath`), so driving has no input lag. The server stays authoritative where it
+matters: it checks the speed against the type's maximum and takes ownership back for a
+moment when it is exceeded, puts the parking brake on empty vehicles, rights flipped ones,
+respawns vehicles that fell or were left far away, ejects players who may not ride
+(downed, cutscene, not playing), turns headlights on at night and makes engine noise for
+the guards (`CombatService.MakeNoise`). Movement modes, attacks and fall damage are off
+while seated.
+
+**Security cameras.** `Layout/ResearchSite` builds one model per
+`WorldLayout.ResearchSite.Cameras` entry (tag `SecurityCamera`, sweep attributes, pivot at
+the turning point). `SecurityCameraService` looks with every camera a few times a second:
+direction from `SecurityCameraMath.Yaw(serverTime)`, sight from `Perception` (with
+`Config/Security` Vision), a line-of-sight ray. Awareness rises and decays like a guard's;
+the state (`CameraState`: Off, Scan, Suspicious, Alarm) drives the lamp colour on the
+clients. An alarm calls `EnemyService.AlertGroup`: calm guards of the `research` group
+nearby investigate the spot. Clients turn the heads with the same formula and the same
+server time, so no positions are streamed. Cameras only run while their guard group is
+active; `StoryService` activates `research` when the game starts.
+
 ## Localization
 
 - `Shared/Localization/de.luau` is the primary table and contains every key; `en.luau`
@@ -438,6 +478,12 @@ recorded with `DataService.MarkReward` before the items are given.
    complete.
 3. Each area has its own seeded `Random` stream. The same world appears on every server,
    and editing one area does not reshuffle the others.
+4. The east land (Phase 8a: Route 9, `Layout/Industrial`, `Layout/ResearchSite`) is
+   added after the forest without changing it: the forest skips its east edge hills
+   where the east land opens (drawing the same random numbers), `Industrial.Terrain`
+   flattens forest hills out of the built areas and `Industrial.Build` removes forest
+   trees standing in them. The town's invisible east wall has an opening there; the east
+   land has its own walls (`WorldLayout.EastBounds`).
 
 Builders are layered:
 
@@ -464,7 +510,8 @@ workflow in SETUP.md lets designers move to hand-built geometry without code cha
 | `MovementController` | Sprint and crouch with prediction and server reconciliation; jump reporting |
 | `FlashlightController` | Local aim, throttled look reports, remote beam smoothing, low-battery flicker |
 | `InteractionController` | Custom prompt UI and touch / click forwarding |
-| `EnvironmentController` | Lighting from the clock and weather, zone fog, night, flicker and blink lights |
+| `EnvironmentController` | Lighting from the clock and weather (fog and dimming blended between weather states), zone fog, night, flicker and blink lights |
+| `WeatherController` | Rain particles around the camera (stopped by roofs and interiors), rain loop, lightning flash and thunder delayed by distance (Phase 8a) |
 | `AudioController` | One-shots, zone ambience crossfades, volumes (asset IDs pending) |
 | `UIController` | ScreenGuis, HUD wiring (objective from the quest state), notifications, document reader, inventory and journal screens, pause menu, downed and death screens, modal handling |
 | `CinematicController` | Story cutscenes and the menu camera flight, letterbox, fades, captions, chapter cards, hold-to-skip vote |
@@ -473,6 +520,8 @@ workflow in SETUP.md lets designers move to hand-built geometry without code cha
 | `TutorialController` | One-time contextual tips, adapted to the input device |
 | `CombatController` | Attack, block and dodge input, the local dodge dash, placeholder poses for every fighter, combat touch buttons near enemies, combat tips |
 | `EnemyController` | "?" / "!" markers, names and health bars above enemies |
+| `VehicleController` | While seated: drives the wheels of the vehicle this client owns, vehicle camera, speedometer, horn, engine loops, tips; blocks prompts and combat input (Phase 8a) |
+| `SecurityCameraController` | Turns the security camera heads from the server time and colours their lamps (Phase 8a) |
 
 `ClientState` decides what is allowed on the client. Each system sets a *reason* with the
 kinds it blocks (`Gameplay`, `Movement`, `Prompts`, `Cursor`, `Hud`): `Menu`, `Cutscene`,

@@ -28,6 +28,8 @@ local CombatConfig = require(Shared.Config.Combat)
 local MovementConfig = require(Shared.Config.Movement)
 local InventoryConfig = require(Shared.Config.Inventory)
 local SaveConfig = require(Shared.Config.Save)
+local SecurityConfig = require(Shared.Config.Security)
+local VehiclesConfig = require(Shared.Config.Vehicles)
 local InventoryModel = require(Shared.Modules.InventoryModel)
 local Constants = require(Shared.Constants)
 local Localization = require(Shared.Localization)
@@ -600,6 +602,90 @@ return function(t)
 				expect(#binding.Gamepad).toBeGreaterThan(0)
 				expect(binding.Touch).toBe(true)
 			end
+		end)
+	end)
+
+	t.describe("Der Osten: Route 9, Industriegebiet, Blackwood Research (Phase 8a)", function()
+		local east = WorldLayout.EastBounds
+		local bounds = WorldLayout.Bounds
+		local research = WorldLayout.ResearchSite
+		local fence = research.Fence
+
+		local function onMap(position: Vector3): boolean
+			local inTown = position.X >= bounds.MinX and position.X <= bounds.MaxX and position.Z >= bounds.MinZ
+				and position.Z <= bounds.MaxZ
+			local inEast = position.X >= east.MinX and position.X <= east.MaxX and position.Z >= east.MinZ
+				and position.Z <= east.MaxZ
+			return inTown or inEast
+		end
+
+		t.it("der Osten schließt an die Stadt an, und Route 9 setzt die Main Street fort", function()
+			expect(east.MinX).toBe(bounds.MaxX)
+			expect(east.MinZ >= bounds.MinZ and east.MaxZ <= bounds.MaxZ).toBe(true)
+			expect(WorldLayout.Route9.StartX).toBe(WorldLayout.MainStreet.MaxX)
+			expect(WorldLayout.Route9.EndX).toBeLessThan(east.MaxX)
+		end)
+		t.it("das Forschungsgelände samt Streifenweg liegt im Osten", function()
+			expect(fence.MinX - 8).toBeGreaterThan(east.MinX)
+			expect(fence.MaxX + 8).toBeLessThan(east.MaxX)
+			expect(fence.MinZ - 8).toBeGreaterThan(east.MinZ)
+			expect(fence.GateX - fence.GateWidth / 2).toBeGreaterThan(fence.MinX)
+			expect(fence.GateX + fence.GateWidth / 2).toBeLessThan(fence.MaxX)
+			expect(research.AccessRoad.X).toBe(fence.GateX)
+		end)
+		t.it("jede Wache am Forschungsgelände nutzt einen vorhandenen Gegnertyp und bleibt auf der Karte", function()
+			expect(#research.Guards).toBeGreaterThan(0)
+			for _, guard in research.Guards do
+				expect(Enemies[guard.Type] ~= nil).toBe(true)
+				expect(onMap(guard.Post)).toBe(true)
+				for _, point in guard.Route or {} do
+					expect(onMap(point)).toBe(true)
+					-- Streifen laufen außerhalb des Zauns
+					local inside = point.X > fence.MinX and point.X < fence.MaxX and point.Z > fence.MinZ
+						and point.Z < fence.MaxZ
+					expect(inside).toBe(false)
+				end
+			end
+		end)
+		t.it("jede Kamera hat einen gültigen Schwenk und schaut nach unten", function()
+			expect(#research.Cameras).toBeGreaterThan(0)
+			for _, camera in research.Cameras do
+				expect(onMap(camera.Position)).toBe(true)
+				expect(camera.Position.Y).toBeGreaterThan(3)
+				expect(camera.Pitch).toBeLessThan(0)
+				expect(camera.Sweep > 0 and camera.Sweep < 180).toBe(true)
+				expect(camera.Period).toBeGreaterThan(0)
+				expect(camera.Phase >= 0 and camera.Phase < 1).toBe(true)
+			end
+		end)
+		t.it("die Kameras gehören zu einer vorhandenen Wachgruppe", function()
+			expect(SecurityConfig.Group).toBe("research")
+			expect(#research.Guards).toBeGreaterThan(0)
+		end)
+		t.it("Flutlichtbereiche und der Teststart liegen auf der Karte", function()
+			for _, area in WorldLayout.LitAreas() do
+				expect(onMap(area.Position)).toBe(true)
+				expect(area.Radius).toBeGreaterThan(0)
+			end
+			expect(onMap(research.TestSpawn)).toBe(true)
+		end)
+		t.it("jedes Fahrzeug hat einen bekannten Typ und steht auf der Karte", function()
+			expect(#WorldLayout.Vehicles).toBeGreaterThan(0)
+			for _, vehicle in WorldLayout.Vehicles do
+				expect(VehiclesConfig.Types[vehicle.Type] ~= nil).toBe(true)
+				expect(onMap(vehicle.Position)).toBe(true)
+				expect(vehicle.Facing.Magnitude).toBeGreaterThan(0)
+			end
+		end)
+		t.it("die Gebäude des Industriegebiets überschneiden die Route 9 nicht", function()
+			local edge = WorldLayout.Route9.RoadHalfWidth + WorldLayout.Route9.ShoulderWidth
+			local industrial = WorldLayout.Industrial
+			expect(industrial.Sawmill.MaxZ).toBeLessThan(-edge)
+			expect(industrial.Substation.MaxZ).toBeLessThan(-edge)
+			for _, warehouse in industrial.Warehouses do
+				expect(warehouse.Center.Z - warehouse.Size.Y / 2).toBeGreaterThan(edge)
+			end
+			expect(fence.MaxZ).toBeLessThan(-edge)
 		end)
 	end)
 

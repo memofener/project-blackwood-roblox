@@ -5,12 +5,13 @@
 	Sight: a target is seen if there is a clear line of sight and it is either very close
 	(CloseRange, any direction) or inside the vision cone and the sight range. The range
 	shrinks at night, grows again for a lit flashlight or a floodlit area, and shrinks for
-	crouching. While seen, awareness rises (fast up close, slowly at the edge of the range);
+	crouching and in bad weather (rain, storm, fog: WeatherSight). While seen, awareness rises (fast up close, slowly at the edge of the range);
 	unseen, it decays.
 
 	Hearing: every noise has a radius (footsteps per movement state, attacks, jumps). An
 	enemy hears it when it is inside that radius times the enemy's hearing multiplier.
-	Walls do not block sound in this version.
+	Rain and storms drown noise out: EnemyService scales every radius by the weather's
+	Hearing factor (WeatherRadius). Walls do not block sound in this version.
 
 	vision = Data/Enemies[...].Vision, hearing = Data/Enemies[...].Hearing
 ]]
@@ -25,6 +26,7 @@ export type SightContext = {
 	FlashlightOn: boolean,
 	Daylight: number, -- 0 (night) .. 1 (day), Perception.Daylight
 	Lit: boolean, -- inside a floodlit area
+	WeatherSight: number?, -- Config/Environment weather Sight factor (nil = 1)
 }
 
 -- 0 at night, 1 by day: full daylight from 07:00 to 18:00, dark from 20:00 to 05:00,
@@ -51,7 +53,7 @@ function Perception.SightRange(vision, context: SightContext): number
 	if context.Crouching then
 		range *= vision.CrouchMultiplier
 	end
-	return range
+	return range * math.clamp(context.WeatherSight or 1, 0, 1)
 end
 
 function Perception.CanSee(vision, context: SightContext): boolean
@@ -99,6 +101,11 @@ function Perception.FootstepRadius(footsteps, movementState: string, crouchMulti
 		return footsteps.Downed
 	end
 	return footsteps.Walk
+end
+
+-- A noise radius in the current weather (hearingFactor = weather Hearing, 0..1).
+function Perception.WeatherRadius(radius: number, hearingFactor: number): number
+	return radius * math.clamp(hearingFactor, 0, 1)
 end
 
 function Perception.CanHear(hearing, radius: number, distance: number): boolean

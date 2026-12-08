@@ -1,4 +1,4 @@
-# Testplan (Meilenstein 1, Phasen 4 bis 7)
+# Testplan (Meilenstein 1, Phasen 4 bis 8a)
 
 **Stand:**
 
@@ -15,6 +15,11 @@
   gelesen, nie ausgeführt.
 - **Phase 7 (Spielstände) ist gar nicht getestet.** Weder der Studio-Ersatzspeicher noch
   der echte DataStore lief je, und `SaveData.spec` wurde nie ausgeführt.
+- **Phase 8a (Wetter, Fahrzeuge, Route 9, Industriegebiet, Blackwood Research,
+  Überwachungskameras) ist gar nicht getestet.** Auch die neuen Unit-Tests
+  (`WeatherMath`, `VehicleMath`, `SecurityCameraMath` und neue Fälle in `Perception`,
+  `DataConsistency`, `ZoneQuery`) liefen nie. **Besonders unsicher:** ob der Pickup in
+  die richtige Richtung fährt und lenkt (Abschnitt „Fahrzeug: Richtung“).
 
 Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
 
@@ -44,11 +49,13 @@ sie nie.
 ```
 [Localization] missing key 'test.no_such_key'
 [Localization] unsupported language 'xx'
-[Tests] N bestanden, 0 fehlgeschlagen (17 Testdateien)
+[Tests] N bestanden, 0 fehlgeschlagen (20 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
+[Industrial] removed … forest trees and bushes from Route 9 and the district
 [WorldBuilder] terrain …s, … parts, … trees, … footprints without grass, total …s
 [WorldService] world generated in …s
+[SecurityCameraService] 5 camera(s)
 ```
 
 Die beiden `[Localization]`-Warnungen sind gewollt: Die Tests prüfen damit, dass ein
@@ -60,6 +67,8 @@ Stand des letzten gemeldeten Studio-Tests (vor Phase 5): 83 Tests bestanden,
 0 fehlgeschlagen in 9 Testdateien. Phase 5 brachte 5 neue Testdateien, Phase 6 2
 weitere (`InventoryModel`, `QuestLogic`) und neue Datenprüfungen in `DataConsistency`.
 Phase 7 bringt `SaveData` und neue Fälle in `Guard` und `DataConsistency`.
+Phase 8a bringt `WeatherMath`, `VehicleMath` und `SecurityCameraMath` (zusammen 20
+Testdateien) und neue Fälle in `Perception`, `DataConsistency` und `ZoneQuery`.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
@@ -75,12 +84,15 @@ den Zeilen darunter) in den Fehlerbericht.
 | Guard | Jede Prüffunktion für Netzwerk-Argumente: NaN, Unendlich, falsche Typen, zu viele und fehlende Argumente; seit Phase 7 auch flache Tabellen (Einstellungen) |
 | StaminaModel | Verbrauch, Wartezeit vor der Erholung, Erschöpfung und Erholung, Begrenzung beim Verbrauch |
 | EnvironmentMath | Uhrzeit-Fortschreibung, Nacht über Mitternacht, Interpolation der Lichtvorgaben |
-| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone |
+| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone; seit Phase 8a: Pförtnerhaus und Wachen in BLACKWOOD RESEARCH, Sägewerk im INDUSTRIEGEBIET, das Straßenende in ROUTE 9 |
 | Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
 | Forest | Abstandsberechnung zum Forstweg |
-| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren. Seit Phase 8a auch: der Osten schließt an die Stadt an, Route 9 setzt die Main Street fort, Zaun und Streifenweg liegen auf der Karte, Wachen-Routen laufen außerhalb des Zauns, Kameras (Schwenk, Neigung, Phase), Flutlichtbereiche, Fahrzeuge (bekannter Typ, auf der Karte), Gebäude überschneiden die Straße nicht |
 | CombatMath | Winkel auf dem Boden, Angriffskegel, Prüfung der Zielrichtung des Clients, Zielauswahl (nächstes zuerst, mehrere Ziele, Reichweite), Treffer / Block / Blockbruch / Ausweichen, Abklingzeiten mit Latenz-Toleranz und Taumeln |
-| Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören |
+| Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören; seit Phase 8a: Wetter verkürzt Sicht und Hörweite |
+| WeatherMath | Überblenden zwischen Wetterlagen, Dauer und Auswahl der nächsten Wetterlage (Gewichte, nie dieselbe zweimal), Blitzabstände und -orte, Donnerverzögerung und -lautstärke, Verlauf des Blitzlichts, Regenmenge (unter Dach weniger), alle Wetterlagen vollständig |
+| VehicleMath | Gas, Bremse, Rückwärts und Ausrollen, Radgeschwindigkeit, Lenkwinkel (weniger bei hoher Geschwindigkeit), Sitzwahl (Fahrer zuerst), Motorgeräusch nach Tempo, umgekippt erkennen, Tempo-Grenze der Prüfung, Scheinwerfer, Tachoanzeige, vollständige Fahrzeugtypen mit vier Sitzen |
+| SecurityCameraMath | Schwenk der Kameras (Grenzen, Periode, Phase, Stillstand), Blickrichtung und Neigung, Winkel zum Ziel, Alarmstufen; Kamera-Einstellungen (sieht bei Tag, nichts hinter sich, nachts weniger, Taschenlampe verrät, Alarm in wenigen Sekunden) |
 | ThreatSelector | Zielwahl der Wachen bei mehreren Spielern: Entfernung, Sichtbarkeit, verursachter Schaden, kein Hin-und-her-Springen (Hysterese) |
 | EnemyBrain | Jeder Zustandswechsel der Wachen: Posten, Patrouille, Nachsehen, Alarm, Verfolgung, Angriff, Suche, Rückkehr, Leine, k.o. |
 | DownedRules | Am Boden oder tot (allein / mit Gruppe), wer als Hilfe zählt, Gruppe ausgelöscht |
@@ -111,6 +123,11 @@ den Zeilen darunter) in den Fehlerbericht.
   SCHACHT 2, mit Blick auf das Gelände.
 - `TraceEnemies = true`: Jeder Zustandswechsel einer Wache erscheint im Output-Fenster
   mit `[Enemy]` (z. B. `Patrol -> Investigate`), dazu fehlgeschlagene Wegberechnungen.
+- `ForceWeather = "Storm"` (Phase 8a): hält eine Wetterlage die ganze Sitzung lang
+  (`"Clear"`, `"Mist"`, `"Fog"`, `"Rain"`, `"Storm"`); `false` = normaler Wechsel.
+- `SpawnAtResearch = true` (Phase 8a): Alle erscheinen auf der Route 9 gegenüber dem
+  Tor von **BLACKWOOD RESEARCH**, mit Blick auf das Tor. Die Wachen dort und die Kameras
+  sind ab Spielstart immer aktiv (auch ohne `EnemiesFromStart`).
 
 `src/shared/Config/Save.luau` → `StudioStore` (Phase 7):
 
@@ -142,6 +159,15 @@ Hilfreich für Phase 7 (Server):
 - Sofort speichern: `require(game.ServerScriptService.Server.Services.DataService).SaveNow(game.Players.NAME)`
 - Kontrollpunkt ohne ganzes Kapitel 1: `require(game.ServerScriptService.Server.Services.StoryService).ReachCheckpoint("chapter1_done")`
   (speichert den Stand der Gruppe in diesem Moment, als wäre Kapitel 1 zu Ende)
+
+Hilfreich für Phase 8a (Server):
+
+- Wetter festhalten: `require(game.ServerScriptService.Server.Services.EnvironmentService).LockWeather("Storm")`
+  (`"Rain"`, `"Fog"`, `"Clear"`, …); zurück zum normalen Wechsel: `…LockWeather(nil)`
+- Nacht: `require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(23, true)`
+- Alle Fahrzeuge zurück an ihren Platz: `require(game.ServerScriptService.Server.Services.VehicleService).ResetAll()`
+- Wachen und Kameras am Forschungsgelände aus / an:
+  `require(game.ServerScriptService.Server.Services.EnemyService).SetGroupActive("research", false)` (bzw. `true`)
 
 ## Manuell, ein Spieler (Play)
 
@@ -552,6 +578,102 @@ eigene Bildschirme, nicht mehr Reiter im Pausenmenü.
 `StoryService` stehen. `[DataService] … failed (attempt …)` ist nur mit ausgeschaltetem
 API-Zugriff (Schritt 8) erwartet.
 
+## Manuell: Wetter, Fahrzeuge und der Osten (Phase 8a, ein Spieler)
+
+Für die schnellen Prüfungen `Debug.SkipLobby` und `Debug.SkipIntro` auf `true` setzen.
+Stelle am Ende alle Abkürzungen wieder auf `false`.
+
+**Wetter** (`Debug.ForceWeather = "Rain"`, danach `"Storm"`):
+
+1. **Regen:** Draußen fallen Regentropfen um dich herum, auch wenn du dich bewegst oder
+   die Kamera drehst. Der Himmel ist etwas dunkler, Nebel etwas dichter.
+2. **Unter Dach:** Stell dich unter das Vordach am Tor von BLACKWOOD RESEARCH oder geh
+   ins Haus (Maple Street): Der Regen hört dort auf (er kommt draußen wieder).
+3. **Gewitter:** Alle 7 bis 24 Sekunden blitzt es: kurz sehr hell, zweimal. Der Donner
+   kommt später, je weiter der Blitz weg ist (bis 6 s), nahe Blitze schütteln die Kamera
+   leicht. **Hinweis:** Die Sounds (Regen, Donner) sind noch leer, du hörst also nichts.
+4. **Einstellungen → GRAFIK:** *Regen-Effekte* aus → keine Tropfen mehr; *Blitze (helles
+   Aufleuchten)* aus → kein Aufleuchten mehr (der Donner bleibt).
+5. **Wechsel:** Mit `ForceWeather = false` wechselt das Wetter von selbst alle paar
+   Minuten, die Übergänge sind weich (kein Sprung im Nebel).
+
+**Fahrzeug: Einsteigen und Aussteigen** (vor dem Haus in der Maple Street steht ein
+dunkelgrauer Pickup):
+
+1. Geh an den Pickup: Die Aufforderung *Einsteigen* erscheint. Drücke E: Du sitzt am
+   Steuer, ein Tipp erklärt die Steuerung (*„Du fährst. W/S: Gas und Bremse · A/D: lenken
+   · G: hupen · Leertaste: aussteigen“*), unten erscheint der Tacho (*„0 km/h“*).
+2. Die Kamera ist weiter weg (Fahrzeugkamera). Kampf-, Sprint- und Duck-Tasten tun nichts.
+3. **Leertaste:** Du stehst neben dem Pickup (nicht darin oder darunter).
+
+**Fahrzeug: Richtung** (wichtigster Test, BUGS B-034):
+
+1. Steig ein und halte **W**: Der Pickup muss **vorwärts** fahren (die Motorhaube voraus).
+2. Halte **S** aus dem Stand: Er fährt rückwärts. **S** während der Fahrt bremst.
+3. **A** lenkt nach **links**, **D** nach rechts.
+4. **Falls etwas falsch herum ist:** In `src/shared/Config/Vehicles.luau` ändern –
+   fährt W rückwärts: `DriveSign = 1`; lenkt A nach rechts: `SteerSign = 1`. Bitte
+   melde mir, welchen Wert du ändern musstest.
+
+**Fahrzeug: Fahren:**
+
+1. Fahr die Maple Street hinunter und auf der Main Street nach Osten: Die Straße geht als
+   **Route 9** weiter. Die Ortsanzeige zeigt *ROUTE 9* bzw. *INDUSTRIEGEBIET*.
+2. Höchstgeschwindigkeit etwa 70 km/h; der Tacho zeigt sie. Bei hoher Geschwindigkeit
+   lenkt der Pickup weniger stark ein.
+3. **Hupe:** G. Nachts gehen die Scheinwerfer an, sobald jemand am Steuer sitzt.
+4. **Umkippen:** Bleibt der Pickup einige Sekunden auf der Seite oder dem Dach liegen, wird
+   er wieder aufgestellt.
+5. **Stehen lassen:** Steig auf einer Schräge aus: Der Pickup rollt nicht weg
+   (Handbremse).
+6. **Bitte melden:** Wie fühlt sich das Fahren an (zu schnell, zu träge, springt er über
+   Bordsteine, bleibt er an Schienen hängen)? Erscheint im Output
+   `[VehicleService] vehicle #… back to its spot`, ohne dass er verloren ging?
+
+**Der Osten** (`Debug.SpawnAtResearch = true` oder hinfahren):
+
+1. **Route 9:** Zweispurige Straße mit Mittellinie, Strommasten mit Leitungen,
+   Schildern (*ROUTE 9 EAST*, *BRIDGE OUT AHEAD*) und am Ende Absperrungen
+   (*ROAD CLOSED / BRIDGE OUT*) vor einem Hügel. Dahinter kommt man nicht weiter
+   (unsichtbare Wand).
+2. **Sägewerk** (nördlich der Straße, beim Ortsausgang): Zaun mit offener Einfahrt,
+   Sägehalle, Büro, rostiger Kegel-Ofen, Holzstapel, ein roter Pickup. Halle und Büro
+   sind verschlossen und sagen warum (*„Mit Kette und Vorhängeschloss gesichert. …“*).
+3. **Umspannwerk:** eingezäunt, das Tor sagt *„Verschlossen. Hinter dem Zaun brummen die
+   Transformatoren.“*
+4. **Südlich der Straße:** zwei Lagerhallen (verschlossen), dahinter ein Schotterweg zu
+   den Gleisen mit Güterwagen, Prellböcken und dem Stellwerk (verschlossen).
+5. **Gelände prüfen:** Keine Bäume auf Straße, Höfen oder Gleisen; keine Steilwände aus
+   Gelände am Rand von Sägewerk und Umspannwerk (BUGS B-039); keine Lücke, durch die man
+   aus der Karte fällt. Vom Stadtwald aus kommt man ohne Wand in den Osten.
+
+**Blackwood Research: Tor, Wachen, Kameras** (bei Nacht und bei Tag):
+
+1. Ortsanzeige *BLACKWOOD RESEARCH*. Zufahrt mit Schranke, Pförtnerhaus, Vordach mit
+   *NORTHFIELD ENERGY · BLACKWOOD RESEARCH*, ein Wachmann neben dem Pförtnerhaus, das
+   geschlossene Tor im 12 Studs hohen Zaun. Dahinter: Hauptgebäude mit Schrift auf dem
+   Dach, Labor B, Parkplatz mit Autos, Funkmast mit rotem Blinklicht.
+2. **Tor, Pförtnerhaus, Eingänge** erklären sich (*„Das Tor öffnet nur von innen. …“*).
+3. **Zaun:** Man kommt nicht hinüber, auch nicht vom Dach des Pickups aus (unsichtbare
+   Sperre über dem Zaun).
+4. **Streifen:** Zwei Wachen laufen außen um den Zaun, in entgegengesetzter Richtung.
+5. **Kameras:** Fünf Kameras auf Masten (am Tor und an den Ecken) schwenken langsam hin
+   und her; ihre Lampe leuchtet grün.
+6. **Entdeckt werden:** Stell dich gut sichtbar vor eine Kamera (bei Tag, ohne zu ducken):
+   - Die Lampe wird **gelb** (Verdacht), nach etwa 1 bis 4 Sekunden **rot blinkend**
+     (Alarm; je näher du stehst, desto schneller).
+   - Alle bekommen *„Eine Kamera hat euch entdeckt – die Wachen sind unterwegs!“*; im
+     Output steht `[SecurityCameraService] SecurityCamera_… raised the alarm, … guard(s) sent`.
+   - Wachen in der Nähe kommen zu der Stelle (*„?“*), sehen sie dich, folgt die Jagd wie
+     in Phase 5.
+   - Gehst du aus dem Bild, wird die Lampe nach etwa 8 Sekunden wieder gelb, dann grün.
+7. **Schleichen:** Nachts, geduckt und ohne Taschenlampe erkennen dich die Kameras erst
+   viel näher; mit eingeschalteter Taschenlampe sofort weiter weg. Hinter der Kamera
+   (außerhalb des Schwenks) sieht sie dich nie.
+8. **Wetter:** Bei Regen und Gewitter sehen und hören Wachen und Kameras schlechter.
+9. **Motor:** Fahr mit dem Pickup schnell an einer Wache vorbei: Sie hört den Motor
+   (*„?“*), die Hupe hört sie noch weiter.
+
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
 **So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
@@ -682,6 +804,22 @@ engen Schleife ab, z. B. 100-mal
 - Unbekannte Tokens werden ignoriert.
 - Das Spiel läuft für alle normal weiter.
 
+**Phase 8a, Fahrzeuge und Kameras mit mehreren Spielern:**
+
+1. **Mitfahren:** Spieler 1 steigt ein (Fahrer), Spieler 2 drückt E am selben Pickup: Er
+   sitzt auf dem Beifahrersitz und bekommt *„Du fährst mit. Leertaste: aussteigen“*. Bis
+   zu vier passen hinein; der fünfte Versuch zeigt *„Alle Plätze sind besetzt.“*
+2. **Fahren aus Sicht der anderen:** Spieler 2 sieht den Pickup flüssig fahren und sitzt
+   dabei mit im Wagen. Steigt Spieler 2 während der Fahrt aus, steht er neben dem Wagen.
+3. **Fahrerwechsel:** Der Fahrer steigt aus, der Beifahrer steigt aus und wieder ein (jetzt
+   als Fahrer): Er kann sofort fahren.
+4. **Fahrer verlässt das Spiel** (Client-Fenster schließen) während der Fahrt: Der
+   Pickup bleibt mit Handbremse stehen, die Mitfahrer können aussteigen.
+5. **Wetter und Blitze:** Beide sehen denselben Blitz am selben Ort, jeder mit seinem
+   eigenen Donner-Abstand.
+6. **Kameras:** Die Kameraköpfe zeigen bei beiden Spielern in dieselbe Richtung. Löst
+   Spieler 1 einen Alarm aus, sehen beide die rote Lampe und die Warnung.
+
 ## Handy und Gamepad (Geräte-Emulator in Studio)
 
 **So startest du den Test:** Reiter **Test** → **Device** (Emulation) und ein Handy
@@ -709,3 +847,8 @@ erkennt ihn beim Play automatisch.
    - **L1 / R1** wechseln zwischen Inventar und Tagebuch; im Tagebuch wählt das
      Steuerkreuz die Dokumente, A öffnet eines, B schließt es wieder.
    Bitte melden, wenn die Auswahl verloren geht oder springt (BUGS B-028).
+3. **Phase 8a, Fahrzeug:** Gamepad: linker Stick oder R2 / L2 für Gas und Bremse, linker
+   Stick lenkt, R3 hupt, A steigt aus; beim Einsteigen kommt der Gamepad-Tipp. Handy:
+   der Stick am Bildschirm gibt Gas, bremst und lenkt (Roblox-Standardsteuerung), es
+   gibt einen Hupe-Knopf, der Sprung-Knopf steigt aus. Bitte melden, ob der Hupe-Knopf
+   andere Knöpfe verdeckt.

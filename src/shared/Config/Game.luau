@@ -3,7 +3,7 @@
 ]]
 
 return {
-	Version = "0.5.0 (Phase 7)",
+	Version = "0.6.0 (Phase 8a)",
 
 	-- Co-op party size. The real cap is the place's Max Players setting
 	-- (Studio: Game Settings > Places); keep both at 4.
@@ -33,11 +33,17 @@ return {
 		-- Writes every step of the flashlight (key press, input blocking, server decision,
 		-- light state) to the Output window, prefixed [Flashlight].
 		TraceFlashlight = false,
-		-- Northfield guards are present from the start instead of after Chapter 1.
+		-- Northfield guards are present from the start instead of after Chapter 1 (the
+		-- Blackwood Research guards always are, from the start of the game).
 		EnemiesFromStart = false,
 		-- Everyone spawns at the lookout clearing, next to the Northfield site.
 		SpawnAtNorthfield = false,
 		-- Writes every guard state change to the Output window, prefixed [Enemy].
 		TraceEnemies = false,
+		-- A weather state name from Config/Environment (e.g. "Storm") holds that weather
+		-- for the whole session; false = the normal random cycle.
+		ForceWeather = false,
+		-- Everyone spawns in front of the Blackwood Research gate (Phase 8a test).
+		SpawnAtResearch = false,
 	},
 }

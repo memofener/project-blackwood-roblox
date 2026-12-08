@@ -73,8 +73,23 @@
 - [ ] Save opened doors if Continue confuses players (B-030).
 - [ ] More checkpoints once Chapters 2 to 6 exist (B-029).
 
-## Next: Phase 8 (expansion), after the Phase 6 and 7 playtests
+## Phase 8a follow-ups (weather, vehicles, industrial district, Blackwood Research)
 
+- [x] Rain and thunderstorms, weather affects guards (code complete, untested).
+- [x] Drivable pickup with seats, camera, horn, headlights, supervision (untested).
+- [x] Route 9, industrial district, Blackwood Research outside with checkpoint, patrols
+      and security cameras (untested).
+- [ ] Studio test of everything above (TESTING.md, Phase 8a). Fix the vehicle's
+      DriveSign/SteerSign if it drives or steers the wrong way (B-034).
+- [ ] Rain texture, thunder, rain, engine, horn, door, camera beep and siren sounds
+      (ASSETS.md).
+- [ ] Vehicle mesh and suspension (B-035).
+- [ ] Interiors for the sawmill, warehouses and signal box if a chapter needs them.
+
+## Next: Phase 8b (hospital, school, more forest, traffic)
+
+- [ ] Hospital and school exteriors, more forest locations.
+- [ ] Pedestrians and traffic where appropriate.
 - [ ] Server position correction once there is playtest data (BUGS B-002, B-004).
 - [ ] B-013: add players to a running party conversation when their personal one ends.
 

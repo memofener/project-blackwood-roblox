@@ -56,7 +56,8 @@ local function applyVolumes()
 end
 
 -- Plays a configured one-shot. position = world position for 3D sound, nil for 2D.
-function AudioController.Play(name: string, position: Vector3?)
+-- volumeScale (0..1, default 1) scales the configured volume (e.g. distant thunder).
+function AudioController.Play(name: string, position: Vector3?, volumeScale: number?)
 	local definition = AudioConfig.Sounds[name]
 	if not definition then
 		warn(("[Audio] unknown sound '%s'"):format(name))
@@ -68,7 +69,7 @@ function AudioController.Play(name: string, position: Vector3?)
 	local sound = Instance.new("Sound")
 	sound.Name = name
 	sound.SoundId = definition.SoundId
-	sound.Volume = definition.Volume
+	sound.Volume = definition.Volume * math.clamp(volumeScale or 1, 0, 1)
 	sound.SoundGroup = group(definition.Group)
 	local container: Instance = SoundService
 	if position then
@@ -94,6 +95,35 @@ function AudioController.Play(name: string, position: Vector3?)
 			cleanup()
 		end
 	end)
+end
+
+--[[
+	A looping sound from Config/Audio Loops, created silent (Volume 0) and playing; the
+	caller steers Volume / PlaybackSpeed and destroys it. parent = a part or attachment
+	for 3D sound, nil for 2D. Returns nil (and the configured volume) while the slot is a
+	placeholder, so callers simply skip their sound work.
+]]
+function AudioController.CreateLoop(name: string, parent: Instance?): (Sound?, number)
+	local definition = AudioConfig.Loops[name]
+	if not definition then
+		warn(("[Audio] unknown loop '%s'"):format(name))
+		return nil, 0
+	end
+	if definition.SoundId == "" then
+		return nil, definition.Volume
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = "Loop_" .. name
+	sound.SoundId = definition.SoundId
+	sound.Looped = true
+	sound.Volume = 0
+	sound.SoundGroup = group(definition.Group)
+	if parent then
+		sound.RollOffMaxDistance = POSITIONAL_MAX_DISTANCE
+	end
+	sound.Parent = parent or SoundService
+	sound:Play()
+	return sound, definition.Volume
 end
 
 local function ambienceKeyFor(zoneId: string?): string

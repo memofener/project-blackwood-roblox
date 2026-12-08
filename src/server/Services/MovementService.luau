@@ -107,8 +107,12 @@ end
 
 local function onRequestState(player: Player, mode: string)
 	local data = movement[player]
-	if not data or not PlayerService.GetAliveCharacter(player) or HealthService.IsDowned(player) then
+	local _, humanoid = PlayerService.GetAliveCharacter(player)
+	if not data or not humanoid or HealthService.IsDowned(player) then
 		return
+	end
+	if humanoid.SeatPart ~= nil and mode ~= States.Walk then
+		return -- no sprinting or crouching in a seat (vehicles, Phase 8a)
 	end
 	if mode == States.Sprint and not StaminaModel.CanSprint(data.Stamina, StaminaConfig) then
 		-- Refused: the attribute stays unchanged and the client's prediction times out.
@@ -129,9 +133,14 @@ local function onReportJump(player: Player)
 	publishStamina(player, data)
 end
 
-local function applyFallDamage(player: Player, data: PlayerMovement, velocityY: number)
+local function applyFallDamage(player: Player, data: PlayerMovement, humanoid: Humanoid, velocityY: number)
 	local fallConfig = MovementConfig.FallDamage
 	if not fallConfig.Enabled then
+		return
+	end
+	if humanoid.SeatPart ~= nil then
+		-- riding a vehicle down a slope or over a bump is no fall
+		data.MinVerticalVelocity = 0
 		return
 	end
 	if velocityY < data.MinVerticalVelocity then
@@ -185,6 +194,9 @@ local function tick(dt: number)
 	for player, data in movement do
 		local _, humanoid, root = PlayerService.GetAliveCharacter(player)
 		if humanoid and root then
+			if humanoid.SeatPart ~= nil and (data.Mode == States.Sprint or data.Mode == States.Crouch) then
+				setMode(player, data, States.Walk) -- sat down while sprinting or crouching
+			end
 			local velocity = root.AssemblyLinearVelocity
 			local horizontal = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 			local moving = horizontal > MovementConfig.MovingSpeedThreshold
@@ -198,7 +210,7 @@ local function tick(dt: number)
 				end
 			end
 			publishStamina(player, data)
-			applyFallDamage(player, data, velocity.Y)
+			applyFallDamage(player, data, humanoid, velocity.Y)
 			checkSpeed(player, data, humanoid, root, now)
 		end
 	end

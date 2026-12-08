@@ -4,7 +4,9 @@
 
 	Build order matters:
 	  1. Terrain first (base, forest floor, logging road, mounds, edge hills) so that tree
-	     placement can read the analytic ground height recorded by TerrainBuilder.
+	     placement can read the analytic ground height recorded by TerrainBuilder. The east
+	     land (Route 9, industrial district, Blackwood Research; Phase 8a) comes after the
+	     forest: it flattens forest hills out of the district and removes forest trees there.
 	  2. Parts are built into an UNPARENTED folder and parented to Workspace once, at the
 	     end: one replication burst instead of thousands, and CollectionService tag signals
 	     (interactables, lights) fire only when the finished world appears.
@@ -28,6 +30,8 @@ local Downtown = require(Layout.Downtown)
 local Residential = require(Layout.Residential)
 local Forest = require(Layout.Forest)
 local NorthfieldSite = require(Layout.NorthfieldSite)
+local Industrial = require(Layout.Industrial)
+local ResearchSite = require(Layout.ResearchSite)
 
 local WorldBuilder = {}
 
@@ -39,8 +43,12 @@ function WorldBuilder.Build(): Folder
 
 	TerrainBuilder.Reset()
 	TerrainBuilder.Base(bounds.MinX - 60, bounds.MaxX + 60, bounds.MinZ - 60, bounds.MaxZ + 60, Enum.Material.Grass)
+	local east = WorldLayout.EastBounds
+	TerrainBuilder.Base(east.MinX - 80, east.MaxX + 80, east.MinZ - 80, east.MaxZ + 80, Enum.Material.Grass)
 	Forest.Terrain(Random.new(SEED + 1))
 	NorthfieldSite.Terrain()
+	Industrial.Terrain(Random.new(SEED + 7)) -- after Forest: flattens its hills out of the district
+	ResearchSite.Terrain()
 	local terrainTime = os.clock() - started
 
 	local world = Instance.new("Folder")
@@ -53,6 +61,9 @@ function WorldBuilder.Build(): Folder
 	Residential.Build(world, Random.new(SEED + 4))
 	local _, treeCount = Forest.Build(world, Random.new(SEED + 5))
 	NorthfieldSite.Build(world, Random.new(SEED + 6))
+	local _, eastTrees = Industrial.Build(world, Random.new(SEED + 8)) -- after Forest: clears its trees
+	ResearchSite.Build(world, Random.new(SEED + 9))
+	treeCount += eastTrees
 	local partCount = Primitives.GetCreatedCount() - before
 
 	-- grass blades would otherwise poke through house floors, roads and sidewalks

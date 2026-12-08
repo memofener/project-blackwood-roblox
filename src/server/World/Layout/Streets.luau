@@ -157,8 +157,9 @@ local function buildMainStreet(parent: Instance, rng: Random)
 		end
 	end
 
-	-- town limits: roads out of Blackwood are closed (the bridge is out)
-	for _, data in { { main.MinX + 6, 1 }, { main.MaxX - 6, -1 } } do
+	-- west town limit: the road out of Blackwood is closed (the bridge is out). East, Main
+	-- Street goes on as Route 9 (Layout/Industrial), which ends at the other washed-out bridge.
+	for _, data in { { main.MinX + 6, 1 } } do
 		local position = Vector3.new(data[1], ROAD_TOP, 0)
 		Props.Barricade(parent, CFrame.lookAt(position, position + Vector3.new(data[2], 0, 0)),
 			"ROAD CLOSED\nBRIDGE OUT")

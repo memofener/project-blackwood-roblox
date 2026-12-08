@@ -90,6 +90,11 @@ local function newFighter(): Fighter
 	}
 end
 
+-- A noise guards may hear (vehicles, horns; Phase 8a). Attacks fire NoiseMade themselves.
+function CombatService.MakeNoise(position: Vector3, radius: number, player: Player?)
+	CombatService.NoiseMade:Fire(position, radius, player)
+end
+
 function CombatService.RegisterTargets(provider: TargetProvider)
 	table.insert(providers, provider)
 end
@@ -238,11 +243,19 @@ local function resolveAttack(player: Player, attack, aim: Vector3)
 	end
 end
 
+-- Seated players (vehicles, Phase 8a) do not fight.
+local function isSeated(humanoid: Humanoid?): boolean
+	return humanoid ~= nil and humanoid.SeatPart ~= nil
+end
+
 local function onAttack(player: Player, kind: string, aim: Vector3)
 	local fighter = fighters[player]
 	local baseAttack = CombatConfig.Attacks[kind]
-	local character, _, root = PlayerService.GetAliveCharacter(player)
+	local character, humanoid, root = PlayerService.GetAliveCharacter(player)
 	if not fighter or not baseAttack or not character or not root or not HealthService.IsStanding(player) then
+		return
+	end
+	if isSeated(humanoid) then
 		return
 	end
 	if fighter.Blocking or isUsingItem(character) then
@@ -283,15 +296,19 @@ local function onBlock(player: Player, wanted: boolean)
 	if not fighter then
 		return
 	end
-	fighter.WantsBlock = wanted
+	local _, humanoid = PlayerService.GetAliveCharacter(player)
+	fighter.WantsBlock = wanted and not isSeated(humanoid)
 	applyBlock(player, fighter)
 end
 
 -- (the direction is only validated by the remote's Guard: the owning client moves the character)
 local function onDodge(player: Player, _direction: Vector3)
 	local fighter = fighters[player]
-	local character, _, root = PlayerService.GetAliveCharacter(player)
+	local character, humanoid, root = PlayerService.GetAliveCharacter(player)
 	if not fighter or not character or not root or not HealthService.IsStanding(player) then
+		return
+	end
+	if isSeated(humanoid) then
 		return
 	end
 	if isUsingItem(character) then

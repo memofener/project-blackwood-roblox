@@ -31,6 +31,8 @@ local modules = {
 	Services.NPCService,
 	Services.DialogueService,
 	Services.EnemyService,
+	Services.VehicleService,
+	Services.SecurityCameraService,
 	Services.LobbyService,
 	Services.InteractionService,
 	Services.StoryService,

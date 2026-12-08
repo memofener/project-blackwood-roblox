@@ -6,8 +6,9 @@
 	  Clock:    Workspace ClockTime/ClockStamp/ClockScale (EnvironmentService) are
 	            extrapolated with the synchronised server time, so every client shows
 	            the same time of day without per-frame network traffic.
-	  Lighting: Config/Environment presets sampled by hour, plus weather fog (blended),
-	            plus per-zone fog (Data/Zones FogAdd). Indoors, weather fog is removed.
+	  Lighting: Config/Environment presets sampled by hour, plus weather fog and cloud
+	            dimming (blended), plus per-zone fog (Data/Zones FogAdd). Indoors, weather
+	            fog is removed. Rain, lightning and thunder: WeatherController.
 	  Lights:   NightLight (Light.Enabled at night), NightLamp (part glows at night),
 	            FlickerLight (random dropouts near the camera), BlinkLight (synchronised
 	            blinking). All tag-driven, so they work with StreamingEnabled: instances
@@ -44,6 +45,7 @@ local colorCorrection = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 local isNight: boolean? = nil
 local weatherDensity = 0
 local weatherHaze = 0
+local weatherDim = 0
 local zoneFog = 0
 local indoorBlend = 0
 local accumulator = 0
@@ -113,12 +115,15 @@ local function updateLighting(dt: number)
 	local fastAlpha = 1 - math.exp(-dt * 1.5)
 	weatherDensity += (weather.DensityAdd - weatherDensity) * weatherAlpha
 	weatherHaze += (weather.HazeAdd - weatherHaze) * weatherAlpha
+	weatherDim += ((weather.Dim or 0) - weatherDim) * weatherAlpha
 	zoneFog += ((if zone and zone.FogAdd then zone.FogAdd else 0) - zoneFog) * fastAlpha
 	indoorBlend += ((if indoors then 1 else 0) - indoorBlend) * fastAlpha
 
-	Lighting.Brightness = preset.Brightness
+	-- heavy clouds take light away outdoors (the outdoor ambient keeps half of it, so
+	-- storms stay navigable)
+	Lighting.Brightness = preset.Brightness * (1 - weatherDim)
 	Lighting.Ambient = preset.Ambient
-	Lighting.OutdoorAmbient = preset.OutdoorAmbient
+	Lighting.OutdoorAmbient = preset.OutdoorAmbient:Lerp(Color3.new(0, 0, 0), weatherDim * 0.5)
 	Lighting.ExposureCompensation = preset.Exposure
 
 	if atmosphere then

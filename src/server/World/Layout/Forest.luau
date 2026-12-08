@@ -38,6 +38,7 @@ local bounds = WorldLayout.Bounds
 local road = WorldLayout.LoggingRoad
 local lookout = WorldLayout.RangerLookout
 local site = WorldLayout.NorthfieldSite -- built by Layout/NorthfieldSite; kept free here
+local east = WorldLayout.EastBounds -- Route 9 land (Layout/Industrial), open to the east
 local ROAD_HALF = road.Width / 2
 local TRAIL_HALF = site.TrailWidth / 2
 
@@ -137,7 +138,7 @@ end
 
 --[[ Terrain --------------------------------------------------------------------------- ]]
 
-local function mound(x: number, z: number, radius: number, sink: number, material: Enum.Material): boolean
+local function moundAllowed(x: number, z: number, radius: number, sink: number): boolean
 	local reach = footprint(radius, sink)
 	if Forest.DistanceToRoad(x, z) < reach + ROAD_HALF + 6 then
 		return false
@@ -149,6 +150,13 @@ local function mound(x: number, z: number, radius: number, sink: number, materia
 		return false
 	end
 	if touchesExclusion(x, z, reach + 6) then
+		return false
+	end
+	return true
+end
+
+local function mound(x: number, z: number, radius: number, sink: number, material: Enum.Material): boolean
+	if not moundAllowed(x, z, radius, sink) then
 		return false
 	end
 	TerrainBuilder.Mound(Vector3.new(x, 0, z), radius, sink, material)
@@ -201,11 +209,19 @@ function Forest.Terrain(rng: Random)
 	-- hills that close off the map edges (centres just outside the playable bounds)
 	-- `outward` points away from the playable area; where a big hill would spill into town
 	-- or the yards, a smaller one further out is tried instead.
-	local function edgeHill(x: number, z: number, outward: Vector3, material: Enum.Material)
+	-- `skip`: the hill is not built (the east side opens to Route 9, Phase 8a), but it draws
+	-- the same random numbers, so every other hill and tree stays where it was.
+	local function edgeHill(x: number, z: number, outward: Vector3, material: Enum.Material, skip: boolean?)
 		local jx, jz = rng:NextNumber(-12, 12), rng:NextNumber(-10, 10)
-		if not mound(x + jx, z + jz, rng:NextNumber(60, 92), rng:NextNumber(0.42, 0.6), material) then
+		local radius, sink = rng:NextNumber(60, 92), rng:NextNumber(0.42, 0.6)
+		local placed = if skip then moundAllowed(x + jx, z + jz, radius, sink)
+			else mound(x + jx, z + jz, radius, sink, material)
+		if not placed then
 			local far = Vector3.new(x + jx, 0, z + jz) + outward * 22
-			mound(far.X, far.Z, rng:NextNumber(40, 55), 0.5, material)
+			local farRadius = rng:NextNumber(40, 55)
+			if not skip then
+				mound(far.X, far.Z, farRadius, 0.5, material)
+			end
 		end
 	end
 	for x = bounds.MinX - 40, bounds.MaxX + 40, 68 do
@@ -215,7 +231,8 @@ function Forest.Terrain(rng: Random)
 	for z = bounds.MinZ, bounds.MaxZ, 68 do
 		local north = z < FOREST_EDGE
 		edgeHill(bounds.MinX - 15, z, -Vector3.xAxis, if north then M.LeafyGrass else M.Grass)
-		edgeHill(bounds.MaxX + 15, z, Vector3.xAxis, if north then M.LeafyGrass else M.Grass)
+		local opening = z >= east.MinZ and z <= east.MaxZ -- Layout/Industrial closes the east land
+		edgeHill(bounds.MaxX + 15, z, Vector3.xAxis, if north then M.LeafyGrass else M.Grass, opening)
 	end
 end
 
@@ -629,8 +646,13 @@ local function buildBoundaries(parent: Instance)
 		{ CFrame.new(midX, height / 2 - 20, bounds.MinZ - thickness / 2), Vector3.new(spanX, height, thickness) },
 		{ CFrame.new(midX, height / 2 - 20, bounds.MaxZ + thickness / 2), Vector3.new(spanX, height, thickness) },
 		{ CFrame.new(bounds.MinX - thickness / 2, height / 2 - 20, midZ), Vector3.new(thickness, height, spanZ) },
-		{ CFrame.new(bounds.MaxX + thickness / 2, height / 2 - 20, midZ), Vector3.new(thickness, height, spanZ) },
 	}
+	-- east side: open between EastBounds.MinZ and MaxZ (Layout/Industrial walls the east land)
+	for _, span in { { bounds.MinZ - thickness, east.MinZ }, { east.MaxZ, bounds.MaxZ + thickness } } do
+		local length = span[2] - span[1]
+		table.insert(walls, { CFrame.new(bounds.MaxX + thickness / 2, height / 2 - 20, (span[1] + span[2]) / 2),
+			Vector3.new(thickness, height, length) })
+	end
 	for _, wall in walls do
 		local part = Box(folder, wall[1], wall[2], M.SmoothPlastic, rgb(0, 0, 0), {
 			Transparency = 1,

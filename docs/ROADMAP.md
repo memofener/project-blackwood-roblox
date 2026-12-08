@@ -120,16 +120,38 @@ after Continue, and the language arrives a moment after joining (German first).
 **To finish Phase 7:** run the Phase 7 part of TESTING.md with the mock store, then once
 with the real DataStore in a published place (two servers for the lock).
 
-## Phase 8 – Expansion ⬜
+## Phase 8 – Expansion
 
-- Industrial District, more forest locations, Blackwood Research Site (checkpoints,
-  cameras, patrols), Underground Facility.
+Split in two parts. The Underground Facility moves to Phase 9: it is Chapter 4's level
+and needs that chapter's story to make sense.
+
+### Phase 8a – Weather, vehicles, industrial district, Blackwood Research — 🟡
+
+Code complete, **not tested in Studio**. Only the static checker (`tools/luau_check.py`)
+has run; the new unit tests (`WeatherMath.spec`, `VehicleMath.spec`,
+`SecurityCameraMath.spec`, new `Perception`, `DataConsistency` and `ZoneQuery` cases)
+have not been run yet. Version 0.6.0.
+
+| Scope from the brief | State |
+| --- | --- |
+| Rain and thunderstorms | 🟡 Two new weather states (Rain, Storm) in the server's weather cycle; rain particles around the camera that stop under roofs and indoors, a rain sound loop, lightning flashes and thunder delayed by distance. Weather dims the light, and guards see and hear less in rain (Sight/Hearing factors). Rain texture and all sounds are placeholders (ASSETS.md). Settings: rain effects and lightning flashes can be switched off |
+| Vehicle system: drive, brake, steer, enter and exit, camera | 🟡 Drivable pickup (4 seats) at three places; physical wheels with motors and steering, the driver's client drives (network owner), the server checks speed, handbrakes empty vehicles, rights flipped ones, respawns lost or abandoned ones; horn, headlights at night, speedometer, vehicle camera with speed FOV; engine noise alerts guards. **Motor and steering direction are untested assumptions** (`Config/Vehicles` DriveSign/SteerSign, BUGS B-034) |
+| Industrial District | 🟡 Route 9 continues Main Street east: old sawmill (hall, office, log piles, burner), fenced substation, two warehouses, rail siding with freight cars and a signal box, scattered forest, the closed road at the washed-out bridge. Every building is locked and explains itself |
+| Blackwood Research Site (checkpoints, cameras, patrols) | 🟡 Fenced campus (fence cannot be climbed), gate checkpoint with booth, barrier and a gate guard, two perimeter patrols, five sweeping security cameras that raise an alarm and send the guards; main building, Lab B, car park, radio mast, floodlights. Outside only: the interior is Phase 9 (Chapter 4) |
+
+**To finish Phase 8a:** run the Phase 8a part of TESTING.md (Studio, Local Server with
+2 players, gamepad), especially the vehicle directions, and run the unit tests.
+
+### Phase 8b – More town and forest — ⬜
+
 - Hospital and school exteriors.
+- More forest locations.
 - Pedestrians and traffic where appropriate.
-- Vehicle system: drive, brake, steer, enter and exit, camera.
-- Rain and thunderstorms.
 
 ## Phase 9 – Remaining story ⬜
+
+The Underground Facility (Chapter 4's level, moved here from Phase 8) and the inside of
+the Blackwood Research main building.
 
 Chapters 2–6:
 

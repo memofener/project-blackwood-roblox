@@ -102,6 +102,17 @@ return {
 		TouchPosition = UDim2.new(1, -60, 1, -280),
 		OnDemand = true,
 	},
+	-- Vehicles (Phase 8a). Driving itself uses Roblox's vehicle controls (W/S/A/D, the
+	-- gamepad's left stick and triggers, the touch thumbstick); jump leaves the seat.
+	-- The horn's touch button only shows while driving.
+	Horn = {
+		Label = "action.horn",
+		Keyboard = { Enum.KeyCode.G },
+		Gamepad = { Enum.KeyCode.ButtonR3 },
+		Touch = true,
+		TouchPosition = UDim2.new(1, -180, 1, -330),
+		OnDemand = true,
+	},
 	Pause = {
 		Label = "action.pause",
 		Keyboard = { Enum.KeyCode.P },

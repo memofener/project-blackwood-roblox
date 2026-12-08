@@ -20,7 +20,10 @@ single-player code path.
 | Cutscenes | Server (`CutsceneService`) | The server picks the cutscene and its start time; clients only render; skipping needs every player's vote |
 | Conversations, dialogue votes | Server (`DialogueService`) | Clients send continue / vote with a token; the server counts, times out and decides |
 | NPCs | Server (`NPCService`) | Spawned, moved and named by the server |
-| Time of day, weather | Server (`EnvironmentService`) | Clients render it locally from compact attributes |
+| Time of day, weather | Server (`EnvironmentService`) | Clients render it locally from compact attributes; a lightning strike is one position + server time, every client flashes and plays thunder itself (Phase 8a) |
+| Vehicles: who sits where, entering and leaving | Server (`VehicleService`) | Entering is an interaction; the server seats the player in the first free seat (driver first) and places leavers outside. Seats are taken in order of arrival, so two players cannot take the same seat |
+| Driving | Driver's client (network owner of the vehicle) | The driver's client sets the wheel motors; the server checks speed (takes ownership back for 2 s when it is too high), brakes empty vehicles, rights flipped ones and respawns lost ones. Passengers only ride |
+| Security cameras | Server (`SecurityCameraService`) | The server decides what a camera sees and raises the alarm; clients turn the heads with the same formula from the shared server time |
 | Character movement | Owning client (Roblox physics ownership) | Server limits WalkSpeed per state and logs implausible speeds |
 
 ## Party state vs personal state
@@ -174,7 +177,12 @@ the server decides whether the player has the item and may use it now.
   (`SaveDataSync`). Keybinds are not saved yet: nothing can change them without the
   rebinding menu.
 
-## Known limitations (Milestone 1, Phases 4 to 7)
+## Known limitations (Milestone 1, Phases 4 to 8a)
+
+- **Phase 8a untested.** Weather, vehicles (especially ownership hand-over between
+  drivers, passengers on other clients, and a driver leaving the game while driving) and
+  the security cameras have not run with several clients. A driver with a slow
+  connection is seen by the others with a delay (normal Roblox physics replication).
 
 - **Phases 6 and 7 untested.** Multiplayer up to Phase 5 was tested by the user with a
   Local Server and worked. Inventory, item use, rewards and side quests (Phase 6) and

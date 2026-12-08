@@ -43,5 +43,15 @@ return {
 		Decay = 1.4, -- trauma per second
 	},
 
+	-- Riding a vehicle (Phase 8a): zoom range in third person, and the field of view
+	-- widens by up to FovBoost degrees towards FovBoostSpeed (studs/s).
+	Vehicle = {
+		DefaultDistance = 18,
+		MinDistance = 10,
+		MaxDistance = 30,
+		FovBoost = 10,
+		FovBoostSpeed = 60,
+	},
+
 	-- Sensitivity multiplier range is defined in Config/Settings.
 }

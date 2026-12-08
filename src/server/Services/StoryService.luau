@@ -35,6 +35,7 @@ local SaveData = require(Shared.Modules.SaveData)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 local DataService = require(script.Parent.DataService)
+local EnemyService = require(script.Parent.EnemyService)
 local LobbyService = require(script.Parent.LobbyService)
 local NPCService = require(script.Parent.NPCService)
 local QuestService = require(script.Parent.QuestService)
@@ -205,6 +206,13 @@ function StoryService.Init()
 	-- connected in Init: with the Studio debug shortcuts the game can start very early.
 	-- snapshot: the host's saved story state when continuing, nil for a new story.
 	LobbyService.GameStarted:Connect(function(snapshot)
+		-- Blackwood Research is guarded from the start, new story or continued (Phase 8a):
+		-- the perimeter guards and the security cameras (SecurityCameraService) watch the
+		-- campus whatever the chapter. Chapter 4 (Phase 9) will take over from here.
+		local ok, err = pcall(EnemyService.SetGroupActive, "research", true)
+		if not ok then
+			warn("[StoryService] could not post the Blackwood Research guards:", err)
+		end
 		if snapshot and snapshot.Checkpoint then
 			resume(snapshot)
 		else
