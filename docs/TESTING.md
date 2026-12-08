@@ -1,4 +1,4 @@
-# Testplan (Meilenstein 1, Phasen 4 bis 6)
+# Testplan (Meilenstein 1, Phasen 4 bis 7)
 
 **Stand:**
 
@@ -8,9 +8,13 @@
   83 bestanden, 0 fehlgeschlagen), Taschenlampe und Welt sind in Ordnung, Kapitel 1 hat
   bis Schritt 7 funktioniert, und Kampf, Mehrspieler und Gamepad haben geklappt.
   Noch offen: **Handy** und `Debug.ForceDaylight`.
-- **Phase 6 (Inventar, Gegenstände, Nebenaufgaben) ist noch gar nicht getestet.** Auch
-  die neuen Unit-Tests (`InventoryModel`, `QuestLogic`, neue Datenprüfungen) wurden nur
-  geschrieben und gelesen, nie ausgeführt.
+- **Phase 6 (Inventar, Gegenstände, Nebenaufgaben) ist fast noch gar nicht getestet.**
+  Bisher gemeldet: Das Inventar öffnet mit dem Gamepad, das Tagebuch mit J. Die Taste I
+  hat einen zweiten Fix bekommen (noch nicht erneut getestet). Auch die Unit-Tests
+  (`InventoryModel`, `QuestLogic`, neue Datenprüfungen) wurden nur geschrieben und
+  gelesen, nie ausgeführt.
+- **Phase 7 (Spielstände) ist gar nicht getestet.** Weder der Studio-Ersatzspeicher noch
+  der echte DataStore lief je, und `SaveData.spec` wurde nie ausgeführt.
 
 Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
 
@@ -40,7 +44,7 @@ sie nie.
 ```
 [Localization] missing key 'test.no_such_key'
 [Localization] unsupported language 'xx'
-[Tests] N bestanden, 0 fehlgeschlagen (16 Testdateien)
+[Tests] N bestanden, 0 fehlgeschlagen (17 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
 [WorldBuilder] terrain …s, … parts, … trees, … footprints without grass, total …s
@@ -53,8 +57,9 @@ unbekannter Schlüssel und eine nicht unterstützte Sprache sauber abgefangen we
 die Eigenschaft **Decoration** einschaltest und den Ort speicherst (siehe SETUP.md).
 
 Stand des letzten gemeldeten Studio-Tests (vor Phase 5): 83 Tests bestanden,
-0 fehlgeschlagen in 9 Testdateien. Phase 5 brachte 5 neue Testdateien, Phase 6 bringt 2
+0 fehlgeschlagen in 9 Testdateien. Phase 5 brachte 5 neue Testdateien, Phase 6 2
 weitere (`InventoryModel`, `QuestLogic`) und neue Datenprüfungen in `DataConsistency`.
+Phase 7 bringt `SaveData` und neue Fälle in `Guard` und `DataConsistency`.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
@@ -67,13 +72,13 @@ den Zeilen darunter) in den Fehlerbericht.
 | Testdatei | Prüft |
 | --- | --- |
 | RateLimiter | Startmenge (Burst), Nachfüllen, getrennte Kontingente je Schlüssel, Zurücksetzen |
-| Guard | Jede Prüffunktion für Netzwerk-Argumente: NaN, Unendlich, falsche Typen, zu viele und fehlende Argumente |
+| Guard | Jede Prüffunktion für Netzwerk-Argumente: NaN, Unendlich, falsche Typen, zu viele und fehlende Argumente; seit Phase 7 auch flache Tabellen (Einstellungen) |
 | StaminaModel | Verbrauch, Wartezeit vor der Erholung, Erschöpfung und Erholung, Begrenzung beim Verbrauch |
 | EnvironmentMath | Uhrzeit-Fortschreibung, Nacht über Mitternacht, Interpolation der Lichtvorgaben |
 | ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone |
 | Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
 | Forest | Abstandsberechnung zum Forstweg |
-| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren |
 | CombatMath | Winkel auf dem Boden, Angriffskegel, Prüfung der Zielrichtung des Clients, Zielauswahl (nächstes zuerst, mehrere Ziele, Reichweite), Treffer / Block / Blockbruch / Ausweichen, Abklingzeiten mit Latenz-Toleranz und Taumeln |
 | Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören |
 | ThreatSelector | Zielwahl der Wachen bei mehreren Spielern: Entfernung, Sichtbarkeit, verursachter Schaden, kein Hin-und-her-Springen (Hysterese) |
@@ -81,6 +86,7 @@ den Zeilen darunter) in den Fehlerbericht.
 | DownedRules | Am Boden oder tot (allein / mit Gruppe), wer als Hilfe zählt, Gruppe ausgelöscht |
 | InventoryModel | Plätze und Stapel (wie viel passt, volle Taschen, Gruppen-Gegenstände belegen keinen Platz), Hinzufügen und Entfernen, was abgelegt werden darf, Sortierung nach Kategorie, Wahl des Heilmittels (das kleinste, das reicht, sonst das stärkste) |
 | QuestLogic | Haupt- und Nebenaufgaben unterscheiden, Schritte prüfen (auch mit Ereignissen von früher, Fortschritt zählt nie rückwärts, Skript-Schritte), welche Nebenaufgaben ein Ereignis startet (nicht doppelt, nicht erneut), Nebenaufgaben aus dem Sitzungszustand lesen (laufend, erledigt, sortiert) |
+| SaveData | Neue Spielstände, Versionen (ohne Nummer wird umgewandelt, kaputte und neuere Daten werden nie überschrieben), Einstellungen prüfen, Inventar prüfen (unbekannte und Gruppen-Gegenstände fallen weg, Plätze, die Taschenlampe bleibt), Geschichte prüfen (Flags, Zähler, Nebenaufgaben, Ereignisse), Stand der Gruppe übernehmen (wer weiter ist, behält seinen), neues Spiel, Belohnungen nur einmal, Sitzungssperre |
 | Localization | Deutsch und Englisch haben dieselben Schlüssel und Platzhalter; Nachschlagen, Rückfall, Formatierung (Dezimalkomma im Deutschen), Zuordnung der Roblox-Sprache, Signal beim Sprachwechsel |
 
 ## Abkürzungen für Studio
@@ -106,6 +112,14 @@ den Zeilen darunter) in den Fehlerbericht.
 - `TraceEnemies = true`: Jeder Zustandswechsel einer Wache erscheint im Output-Fenster
   mit `[Enemy]` (z. B. `Patrol -> Investigate`), dazu fehlgeschlagene Wegberechnungen.
 
+`src/shared/Config/Save.luau` → `StudioStore` (Phase 7):
+
+- `"Mock"` (Standard): ein Ersatzspeicher im Arbeitsspeicher. Alles ist nach **Stop**
+  weg. Im Menü steht *„Studio-Test: Spielstände bleiben nur bis zum Ende dieses Tests
+  erhalten.“*
+- `"DataStore"`: der echte Speicher des veröffentlichten Ortes. Nur damit lässt sich
+  „Fortsetzen“ über zwei Tests hinweg prüfen (Einrichtung im Abschnitt Phase 7 unten).
+
 Für den vollständigen Ablauf unten alle Abkürzungen auf `false` lassen.
 
 **Befehlszeile (Command Bar) während Play:** Sie läuft dort, wo du gerade bist. Nach
@@ -121,6 +135,13 @@ Hilfreich für Phase 6 (Server, `NAME` durch deinen Roblox-Namen ersetzen):
 - Taschenlampe leeren: `require(game.ServerScriptService.Server.Services.FlashlightService).AddBattery(game.Players.NAME, -100)`
 - Gegenstand geben: `require(game.ServerScriptService.Server.Services.InventoryService).Give(game.Players.NAME, "bandage", 3)`
   (Ids: `battery`, `bandage`, `first_aid_kit`, `crowbar`)
+
+Hilfreich für Phase 7 (Server):
+
+- Gespeicherte Daten ansehen: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.Server.Services.DataService).Get(game.Players.NAME)))`
+- Sofort speichern: `require(game.ServerScriptService.Server.Services.DataService).SaveNow(game.Players.NAME)`
+- Kontrollpunkt ohne ganzes Kapitel 1: `require(game.ServerScriptService.Server.Services.StoryService).ReachCheckpoint("chapter1_done")`
+  (speichert den Stand der Gruppe in diesem Moment, als wäre Kapitel 1 zu Ende)
 
 ## Manuell, ein Spieler (Play)
 
@@ -469,6 +490,68 @@ eigene Bildschirme, nicht mehr Reiter im Pausenmenü.
 `InventoryController`, `UIController` oder `[UI]` stehen, und keine Warnung
 `unknown effect` oder `unknown condition`.
 
+## Manuell: Spielstände (Phase 7, ein Spieler)
+
+**Teil A – mit dem Ersatzspeicher (Standard, `StudioStore = "Mock"`):**
+
+1. **Play.** Im Menü steht kurz *„Spielstand wird geladen …“*, dann der Hinweis
+   *„Studio-Test: Spielstände bleiben nur bis zum Ende dieses Tests erhalten.“* Der
+   Start-Knopf heißt **Spiel starten** (noch kein Kontrollpunkt). Im Output keine Zeile
+   mit `[DataService]`.
+2. **Spiel starten:** Intro und Kapitel 1 wie bisher. Taschenlampe und eine Batterie
+   sind da.
+3. **Kontrollpunkt:** Kapitel 1 zu Ende spielen (oder Befehl oben). Erwartet:
+   *„Fortschritt gespeichert: Kapitel 1 abgeschlossen – freie Erkundung“*.
+4. **Einstellungen:** Eine Einstellung ändern, Pausenmenü schließen. Keine Warnung
+   `[NetServer] dropped SaveSettings` im Output, auch nicht beim schnellen Ziehen eines
+   Schiebereglers.
+
+**Teil B – mit dem echten Speicher.** Einrichten:
+
+- Den Ort veröffentlichen (**File → Publish to Roblox**), dann **Game Settings →
+  Security → Enable Studio Access to API Services** einschalten.
+- In `src/shared/Config/Save.luau` `StudioStore = "DataStore"` setzen.
+- Achtung: Studio schreibt dann in den echten Speicher des Spiels. Danach wieder auf
+  `"Mock"` stellen.
+
+1. **Play:** Der Ersatzspeicher-Hinweis fehlt.
+2. **Sprache:** Auf *English* stellen, 3 Sekunden warten, **Stop**, **Play**. Das Menü
+   ist zuerst kurz deutsch und dann englisch (BUGS B-031). Zurück auf Deutsch stellen.
+3. **Inventar:** Spiel starten, einen Verband und die Brechstange aufheben, die
+   Brechstange ausrüsten, die Taschenlampe eine Weile brennen lassen (Ladung merken).
+   **Stop**, **Play**, **Spiel starten**. Erwartet: dieselben Gegenstände, die
+   Brechstange in der Hand, dieselbe Ladung, **keine** zweite Batterie aus der
+   Startausrüstung.
+4. **Kontrollpunkt und Fortsetzen:** Kapitel 1 beenden (oder Befehl), **Stop**,
+   **Play**. Im Menü: **Fortsetzen**, darüber *„Fortsetzen bei: Kapitel 1
+   abgeschlossen – freie Erkundung“*, darunter **Neues Spiel**. **Fortsetzen**:
+   - kein Intro, *„Spielstand geladen: …“*, Ziel *Freie Erkundung*;
+   - am Aussichtsturm ist das Vorhängeschloss weg, die Kabinentür offen, das Funkgerät
+     glüht schwach; die Wachen an SCHACHT 2 sind da;
+   - Ethans Handy steht im Inventar unter **FÜR DIE GRUPPE** und im Tagebuch, und es
+     liegt nicht mehr am Turm.
+5. **Nebenaufgabe nach dem Kontrollpunkt:** In der freien Erkundung *Millies Lieferung*
+   abschließen (Belohnung: 2 Verbände). **Stop**, **Play**, **Fortsetzen**. Erwartet: im
+   Tagebuch erledigt, die Kiste steht nicht wieder an der Tankstelle, Millie bietet die
+   Aufgabe nicht noch einmal an, die Verbände sind noch da.
+6. **Neues Spiel:** einmal klicken. Der Knopf heißt *„Wirklich neu beginnen?“*, darüber
+   steht die Warnung. 5 Sekunden warten: wieder **Neues Spiel**. Zweimal klicken: Das
+   Intro läuft, nur die Startausrüstung ist da, Kapitel 1 beginnt von vorn, die
+   Einstellungen sind geblieben.
+7. **Fortschritt im Kapitel und Belohnung nur einmal:** Direkt nach dem neuen Spiel in
+   Kapitel 1 *Millies Lieferung* erledigen (2 Verbände), **Stop**, **Play**. Es gibt noch
+   keinen Kontrollpunkt, also **Spiel starten**: Kapitel 1 beginnt von vorn (BUGS
+   B-029), die Verbände sind noch da. Die Lieferung noch einmal erledigen. Erwartet:
+   *„Diese Belohnung hast du schon erhalten.“*, keine neuen Verbände.
+8. **Ladefehler:** API-Zugriff wieder ausschalten (Einstellung `"DataStore"` lassen),
+   **Play**. Nach etwa 15 Sekunden: Rauswurf mit *„Dein Spielstand konnte nicht geladen
+   werden … Es wurde nichts überschrieben …“*. Danach API-Zugriff wieder ein: Der alte
+   Spielstand ist unverändert da.
+
+**Im Output-Fenster** dürfen keine Fehler von `DataService`, `LobbyService` oder
+`StoryService` stehen. `[DataService] … failed (attempt …)` ist nur mit ausgeschaltetem
+API-Zugriff (Schritt 8) erwartet.
+
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
 **So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
@@ -570,8 +653,26 @@ eigenes Output-Fenster. Beenden mit **Cleanup** im Server-Fenster.
 8. **Späterer Beitritt:** Ein neuer Spieler bekommt Taschenlampe und eine Batterie,
    hat die Gruppen-Gegenstände, sieht laufende und erledigte Nebenaufgaben auf dem HUD
    und im Tagebuch. Belohnungen von vorher bekommt er nicht nachträglich.
-9. **Verlassen:** Wer geht, verliert sein Inventar (kein Speichern bis Phase 7, BUGS
-   B-027). Kommt er wieder, hat er nur die Startausrüstung.
+9. **Verlassen:** Wer geht, nimmt sein Inventar mit (es wird gespeichert, Phase 7) und
+   lässt nichts in der Welt zurück.
+
+**Spielstände in der Gruppe (Phase 7, mit `StudioStore = "DataStore"`):** Die
+Testspieler im Local Server heißen *Player1*, *Player2* … und haben eigene Spielstände.
+
+1. **Laden:** Bei beiden verschwindet *„Spielstand wird geladen …“* nach kurzer Zeit.
+2. **Kontrollpunkt für alle:** Am Ende von Kapitel 1 (oder mit dem Befehl oben) sehen
+   beide *„Fortschritt gespeichert: …“*.
+3. **Fortsetzen vom Host:** Neuer Test. Der Host sieht **Fortsetzen** und *„Fortsetzen
+   bei: …“*, Spieler 2 sieht *„Der Host setzt fort bei: …“* (ohne Fortsetzen-Knopf). Fortsetzen: beide sind in der freien Erkundung, beide Inventare sind
+   ihre eigenen.
+4. **Später beitreten:** Ein Spieler, der während der freien Erkundung beitritt, hat
+   danach den Stand der Gruppe in seinem Spielstand (Befehl „Gespeicherte Daten
+   ansehen“: `Story.Checkpoint` = `chapter1_done`).
+5. **Neues Spiel des Hosts:** Nur der Host verliert Geschichte und Gegenstände;
+   Spieler 2 behält sein Inventar und seinen Kontrollpunkt.
+6. **Zwei Server (erst im veröffentlichten Spiel):** Mit demselben Konto schnell auf
+   einen anderen Server wechseln. Erwartet: kurzes Warten, dann geladen. Erscheint
+   *„… noch von einem anderen Server benutzt …“*, bitte mit Uhrzeit melden (BUGS B-032).
 
 **Missbrauch (optional):** Feuere in der Befehlszeile eines Clients ein Remote in einer
 engen Schleife ab, z. B. 100-mal

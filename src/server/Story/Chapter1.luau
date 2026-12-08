@@ -11,6 +11,7 @@
 	  stranger     a flashlight comes up the logging road: Arthur  (scripted here)
 	  talk_arthur  the party conversation                     (quest data)
 	  -> chapter end cutscene, Arthur leaves, free roam until Chapter 2 exists
+	     (checkpoint "chapter1_done", Phase 7: a party can continue from here)
 
 	Everything here runs on the server and is seen by every player in the game. Each
 	scripted step completes even if something in it fails (pcall), so the party can never
@@ -181,6 +182,7 @@ local function runEnding()
 	-- Northfield security now guards the shaft west of the lookout (Phase 5 encounter;
 	-- Chapter 3 will take this over once it exists).
 	EnemyService.SetGroupActive("northfield", true)
+	story.ReachCheckpoint("chapter1_done")
 	local reversed = {}
 	for index = #ARTHUR_PATH - 1, 1, -1 do
 		table.insert(reversed, ARTHUR_PATH[index])
@@ -217,6 +219,28 @@ end
 
 function Chapter1.Begin()
 	QuestService.StartQuest(GameConfig.FirstQuest)
+end
+
+-- Continuing a saved game (StoryService): puts the world in the state the chapter left
+-- it in. Returns false for checkpoints of other chapters.
+function Chapter1.Resume(checkpointId: string): boolean
+	if checkpointId ~= "chapter1_done" then
+		return false
+	end
+	QuestService.MarkCompleted(QUEST)
+	-- the signal broke the padlock and left the radio glowing faintly
+	local padlock = story.GetProp("LookoutPadlock")
+	if padlock then
+		padlock:Destroy()
+	end
+	local door = story.GetProp("LookoutCabDoor")
+	if door then
+		door:SetAttribute(Attr.Locked, false)
+	end
+	switchRadio(true, 0.35)
+	QuestService.StartQuest("free_roam")
+	EnemyService.SetGroupActive("northfield", true)
+	return true
 end
 
 return Chapter1

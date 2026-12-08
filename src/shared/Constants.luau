@@ -37,6 +37,7 @@ Constants.Attributes = {
 	RespawnAt = "RespawnAt", -- server time of the next respawn while dead
 	InventoryPrefix = "Inv_", -- Inv_<itemId> = count in the player's own inventory (Phase 6)
 	EquippedItem = "EquippedItem", -- item id of the equipped weapon, nil = bare hands
+	DataLoaded = "DataLoaded", -- the player's saved data is loaded (Phase 7, DataService)
 
 	-- Character
 	FlashlightOn = "FlashlightOn",
@@ -98,6 +99,9 @@ Constants.Attributes = {
 	HostUserId = "HostUserId",
 	Phase = "Phase", -- Constants.Phases
 	StartCountdownEndsAt = "StartCountdownEndsAt", -- server time of the lobby auto-start
+	SaveStore = "SaveStore", -- "Mock" | "DataStore" | "Unavailable" (Phase 7)
+	HostCheckpoint = "HostCheckpoint", -- the host's saved checkpoint id: "Continue" starts there
+	Checkpoint = "Checkpoint", -- the checkpoint this session started from or reached last
 	CutsceneId = "CutsceneId",
 	CutsceneStartedAt = "CutsceneStartedAt", -- server time (workspace:GetServerTimeNow)
 	CutsceneSkipVotes = "CutsceneSkipVotes",

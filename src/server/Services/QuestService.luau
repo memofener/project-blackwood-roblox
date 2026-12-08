@@ -21,6 +21,11 @@
 	Every event is also recorded in a session history, and a new step first checks that
 	history: a clue found "too early" still counts when its step comes up.
 
+	Saving (Phase 7): StoryService saves ExportState() (running and finished side quests,
+	the history) with each checkpoint and puts it back with RestoreState() when a party
+	continues. Side quest rewards carry the id "quest:<questId>", so every player receives
+	them only once (InventoryService, DataService.MarkReward).
+
 	Effects registered here: QuestEvent = "<id>" (a "Story" event), StartQuest = "<questId>".
 	Conditions: QuestActive / QuestDone / QuestNotStarted = "<questId>".
 	The pure rules live in Shared/Modules/QuestLogic (unit tested).
@@ -152,7 +157,7 @@ local function finish(track: Track, player: Player?)
 		notifyParty("notify.side_done", { quest = quest.Title })
 		SessionService.ApplyEffects(quest.OnComplete, player)
 		if quest.Rewards then
-			SessionService.ApplyEffects({ RewardItems = quest.Rewards }, player)
+			SessionService.ApplyEffects({ RewardItems = { Id = "quest:" .. questId, Items = quest.Rewards } }, player)
 		end
 	else
 		main = nil
@@ -276,6 +281,64 @@ function QuestService.CompleteStep(questId: string, stepId: string)
 	local step = track and stepOf(track)
 	if track and step and step.Id == stepId then
 		advance(track, nil)
+	end
+end
+
+-- The quest state worth saving: running side quests with their step, finished side
+-- quests and the event history (sorted, so saves are stable).
+function QuestService.ExportState()
+	local running = {}
+	for questId, track in sides do
+		running[questId] = track.Step
+	end
+	local done = {}
+	for questId in completed do
+		if isSide(questId) then
+			done[questId] = true
+		end
+	end
+	local events = {}
+	for key in history do
+		table.insert(events, key)
+	end
+	table.sort(events)
+	return { Sides = running, SidesDone = done, Events = events }
+end
+
+-- Marks a quest as finished without running it (continuing a saved game): no effects,
+-- no rewards, no notifications.
+function QuestService.MarkCompleted(questId: string)
+	if not Quests[questId] or completed[questId] then
+		return
+	end
+	completed[questId] = true
+	if isSide(questId) then
+		sides[questId] = nil
+		publishSideDone(questId)
+	elseif main and main.QuestId == questId then
+		main = nil
+		publishMainCleared()
+	end
+end
+
+-- Puts saved quest state back (StoryService, continuing a game; SaveData already checked
+-- it). Finished side quests stay finished; running ones continue at their saved step.
+function QuestService.RestoreState(state)
+	for _, key in state.Events do
+		history[key] = true
+	end
+	for questId in state.SidesDone do
+		QuestService.MarkCompleted(questId)
+	end
+	for questId, step in state.Sides do
+		local quest = Quests[questId]
+		if quest and isSide(questId) and not completed[questId] and not sides[questId]
+			and step >= 1 and step <= #quest.Steps
+		then
+			local track: Track = { QuestId = questId, Step = 0, Met = {} }
+			sides[questId] = track
+			enterStep(track, step)
+		end
 	end
 end
 

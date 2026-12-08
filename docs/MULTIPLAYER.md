@@ -34,8 +34,8 @@ single-player code path.
 - **Personal:** health, stamina, downed state, flashlight battery, the inventory (8
   slots: batteries, medical supplies, the crowbar) and the equipped weapon, settings
   (including the language), conversations with side characters (Millie) and the tutorial
-  tips. Progression arrives in Phase 7. These live per player and are never merged into
-  another player's data.
+  tips. These live per player and are never merged into another player's data; Phase 7
+  saves them per player (below).
 
 A pickup such as a battery is a shared world object: whoever takes it removes it for
 everyone and gets it in their own inventory. A player can hand items on by dropping
@@ -137,29 +137,52 @@ No remote for them exists. The inventory remotes carry intent only ("use this it
 "equip", "drop one"); item ids are checked against `Data/Items`, counts are clamped, and
 the server decides whether the player has the item and may use it now.
 
-## Persistence plan (Phase 7)
+## Persistence (Phase 7, not tested in Studio yet)
 
-- **Per-player DataStore keys.** Each player's own progression, inventory, decisions,
-  completed chapters and settings. Session locking prevents two servers writing the same
-  key; data is versioned with migrations; retries use backoff; autosave plus
-  `PlayerRemoving` plus `BindToClose`. A load failure never overwrites stored data with
-  defaults (the player is kicked with an explanation instead). Studio uses a separate
-  mock store by default.
-- **Party progress** is reconstructed, not stored as a shared blob. A chapter is "reached"
-  for each player who was present when the party reached it, and saved to **that
-  player's** data. When a party forms, it starts from the host's chapter. Members who
-  are behind see a "catch up" summary; members who are ahead keep their own saved
-  progress for their own sessions. Rewards are idempotent: each reward has an id
-  recorded in the player's data before it is granted, so a crash or retry cannot grant it
-  twice.
+- **Per-player DataStore keys** (`DataService`, format in `Shared/Modules/SaveData`):
+  each player's settings, inventory, equipped weapon, flashlight charge, rewards
+  received, story progress and play statistics. Every write is an `UpdateAsync` that
+  checks the **session lock** (the server's JobId and a time): another server waits while
+  a player switches servers, and takes the lock over only after 10 minutes without a
+  refresh (a crashed server). A server that finds its lock taken stops writing and sends
+  the player back with a message. Data is **versioned** with migrations; data from a
+  newer game version is never touched. Every call **retries with backoff**. Saves:
+  every 2 minutes, when the player leaves (releasing the lock) and on shutdown
+  (`BindToClose`). A **load failure never overwrites stored data with defaults**: the
+  player is kicked with an explanation in their language. Studio uses an in-memory
+  **mock store** by default (`Config/Save.StudioStore`).
+- **Nobody enters the world before their data is loaded**, so the saved inventory is in
+  place when the first character spawns; the menu shows "Spielstand wird geladen …".
+- **Party progress is reconstructed, not stored as a shared blob.** At a checkpoint
+  (`Data/Checkpoints`; the first is the end of Chapter 1) the party's state – flags,
+  counters, side quests and the event history – is written into the data of **every
+  player in the game**. Players who are further along keep their own state for their
+  own sessions. After a "Live" checkpoint (free play) the state keeps being written as
+  it changes, and players who join later get it when they enter.
+- **The party starts from the host's save.** If the host has a checkpoint, the start
+  button reads *Fortsetzen* [Continue] and every menu shows where the host continues;
+  the intro is skipped and the chapter puts its world back. *Neues Spiel* [New game]
+  (with a confirming second click) resets the host's story, items and rewards; the
+  other members keep theirs. There is no catch-up summary for members who are behind
+  yet; they see the same recap as any late joiner.
+- **Rewards are idempotent.** A side quest reward has the id `quest:<questId>`, recorded
+  in each player's data before their items are given. Both are saved together, so a
+  crash loses both or neither, and a player receives each reward once (a repeated side
+  quest gives "Diese Belohnung hast du schon erhalten.").
+- **Settings** go from the client to the server (`SaveSettings`, every value checked
+  against `Config/Settings`, sent once per change burst) and come back on join
+  (`SaveDataSync`). Keybinds are not saved yet: nothing can change them without the
+  rebinding menu.
 
-## Known limitations (Milestone 1, Phases 4 to 6)
+## Known limitations (Milestone 1, Phases 4 to 7)
 
-- **Phase 6 untested.** Multiplayer up to Phase 5 was tested by the user with a Local
-  Server and worked. Inventory, item use, rewards and side quests (Phase 6) have not run
-  in Studio yet, neither alone nor with several clients.
-- **One session, no restart.** After chapter 1 the party stays in free roam. There is no
-  way to restart the story without a new server, and no chapter select (needs Phase 7).
+- **Phases 6 and 7 untested.** Multiplayer up to Phase 5 was tested by the user with a
+  Local Server and worked. Inventory, item use, rewards and side quests (Phase 6) and
+  the save system (Phase 7) have not run in Studio yet, neither alone nor with several
+  clients. The real DataStore and the lock between servers have never run (BUGS B-032).
+- **Checkpoints only.** Progress inside a chapter is not saved; a party that leaves in
+  the middle of Chapter 1 starts it again (items and rewards are kept, BUGS B-029).
+  There is no chapter select; "New game" restarts the story for the host.
 - **A player in a personal conversation** when a party conversation starts is not added
   to it; the party conversation runs without them.
 - **Movement exploits.** Speed and fly exploits are detected only as log output. There is
@@ -169,9 +192,8 @@ the server decides whether the player has the item and may use it now.
 - **No lag compensation in melee.** Hits are checked against the server's current
   positions (BUGS B-023).
 - **Revive hold time** is verified only when the server sees the hold start (BUGS B-021).
-- **No persistence.** Leaving the server loses the inventory, battery, story progress,
-  journal and settings. A player who leaves takes nothing out of the world: their items
-  are gone, not dropped (BUGS B-027).
+- **Leaving takes your items with you.** A player who leaves keeps their inventory in
+  their save; it is not dropped for the others.
 - **No trading.** Items change hands only by dropping and picking up.
 - **No matchmaking or party UI.** Players join via Roblox's normal join-friend flow.
   Max Players must be set to 4 in Game Settings.

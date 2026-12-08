@@ -6,12 +6,14 @@ disappeared, and the trail leads into the forest, to the power company that runs
 town, and to a research programme nobody is supposed to know about.
 
 > **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1), Phase 5 (combat and
-> enemies) and Phase 6 (inventory and quests), version 0.4.0.** The code is complete for
-> these phases and passes the project's static checker. It is written without access to
-> Roblox Studio.
+> enemies), Phase 6 (inventory and quests) and Phase 7 (save system), version 0.5.0.**
+> The code is complete for these phases and passes the project's static checker. It is
+> written without access to Roblox Studio.
 > - **Tested in Studio (by the user):** the unit tests up to Phase 4 (83 passed),
->   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad.
-> - **Not tested yet:** phone, and **all of Phase 6** including its unit tests.
+>   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad;
+>   from Phase 6 only that the inventory opens with the gamepad and the journal with J.
+> - **Not tested yet:** phone, **almost all of Phase 6** and **all of Phase 7** (saves,
+>   the real DataStore), including their unit tests.
 >
 > Run the test plan in [docs/TESTING.md](docs/TESTING.md) and see
 > [docs/BUGS.md](docs/BUGS.md).
@@ -19,6 +21,20 @@ town, and to a research programme nobody is supposed to know about.
 The game is **German first, English second**; players pick the language in the settings
 (or "Automatic" from their Roblox locale), and players with different languages can play
 together.
+
+## What is in Phase 7
+
+| Area | Implemented |
+| --- | --- |
+| Saving | One save per player (Roblox DataStore): settings including the language, inventory, equipped weapon, flashlight charge, rewards received, story progress. Autosave every 2 minutes, on leaving and on shutdown |
+| Safety | Session lock against two servers writing the same save, versioned format with migrations, retries with backoff; a save that cannot be loaded is never overwritten (the player gets a message and can rejoin) |
+| Story | Checkpoints: the end of Chapter 1 is the first. The party's progress is saved for every player who was there; players who are further along keep their own |
+| Main menu | *Fortsetzen* [Continue] from the host's save (no intro, the world as the party left it) and *Neues Spiel* [New game] with a confirming second click |
+| Rewards | Each side quest reward once per player, even if the quest is played again |
+| Studio | An in-memory mock store by default; the real store with one setting (SETUP.md) |
+
+Not saved yet: progress inside a chapter (the chapter restarts, items are kept) and
+keybinds (there is no rebinding menu yet). See BUGS B-029 to B-032.
 
 ## What is in Phase 6
 
@@ -32,7 +48,7 @@ together.
 | UI | The journal as a screen of its own (J): a notebook with tasks, side quests and documents; use progress bar, side quests on the HUD, tips for the inventory, healing and the crowbar |
 
 Placeholders: no item animations or icons, item models are primitive parts, the new sound
-slots are empty. The inventory is not saved yet (Phase 7).
+slots are empty.
 
 ## What is in Phase 5
 
@@ -79,7 +95,7 @@ No sounds play yet (empty audio slots), and the NPCs have no faces or clothing y
 | Story | Readable documents (note, newspaper, poster, notice, log), replaced in Phase 4 by the full Chapter 1 |
 | Multiplayer | Up to 4 players, host tracking, shared objectives and flags (late-join safe), every client request rate limited and validated on the server |
 
-Not done yet, but planned: saving, vehicles, the rest of the map and Chapters 2–6. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Not done yet, but planned: vehicles, the rest of the map and Chapters 2–6. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 

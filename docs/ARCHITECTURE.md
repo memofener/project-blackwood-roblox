@@ -30,12 +30,12 @@ ReplicatedFirst
   LoadingScreen (LocalScript)              src/first
 ReplicatedStorage
   Shared                                   src/shared
-    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat, Inventory)
-    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies, Items)
+    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat, Inventory, Save)
+    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies, Items, Checkpoints)
     Localization/ init (lookup, formatting, binding) + de (primary) + en
     Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath,
                  CombatMath, Perception, ThreatSelector, EnemyBrain, DownedRules, InventoryModel,
-                 QuestLogic)
+                 QuestLogic, SaveData)
     Net/Remotes  every network message, its direction, rate limit and argument validators
     Constants    tag, attribute and instance names shared by both sides
   Remotes        (created at runtime by NetServer)
@@ -45,7 +45,7 @@ ServerScriptService
     Main          bootstrap: require -> Init all -> Start all
     TestRunner    Studio only: runs ServerStorage.Tests
     Net/NetServer remote creation + security pipeline
-    Services/     ZoneService, SessionService, WorldService, EnvironmentService, FocusService,
+    Services/     ZoneService, SessionService, DataService, WorldService, EnvironmentService, FocusService,
                   PlayerService, HealthService, MovementService, CombatService,
                   FlashlightService, InventoryService, QuestService, CutsceneService, NPCService,
                   DialogueService, EnemyService, LobbyService, InteractionService, StoryService
@@ -96,7 +96,7 @@ Both names are reserved: the bootstrap calls them without arguments. An API func
 that needs parameters gets another name (`QuestService.StartQuest(id)`,
 `DialogueService.StartConversation(id, player)`). The static checker enforces this.
 
-**Server order:** NetServer → ZoneService → SessionService → WorldService →
+**Server order:** NetServer → ZoneService → SessionService → DataService → WorldService →
 EnvironmentService → FocusService → PlayerService → HealthService → MovementService →
 CombatService → FlashlightService → InventoryService → QuestService → CutsceneService →
 NPCService →
@@ -112,14 +112,19 @@ Inventory.
    loading screen, then the main menu over the looping `menu` camera flight.
    `FocusService` points the player's `ReplicationFocus` at the menu view, so that area
    streams in without a character.
-2. **Lobby:** the host starts the game (`LobbyStart`), or all players are ready
-   (`LobbySetReady`) and a short countdown runs. The clock stands still at the story's
-   start hour while the lobby is open.
-3. **Intro:** `LobbyService` resets the clock, puts every player in the game
-   (`InGame = true`, `PlayerService.EnterGame` spawns the character), and plays the `intro`
-   cutscene through `CutsceneService.Play`, which yields until it ends or is skipped.
-4. **Playing:** `LobbyService.GameStarted` fires; `StoryService` starts chapter 1
-   (`QuestService.StartQuest(GameConfig.FirstQuest)`).
+   Meanwhile `DataService` loads the player's save (Phase 7) and sets
+   `Player.DataLoaded`.
+2. **Lobby:** the host starts the game (`LobbyStart` with "Continue" or "New"), or all
+   players are ready (`LobbySetReady`) and a short countdown runs ("Continue"). The
+   clock stands still at the story's start hour while the lobby is open.
+3. **Intro:** `LobbyService` reads the host's save (a "New" start resets it first),
+   resets the clock, puts every player in the game (`InGame = true`; once their data is
+   loaded `PlayerService.EnterGame` spawns the character), and plays the `intro` cutscene
+   through `CutsceneService.Play`, which yields until it ends or is skipped. A continued
+   game skips the intro.
+4. **Playing:** `LobbyService.GameStarted(snapshot)` fires; `StoryService` starts chapter
+   1 (`QuestService.StartQuest(GameConfig.FirstQuest)`) or, with the host's saved story
+   state, restores it and lets the chapter put its world back (`Chapter1.Resume`).
 5. **Late join:** a player who arrives later sees a recap in the menu and presses Join
    (`RequestJoinGame`). They spawn next to a living teammate.
 
@@ -356,6 +361,56 @@ its controller restarts (camera type changes), and would otherwise swallow the k
 its touch button (shown only when hurt, standing and carrying medicine) and the
 inventory, heal and weapon tips. The HUD shows the use progress bar and the side quests
 under the main objective.
+
+## Save system (Phase 7)
+
+**Format and rules** live in the pure module `Shared/Modules/SaveData` (unit tested):
+defaults, migrations between format versions, cleaning every loaded or client-sent value
+against the current content (`Data/Items`, `Config/Settings`, `Data/Quests`,
+`Data/Checkpoints`), the checkpoint ranking, idempotent reward ids and the lock status.
+Tuning is in `Config/Save`.
+
+**DataService** (server) owns one record per player under `player_<UserId>`:
+`{ Data = <SaveData>, Lock = { JobId, Time } }`, written only with `UpdateAsync`.
+
+- **Load** (on `PlayerAdded`, guarded against a second load): migrate, sanitize, take the
+  lock, write back, fire `DataService.Loaded(player, data, isNew)`, set
+  `Player.DataLoaded`, send the settings (`SaveDataSync`). A lock held by another server
+  is retried (`LockRetries` × `LockRetryDelay`) and taken over only when it is older than
+  `LockTimeout`. Any failure kicks the player with a translated message instead of
+  playing on with data that would be lost; stored data is never overwritten with
+  defaults.
+- **Save:** autosave every `AutosaveInterval`, a final save that releases the lock on
+  `PlayerRemoving`, and on `BindToClose`. Each save writes only while the lock is still
+  this server's; otherwise the profile is marked lost and never written again.
+- **How services feed it.** Values that change rarely are pushed when they change:
+  `InventoryService` writes the inventory, the equipped weapon and "starter items given"
+  into the data on every change (`DataService.Update`). Values that change all the time
+  are read just before each save by **collectors**: `FlashlightService` reads
+  `Player.FlashlightBattery`, `StoryService` writes a pending story state. Collectors
+  read from the Player, never from tables another service clears in `PlayerRemoving`
+  (the order of `PlayerRemoving` handlers is not defined).
+- **Settings:** the client sends all values a moment after the last change
+  (`SaveSettings`, a flat table checked by `Guard.Table` and then per setting); the
+  server keeps only valid ones.
+- **Studio** uses an in-memory mock store with the same interface unless
+  `Config/Save.StudioStore = "DataStore"`. `SessionState.SaveStore` tells the menu which
+  store is active.
+
+**Story progress** is saved at checkpoints (`Data/Checkpoints`, in story order).
+`StoryService.ReachCheckpoint(id)` builds a snapshot – flags and counters
+(`SessionService.GetFlags/GetCounters`), side quests and the event history
+(`QuestService.ExportState`) – and stores it in the data of every player in the game
+whose own checkpoint is not further (`SaveData.ApplySnapshot`), then saves. After a
+`Live` checkpoint the snapshot is refreshed after every change (debounced) and before
+every save. **Continue:** `LobbyService` passes the host's snapshot with `GameStarted`;
+`StoryService` restores flags (`SessionService.RestoreFlags`) and quests
+(`QuestService.RestoreState`, finished side quests are only marked, no effects or
+rewards), removes story items the party has or handed over (`ItemUsed_<id>` flag), and
+calls each chapter's `Resume(checkpointId)`.
+
+**Rewards** with an id (`RewardItems = { Id, Items }`, side quests use `quest:<id>`) are
+recorded with `DataService.MarkReward` before the items are given.
 
 ## Localization
 

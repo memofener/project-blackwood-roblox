@@ -6,6 +6,9 @@
 
 	Lobby:  host -> "Start game" (LobbyStart); everyone -> Ready (LobbySetReady). When all
 	        players are ready the server starts a short countdown.
+	Saves:  when the host has a saved checkpoint (SessionState.HostCheckpoint) the start
+	        button reads "Continue" and a "New game" button appears; it needs a second
+	        click within a few seconds, because it resets the host's progress (Phase 7).
 	Later:  a player who joins a running game sees a recap of the story so far and a
 	        "Join" button (RequestJoinGame); the server spawns them next to the party.
 
@@ -18,7 +21,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
+local Checkpoints = require(Shared.Data.Checkpoints)
 local GameConfig = require(Shared.Config.Game)
+local SaveData = require(Shared.Modules.SaveData)
 local Quests = require(Shared.Data.Quests)
 local Localization = require(Shared.Localization)
 
@@ -41,6 +46,10 @@ local menu = nil
 local sessionState: Instance? = nil
 local joining = false
 local settingsOpen = false
+local confirmNewGameUntil = 0
+
+-- seconds the "New game" button waits for the confirming second click
+local CONFIRM_SECONDS = 5
 
 local function isInGame(): boolean
 	return player:GetAttribute(Attr.InGame) == true
@@ -88,6 +97,9 @@ local function buildView()
 		end
 	end
 
+	local checkpoint = SaveData.GetCheckpoint(Checkpoints, state:GetAttribute(Attr.HostCheckpoint))
+	local saveStore = state:GetAttribute(Attr.SaveStore)
+
 	return {
 		Phase = phase,
 		IsHost = player.UserId == hostId,
@@ -97,6 +109,10 @@ local function buildView()
 		Party = party,
 		QuestTitle = questTitle,
 		RecapKey = recapKey,
+		HostCheckpoint = if checkpoint then checkpoint.Label else nil,
+		DataLoaded = player:GetAttribute(Attr.DataLoaded) == true,
+		SaveStore = if type(saveStore) == "string" then saveStore else nil,
+		ConfirmNewGame = os.clock() < confirmNewGameUntil,
 	}
 end
 
@@ -131,7 +147,19 @@ function MenuController.Start()
 	local gui = UIController.CreateScreen("BlackwoodMenu", 9)
 	menu = MainMenu.new(gui, {
 		Start = function()
-			NetClient.Fire("LobbyStart")
+			confirmNewGameUntil = 0
+			NetClient.Fire("LobbyStart", "Continue")
+		end,
+		NewGame = function()
+			if os.clock() < confirmNewGameUntil then
+				confirmNewGameUntil = 0
+				NetClient.Fire("LobbyStart", "New")
+				refresh()
+				return
+			end
+			confirmNewGameUntil = os.clock() + CONFIRM_SECONDS
+			refresh()
+			task.delay(CONFIRM_SECONDS + 0.05, refresh)
 		end,
 		ToggleReady = function()
 			NetClient.Fire("LobbySetReady", player:GetAttribute(Attr.Ready) ~= true)
@@ -171,6 +199,7 @@ function MenuController.Start()
 	sessionState = state
 	for _, name in {
 		Attr.Phase, Attr.HostUserId, Attr.StartCountdownEndsAt, Attr.QuestId, Attr.QuestStep,
+		Attr.HostCheckpoint, Attr.SaveStore,
 	} do
 		state:GetAttributeChangedSignal(name):Connect(refresh)
 	end
@@ -190,6 +219,7 @@ function MenuController.Start()
 		watch(member)
 	end
 	player:GetAttributeChangedSignal(Attr.ClientLoaded):Connect(refresh)
+	player:GetAttributeChangedSignal(Attr.DataLoaded):Connect(refresh)
 	Localization.LanguageChanged:Connect(refresh)
 	refresh()
 

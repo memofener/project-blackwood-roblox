@@ -62,8 +62,13 @@ Set these in **Game Settings** after the first build:
 - **Places > Max Players: 4.** The co-op party size; `Config/Game.MaxPartySize` assumes 4.
 - **Avatar > Avatar type: R15.** The first-person body visibility and camera code assume
   R15. R6 works but is untested.
-- **Security > Enable Studio Access to API Services:** leave this **off** for now. No
-  DataStores are used yet (Phase 7).
+- **Security > Enable Studio Access to API Services:** only needed to test saves with the
+  real DataStore (Phase 7). By default Studio uses an in-memory mock store
+  (`Config/Save.StudioStore = "Mock"`) and this can stay off. To test real saves: publish
+  the place, switch this on and set `StudioStore = "DataStore"`. Studio then writes to
+  the game's real store; switch back to `"Mock"` afterwards. With `"DataStore"` but no
+  API access, every player is kicked after about 15 seconds with "could not be loaded"
+  (nothing is overwritten).
 
 Check these on Workspace and Lighting, which Rojo sets from the project file:
 

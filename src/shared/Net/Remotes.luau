@@ -124,11 +124,13 @@ return {
 		Rate = { Burst = 4, PerSecond = 2 },
 		Args = { Guard.Boolean() },
 	},
+	-- Host only. "Continue": from the host's saved checkpoint (if any); "New": the story
+	-- starts over (the host's progress, items and rewards are reset, Phase 7).
 	LobbyStart = {
 		Direction = "ToServer",
 		Kind = "RemoteEvent",
 		Rate = { Burst = 2, PerSecond = 1 },
-		Args = {},
+		Args = { Guard.OneOf({ "Continue", "New" }) },
 	},
 	RequestJoinGame = {
 		Direction = "ToServer",
@@ -141,6 +143,28 @@ return {
 		Kind = "RemoteEvent",
 		Rate = { Burst = 3, PerSecond = 2 },
 		Args = {},
+	},
+
+	-- Save system (Phase 7) -------------------------------------------------------------
+	-- The client's settings, { [settingKey] = value }; the server keeps only known keys
+	-- with valid values (SaveData.SanitizeSettings).
+	SaveSettings = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 3, PerSecond = 0.5 },
+		Args = { Guard.Table(32) },
+	},
+	-- Asks for SaveDataSync again (the client may have missed the first one).
+	RequestSaveData = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 2, PerSecond = 0.2 },
+		Args = {},
+	},
+	-- The player's saved values the client applies: { Settings = { ... } }
+	SaveDataSync = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
 	},
 
 	-- Dialogue -------------------------------------------------------------------------

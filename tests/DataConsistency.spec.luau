@@ -16,6 +16,7 @@ local Cutscenes = require(Shared.Data.Cutscenes)
 local NPCs = require(Shared.Data.NPCs)
 local Enemies = require(Shared.Data.Enemies)
 local Items = require(Shared.Data.Items)
+local Checkpoints = require(Shared.Data.Checkpoints)
 local Zones = require(Shared.Data.Zones)
 local WorldLayout = require(Shared.Data.WorldLayout)
 local Remotes = require(Shared.Net.Remotes)
@@ -26,6 +27,7 @@ local Keybinds = require(Shared.Config.Keybinds)
 local CombatConfig = require(Shared.Config.Combat)
 local MovementConfig = require(Shared.Config.Movement)
 local InventoryConfig = require(Shared.Config.Inventory)
+local SaveConfig = require(Shared.Config.Save)
 local InventoryModel = require(Shared.Modules.InventoryModel)
 local Constants = require(Shared.Constants)
 local Localization = require(Shared.Localization)
@@ -598,6 +600,47 @@ return function(t)
 				expect(#binding.Gamepad).toBeGreaterThan(0)
 				expect(binding.Touch).toBe(true)
 			end
+		end)
+	end)
+
+	t.describe("Spielstände (Phase 7)", function()
+		t.it("jeder Kontrollpunkt hat eine eindeutige Kennung, ein Kapitel und eine übersetzte Beschriftung", function()
+			local seen = {}
+			for _, checkpoint in Checkpoints do
+				expect(type(checkpoint.Id)).toBe("string")
+				expect(seen[checkpoint.Id]).toBeNil()
+				seen[checkpoint.Id] = true
+				expect(type(checkpoint.Chapter)).toBe("number")
+				for _, language in Localization.Languages do
+					expect(Localization.Has(checkpoint.Label, language)).toBe(true)
+				end
+			end
+		end)
+
+		t.it("die Sperre läuft erst nach mehreren verpassten automatischen Speicherungen ab", function()
+			expect(SaveConfig.LockTimeout >= SaveConfig.AutosaveInterval * 3).toBe(true)
+			expect(SaveConfig.Retries).toBeGreaterThan(0)
+			expect(SaveConfig.LockRetries).toBeGreaterThan(0)
+		end)
+
+		t.it("der Start akzeptiert Fortsetzen und Neues Spiel", function()
+			local accepted = Remotes.LobbyStart.Args[1]
+			expect(accepted("Continue")).toBe(true)
+			expect(accepted("New")).toBe(true)
+			expect(accepted("Cheat")).toBe(false)
+		end)
+
+		t.it("alle Einstellungen passen in eine Speichernachricht", function()
+			local values = {}
+			for _, definition in SettingsConfig.Definitions do
+				values[definition.Key] = definition.Default
+			end
+			expect(Remotes.SaveSettings.Args[1](values)).toBe(true)
+		end)
+
+		t.it("die Startgegenstände passen in die Plätze, die Taschenlampe kann nie verloren gehen", function()
+			expect(InventoryModel.SlotsUsed(Items, InventoryConfig.StarterItems) <= InventoryConfig.Slots).toBe(true)
+			expect(Items.flashlight.Droppable).toBe(false)
 		end)
 	end)
 end

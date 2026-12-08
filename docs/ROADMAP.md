@@ -23,7 +23,7 @@ tested in Studio by the user: single player (Chapter 1 steps 1 to 7), multiplaye
 
 | Scope from the brief | State |
 | --- | --- |
-| Main menu | 🟡 Menu over a camera flight, party list, host start, ready countdown, settings, late-join recap and Join. "Continue" waits for saves (Phase 7) |
+| Main menu | 🟡 Menu over a camera flight, party list, host start, ready countdown, settings, late-join recap and Join. "Continue" and "New game" came with the save system (Phase 7) |
 | Introductory cinematic | 🟡 34 s intro, synced for all players from the server's start time, skip by vote of all players. Camera shots unreviewed (BUGS B-009) |
 | Ethan's disappearance | 🟡 Note → lookout → Ethan's phone + ranger log → signal event → stranger |
 | Arthur's introduction | 🟡 Arthur walks up the logging road; party conversation with votes, name reveal, trust and flags; ending cutscene |
@@ -88,20 +88,37 @@ Code complete, **not tested in Studio**. Only the static checker
 | Journal and HUD | 🟡 The journal is a screen of its own too (J, L1 / R1 from the inventory, touch button): a notebook with tasks and side quests (running and finished) and the documents. Side quests also appear under the main objective on the HUD |
 
 Placeholders: no bandaging or item animations; the crowbar, bandage, kit and crate are
-primitive parts; the new sound slots are empty; items have no icons. The inventory is
-not saved between sessions (Phase 7).
+primitive parts; the new sound slots are empty; items have no icons. Phase 7 saves the
+inventory between sessions.
 
 **To finish Phase 6:** run the Phase 6 parts of TESTING.md (single player and Local
 Server), run the unit tests, and fix what the playtest finds.
 
-## Phase 7 – Save system ⬜
+## Phase 7 – Save system — 🟡
 
-DataService as designed in MULTIPLAYER.md:
+Code complete, **not tested in Studio**. Only the static checker
+(`tools/luau_check.py`) has run; the new unit tests (`SaveData.spec`, new `Guard` and
+`DataConsistency` cases) have not been run yet. The real DataStore has never been used;
+in Studio the game uses an in-memory mock store by default.
 
-- Per-player keys, session locking, versioning and migrations, retries.
-- Autosave, plus saving on `PlayerRemoving` and `BindToClose`.
-- A Studio mock store.
-- Settings and keybinds persisted.
+| Scope | State |
+| --- | --- |
+| DataService: per-player keys, session locking, versioning and migrations, retries | 🟡 One key per player written only with `UpdateAsync`; the lock records the server and is taken over only after 10 minutes without a refresh; old formats are migrated, data from a newer game version is never touched; every call retries with exponential backoff |
+| Autosave, `PlayerRemoving`, `BindToClose` | 🟡 Every 2 minutes, on leaving (releases the lock) and on shutdown; a rejoin on the same server waits for the previous final save |
+| Load failures | 🟡 Never overwritten with defaults: the player is kicked with a message in their language (DataStore down, lock still held, newer version, unreadable data) |
+| Studio mock store | 🟡 `Config/Save.StudioStore = "Mock"` (default) or `"DataStore"`; the menu tells testers when nothing is kept |
+| Saved per player | 🟡 Settings (language!), inventory, equipped weapon, flashlight charge, whether the starter items were given, rewards received, story progress, play statistics |
+| Idempotent rewards | 🟡 Side quest rewards have an id (`quest:<id>`) recorded in the player's data before the items are given; a player gets each reward once |
+| Story progress | 🟡 Checkpoints (`Data/Checkpoints`): the end of Chapter 1 is the first. The party's flags, counters, side quests and event history are saved into every player's data (unless they are further along); in free play after a checkpoint they keep being saved as they change |
+| "Continue" and "New game" | 🟡 The party starts from the host's save: Continue skips the intro and puts the world back (padlock broken, guards active, collected story items gone, free roam); New game (with a confirming second click) resets the host's story, items and rewards |
+| Keybinds | ⬜ Not saved: there is no rebinding menu yet, so nothing can change them. They get saved together with that menu |
+
+Limits (see BUGS B-029 to B-032): progress inside a chapter is not saved (the chapter
+restarts; items and rewards are kept), doors opened before a save are closed again
+after Continue, and the language arrives a moment after joining (German first).
+
+**To finish Phase 7:** run the Phase 7 part of TESTING.md with the mock store, then once
+with the real DataStore in a published place (two servers for the lock).
 
 ## Phase 8 – Expansion ⬜
 

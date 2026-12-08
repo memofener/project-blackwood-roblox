@@ -14,6 +14,10 @@
 	(SetHasFlashlight) and registers a recharge provider: switching on with an empty
 	battery asks it to load a battery item from the inventory first. The provider keeps
 	this service independent of the inventory (no require cycle).
+
+	Saving (Phase 7): the charge comes from the player's data (DataService.Loaded) and is
+	read back from Player.FlashlightBattery before every save (a collector), because it
+	changes too often to push each change.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,6 +30,7 @@ local FlashlightConfig = require(Shared.Config.Flashlight)
 local GameConfig = require(Shared.Config.Game)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
+local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
 
 local Attr = Constants.Attributes
@@ -251,6 +256,13 @@ function FlashlightService.AddBattery(player: Player, amount: number): number
 	return state.Battery - before
 end
 
+-- "New game" (LobbyService): the charge starts over.
+function FlashlightService.ResetForNewGame(player: Player)
+	local state = getState(player)
+	state.Battery = BatteryConfig.Start
+	publishBattery(player, state)
+end
+
 function FlashlightService.IsFull(player: Player): boolean
 	return getState(player).Battery >= BatteryConfig.Max
 end
@@ -275,6 +287,20 @@ end
 function FlashlightService.Init()
 	NetServer.On("ToggleFlashlight", onToggle)
 	NetServer.On("ReportLook", onReportLook)
+
+	DataService.Loaded:Connect(function(player, data)
+		if type(data.Battery) == "number" then
+			local state = getState(player)
+			state.Battery = math.clamp(data.Battery, 0, BatteryConfig.Max)
+			publishBattery(player, state)
+		end
+	end)
+	DataService.RegisterCollector(function(player, data)
+		local battery = player:GetAttribute(Attr.FlashlightBattery)
+		if type(battery) == "number" then
+			data.Battery = battery
+		end
+	end)
 
 	PlayerService.CharacterReady:Connect(function(player, character)
 		attachLight(player, character)

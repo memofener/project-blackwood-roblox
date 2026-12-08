@@ -11,6 +11,10 @@
 		CountdownSeconds,            number? (lobby auto-start countdown)
 		Party = { { Name, IsHost, Ready, InGame, IsYou } },
 		QuestTitle, RecapKey,        keys? (late join)
+		HostCheckpoint,              checkpoint label key? the host's save ("Continue")
+		DataLoaded,                  the local player's save is loaded
+		SaveStore,                   "Mock" | "DataStore" | "Unavailable" | nil
+		ConfirmNewGame,              the host pressed "New game" once (asks again)
 	}
 ]]
 
@@ -37,7 +41,7 @@ local function bound(parent: Instance, key: string, properties): TextLabel
 end
 
 --[[
-	callbacks = { Start(), ToggleReady(), Join(), Settings() }
+	callbacks = { Start(), NewGame(), ToggleReady(), Join(), Settings() }
 ]]
 function MainMenu.new(root: Instance, callbacks, versionText: string)
 	local self = setmetatable({}, MainMenu)
@@ -171,18 +175,32 @@ function MainMenu.new(root: Instance, callbacks, versionText: string)
 		LayoutOrder = 6,
 		Parent = column,
 	}, { Create.List(8) })
+	-- save state: what "Continue" continues, loading, Studio mock store (Phase 7)
+	self.SaveInfo = Create.Text({
+		Name = "SaveInfo",
+		Text = "",
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Colors.TextMuted,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 0,
+		Parent = buttons,
+	})
 	self.StartButton = Button.new(buttons, "menu.start", function()
 		callbacks.Start()
 	end, { Primary = true, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 46), Name = "Start" })
+	self.NewGameButton = Button.new(buttons, "menu.new_game", function()
+		callbacks.NewGame()
+	end, { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 42), Name = "NewGame" })
 	self.JoinButton = Button.new(buttons, "menu.join", function()
 		callbacks.Join()
-	end, { Primary = true, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 46), Name = "Join" })
+	end, { Primary = true, LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 46), Name = "Join" })
 	self.ReadyButton = Button.new(buttons, "menu.ready", function()
 		callbacks.ToggleReady()
-	end, { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 42), Name = "Ready" })
+	end, { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 42), Name = "Ready" })
 	self.SettingsButton = Button.new(buttons, "menu.settings", function()
 		callbacks.Settings()
-	end, { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 42), Name = "Settings" })
+	end, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 42), Name = "Settings" })
 
 	bound(column, "menu.coop_hint", {
 		TextSize = Theme.TextSize.Small,
@@ -292,8 +310,34 @@ function MainMenu:SetState(view)
 		})
 	end
 
+	-- save state (Phase 7)
+	local saveLines = {}
+	if not view.DataLoaded then
+		table.insert(saveLines, Localization.T("menu.save.loading"))
+	end
+	if lobby and view.HostCheckpoint then
+		local key = if view.IsHost then "menu.save.continue_from" else "menu.save.host_continues"
+		table.insert(saveLines, Localization.T(key, { checkpoint = view.HostCheckpoint }))
+	end
+	if lobby and view.ConfirmNewGame then
+		table.insert(saveLines, Localization.T("menu.new_game_warning"))
+	end
+	if view.SaveStore == "Mock" then
+		table.insert(saveLines, Localization.T("menu.save.mock"))
+	elseif view.SaveStore == "Unavailable" then
+		table.insert(saveLines, Localization.T("menu.save.unavailable"))
+	end
+	self.SaveInfo.Text = table.concat(saveLines, "\n")
+	self.SaveInfo.Visible = #saveLines > 0
+	self.SaveInfo.TextColor3 = if view.ConfirmNewGame or view.SaveStore == "Unavailable"
+		then Colors.Warning
+		else Colors.TextMuted
+
 	-- buttons
 	self.StartButton.Visible = lobby and view.IsHost
+	Localization.Bind(self.StartButton, if view.HostCheckpoint then "menu.continue" else "menu.start")
+	self.NewGameButton.Visible = lobby and view.IsHost and view.HostCheckpoint ~= nil
+	Localization.Bind(self.NewGameButton, if view.ConfirmNewGame then "menu.new_game_confirm" else "menu.new_game")
 	self.ReadyButton.Visible = lobby
 	Localization.Bind(self.ReadyButton, if view.Ready then "menu.unready" else "menu.ready")
 	self.JoinButton.Visible = not lobby

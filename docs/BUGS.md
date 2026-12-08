@@ -5,22 +5,68 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Phase 6 not tested in Roblox Studio; phone not tested at all
+### B-001 Phases 6 and 7 not tested in Roblox Studio; phone not tested at all
 
-- **Severity:** blocker for marking Milestone 1 and Phases 4 to 6 done.
+- **Severity:** blocker for marking Milestone 1 and Phases 4 to 7 done.
 - **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Playtests by
   the user: Chapter 1 steps 1 to 7 in single player, the world, **Phase 5 combat,
   multiplayer (Local Server) and gamepad all worked**. Not tested yet: phone (touch
   buttons, layouts), `Debug.ForceDaylight`, the Phase 5 unit test files (not reported),
   and **almost all of Phase 6** (item use, crowbar, side quests, the new unit tests
   `InventoryModel.spec` and `QuestLogic.spec`). First Phase 6 report: the inventory
-  opened with the gamepad, not with I (fixed, not re-tested). The inventory and the
-  journal have since become screens of their own (not tested yet).
+  opened with the gamepad, not with I; the journal opened with J. The I key has had a
+  second fix (not re-tested). The inventory and the journal are screens of their own
+  (not tested yet). **Phase 7 (save system) has not run at all**: neither the mock store
+  nor the real DataStore, nor the new unit tests (`SaveData.spec`).
 - **Description:** The project is written without access to Studio or Rojo. Runtime API
   mistakes, layout problems and tuning issues are expected on the first Phase 6
   playtest, especially in the inventory tab, the use bar, dropped items and the new site
   office.
-- **Action:** run the Phase 6 parts of docs/TESTING.md and log results here.
+- **Action:** run the Phase 6 and Phase 7 parts of docs/TESTING.md and log results here.
+
+### B-029 Progress inside a chapter is not saved
+
+- **Severity:** medium (design limit of Phase 7).
+- **Description:** The story is saved at checkpoints (`Data/Checkpoints`); the first is
+  the end of Chapter 1. A party that leaves in the middle of Chapter 1 starts it again
+  from the intro. Items, the flashlight charge and rewards are kept (they are saved all
+  the time), so a side quest finished before the checkpoint can be done again but its
+  reward is not given twice ("Diese Belohnung hast du schon erhalten."). Tutorial tips
+  appear again in every session.
+- **Action:** add a checkpoint for each chapter's major beat once Chapters 2 to 6
+  exist; decide then whether mid-chapter checkpoints are worth their world restore code.
+
+### B-030 Continue puts back only part of the world
+
+- **Severity:** low.
+- **Description:** `Chapter1.Resume` restores what the story needs after Chapter 1: the
+  broken padlock and open cab door at the lookout, the faint radio, the active guards,
+  free roam, and it removes story items the party already has or handed over. Doors the
+  party opened (the Northfield site office) are closed and locked again and need the
+  crowbar again; dropped items and knocked-out guards are gone or back.
+- **Action:** save opened doors as flags (`DoorOpened` events are already in the saved
+  history) if playtests find this confusing.
+
+### B-031 Settings arrive a moment after joining
+
+- **Severity:** low.
+- **Description:** The server sends the saved settings once the player's data is loaded
+  (normally within a second; with the real DataStore it can take longer). Until then
+  the loading screen and the menu use the defaults, so a player who chose English sees
+  German first. A setting changed in that moment is kept and saved, not overwritten.
+- **Action:** none planned; check how long it takes with the real DataStore.
+
+### B-032 Real DataStore and the session lock are untested
+
+- **Severity:** unknown (untested).
+- **Description:** Studio uses the mock store by default, which never fails and has no
+  second server. Not verified: the lock handover when a player switches servers (the new
+  server waits up to about 25 seconds, `Config/Save` LockRetries × LockRetryDelay, and
+  then kicks with "still in use"), BindToClose finishing in time, the DataStore request
+  budget with four players, and what happens when the final save fails (the lock stays
+  until LockTimeout, 10 minutes, so the player cannot join another server until then).
+- **Action:** test in a published place with Studio API access, then with two servers
+  (TESTING.md).
 
 ### B-025 Item use has no animation, item props are primitive
 
@@ -40,14 +86,6 @@ actual behaviour, and the place file or commit.
   furniture or the edge of a roof it may land in an awkward spot, and a thin wall the
   ray misses could put it on the other side. Drops are anchored and never fall.
 - **Action:** drop items indoors, on stairs and next to walls (TESTING.md).
-
-### B-027 Inventory is lost when a player leaves
-
-- **Severity:** medium until Phase 7.
-- **Description:** Inventories live in server memory only. A player who leaves loses
-  everything they carried (it is not dropped either); after rejoining the same server
-  they get the starter items (flashlight, one battery) again. Party story items are not
-  affected (they are party flags). Saving comes with the save system in Phase 7.
 
 ### B-028 Inventory and journal screens untested on phone and with a gamepad
 
@@ -299,6 +337,21 @@ actual behaviour, and the place file or commit.
   `MovementController` disabled the PlayerModule controls in the main menu, and
   `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
   only while a character exists and again when a character is added.
+
+## Fixed in Phase 7 (not tested in Studio yet)
+
+- **B-027 Inventory is lost when a player leaves.** The inventory, the equipped weapon
+  and the flashlight charge are now saved per player (DataService) and come back when
+  the player joins again, on any server. Starter items are given only once.
+- Found by review while writing the save system:
+  - `PlayerAdded` and the start-up loop over existing players could both load the same
+    player; a second load would have fired `Loaded` twice. Loads are now guarded.
+  - A player who left and rejoined the same server within a second could load the data
+    before the previous session's final save had written it. The new load waits for
+    that save.
+  - Millie's crate, once handed over, would have been back at the gas station in a
+    continued game. Story items the story took set the party flag `ItemUsed_<id>`, and
+    Continue removes them from the world.
 
 ## Fixed in Phase 6 (found by review or the static checker, before any playtest)
 

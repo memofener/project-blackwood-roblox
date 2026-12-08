@@ -64,6 +64,23 @@ return {
 	["menu.tag.ready"] = "Bereit",
 	["menu.tag.not_ready"] = "Nicht bereit",
 
+	-- Spielstände (Phase 7) --------------------------------------------------------------
+	["menu.continue"] = "Fortsetzen",
+	["menu.new_game"] = "Neues Spiel",
+	["menu.new_game_confirm"] = "Wirklich neu beginnen?",
+	["menu.new_game_warning"] = "Ein neues Spiel setzt deine Geschichte, deine Gegenstände und Belohnungen zurück. Einstellungen bleiben.",
+	["menu.save.continue_from"] = "Fortsetzen bei: {checkpoint}",
+	["menu.save.host_continues"] = "Der Host setzt fort bei: {checkpoint}",
+	["menu.save.loading"] = "Spielstand wird geladen …",
+	["menu.save.mock"] = "Studio-Test: Spielstände bleiben nur bis zum Ende dieses Tests erhalten.",
+	["menu.save.unavailable"] = "Speichern ist gerade nicht möglich.",
+	["checkpoint.chapter1_done"] = "Kapitel 1 abgeschlossen – freie Erkundung",
+	["save.error.unavailable"] = "Dein Spielstand konnte nicht geladen werden (Roblox-Speicher nicht erreichbar). Es wurde nichts überschrieben – bitte tritt gleich noch einmal bei.",
+	["save.error.locked"] = "Dein Spielstand wird noch von einem anderen Server benutzt. Bitte versuche es in ein paar Minuten erneut.",
+	["save.error.newer"] = "Dein Spielstand stammt aus einer neueren Version des Spiels. Bitte tritt einem neuen Server bei.",
+	["save.error.corrupt"] = "Dein Spielstand konnte nicht gelesen werden. Er wurde nicht überschrieben. Bitte melde das den Entwicklern.",
+	["save.error.taken"] = "Dein Spielstand wurde von einem anderen Server übernommen. Bitte tritt erneut bei.",
+
 	-- Zwischensequenzen -----------------------------------------------------------------
 	["cinematic.skip_keyboard"] = "[Leertaste] halten: überspringen ({votes}/{needed})",
 	["cinematic.skip_gamepad"] = "[A] halten: überspringen ({votes}/{needed})",
@@ -279,6 +296,9 @@ return {
 	["notify.side_done"] = "Nebenaufgabe erledigt: {quest}",
 	["notify.reward"] = "Belohnung: {count} × {item}",
 	["notify.reward_dropped"] = "Kein Platz mehr: {item} liegt vor deinen Füßen.",
+	["notify.reward_already"] = "Diese Belohnung hast du schon erhalten.",
+	["notify.checkpoint"] = "Fortschritt gespeichert: {checkpoint}",
+	["notify.continued"] = "Spielstand geladen: {checkpoint}",
 
 	-- Interaktion -----------------------------------------------------------------------
 	["prompt.open"] = "Öffnen",

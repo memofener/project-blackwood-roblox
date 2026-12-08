@@ -19,15 +19,22 @@
 
 	Using takes time (Use.Time): the player is slowed, cannot fight, and the use is
 	interrupted by damage, going down or dying. The item is consumed when the use completes.
-	Items stay with the player through death and party wipes; there is no saving between
-	sessions yet (Phase 7).
+	Items stay with the player through death and party wipes.
+
+	Saving (Phase 7, DataService): the inventory, the equipped weapon and whether the
+	starter items were given are loaded with the player's data (DataService.Loaded) and
+	written into it on every change. Rewards with an id (side quests) are recorded in the
+	player's data before they are granted, so each player receives each reward only once.
+	A party item the story took (TakeItem) also sets the party flag ItemUsed_<id>, so a
+	continued game does not put it back into the world.
 
 	  InventoryService.Give(player, "battery", 2) -> given (notifies the player)
 	  InventoryService.Take(player, "bandage", 1) -> taken
 	  InventoryService.Has(player, "crowbar")
 
 	Effects registered here (data files): GiveItem = { [id] = n } (the acting player),
-	TakeItem = { [id] = n }, RewardItems = { [id] = n } (every player in the game).
+	TakeItem = { [id] = n }, RewardItems = { [id] = n } or { Id = "<rewardId>", Items = { [id] = n } }
+	(every player in the game; with an Id once per player).
 	Conditions: Item = "<id>", NoItem = "<id>" (the acting player, or the party for party
 	items).
 ]]
@@ -45,6 +52,7 @@ local Signal = require(Shared.Modules.Signal)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 local RigBuilder = require(script.Parent.Parent.Modules.RigBuilder)
 local CombatService = require(script.Parent.CombatService)
+local DataService = require(script.Parent.DataService)
 local FlashlightService = require(script.Parent.FlashlightService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
@@ -56,6 +64,7 @@ local Tags = Constants.Tags
 
 local FLASHLIGHT_ITEM = "flashlight"
 local PARTY_FLAG_PREFIX = "Item_"
+local USED_FLAG_PREFIX = "ItemUsed_"
 
 -- Size of an item lying in the world, by category.
 local DROP_SIZES = {
@@ -100,6 +109,9 @@ end
 local function publish(player: Player, itemId: string)
 	local count = InventoryModel.Count(inventoryOf(player), itemId)
 	player:SetAttribute(Attr.InventoryPrefix .. itemId, if count > 0 then count else nil)
+	DataService.Update(player, function(data)
+		data.Inventory[itemId] = if count > 0 then count else nil
+	end)
 	if itemId == FLASHLIGHT_ITEM then
 		FlashlightService.SetHasFlashlight(player, count > 0)
 	end
@@ -170,6 +182,9 @@ local function setEquipped(player: Player, itemId: string?)
 		return
 	end
 	player:SetAttribute(Attr.EquippedItem, itemId)
+	DataService.Update(player, function(data)
+		data.Equipped = itemId
+	end)
 	attachWeaponProp(player)
 	local _, _, root = PlayerService.GetAliveCharacter(player)
 	if root then
@@ -222,6 +237,7 @@ function InventoryService.Take(player: Player, itemId: string, count: number): n
 			return 0
 		end
 		SessionService.ClearFlag(PARTY_FLAG_PREFIX .. itemId)
+		SessionService.SetFlag(USED_FLAG_PREFIX .. itemId, true)
 		return 1
 	end
 	local inventory = inventoryOf(player)
@@ -520,8 +536,13 @@ local function inGamePlayers(): { Player }
 end
 
 -- Gives every player in the game the reward; what does not fit lands at their feet.
-local function reward(items: { [string]: number })
+-- rewardId: each player receives it only once (recorded in their data first).
+local function reward(items: { [string]: number }, rewardId: string?)
 	for _, player in inGamePlayers() do
+		if rewardId and not DataService.MarkReward(player, rewardId) then
+			notify(player, "notify.reward_already", nil, "Info")
+			continue
+		end
 		for itemId, count in items do
 			local given = InventoryService.Give(player, itemId, count, true)
 			if given > 0 then
@@ -562,7 +583,11 @@ local function registerEffects()
 		end
 	end)
 	SessionService.RegisterEffect("RewardItems", function(value)
-		reward(value)
+		if type(value.Items) == "table" then
+			reward(value.Items, if type(value.Id) == "string" then value.Id else nil)
+		else
+			reward(value, nil)
+		end
 	end)
 
 	SessionService.RegisterCondition("Item", function(itemId, player)
@@ -587,13 +612,52 @@ local function onCharacterReady(player: Player)
 	cancelUse(player, false)
 	if not starterGiven[player] then
 		starterGiven[player] = true
-		for itemId, count in InventoryConfig.StarterItems do
-			InventoryService.Give(player, itemId, count, true)
+		local data = DataService.Get(player)
+		if not (data and data.StarterGiven) then
+			for itemId, count in InventoryConfig.StarterItems do
+				InventoryService.Give(player, itemId, count, true)
+			end
+			DataService.Update(player, function(saved)
+				saved.StarterGiven = true
+			end)
 		end
 	end
 	-- the flashlight follows the item (also after a respawn)
 	FlashlightService.SetHasFlashlight(player, InventoryService.Count(player, FLASHLIGHT_ITEM) > 0)
 	attachWeaponProp(player)
+end
+
+-- Puts the saved inventory in place (DataService.Loaded; the player is still in the menu).
+local function applySaved(player: Player, data)
+	local inventory = inventoryOf(player)
+	table.clear(inventory)
+	for itemId, count in data.Inventory do
+		inventory[itemId] = count
+	end
+	local equipped = data.Equipped
+	for itemId, definition in Items do
+		if not definition.Party then
+			publish(player, itemId)
+		end
+	end
+	setEquipped(player, equipped)
+	-- given only if the data says so (a new player gets them with the first character)
+	starterGiven[player] = nil
+end
+
+-- "New game" for this player (LobbyService, after DataService.ResetProgress): empty
+-- inventory, bare hands; the starter items come again with the next character.
+function InventoryService.ResetForNewGame(player: Player)
+	cancelUse(player, false)
+	local inventory = inventoryOf(player)
+	table.clear(inventory)
+	for itemId, definition in Items do
+		if not definition.Party then
+			publish(player, itemId)
+		end
+	end
+	setEquipped(player, nil)
+	starterGiven[player] = nil
 end
 
 function InventoryService.Init()
@@ -622,6 +686,7 @@ function InventoryService.Init()
 	registerEffects()
 
 	PlayerService.CharacterReady:Connect(onCharacterReady)
+	DataService.Loaded:Connect(applySaved)
 	PlayerService.CharacterDied:Connect(function(player)
 		cancelUse(player, false)
 	end)

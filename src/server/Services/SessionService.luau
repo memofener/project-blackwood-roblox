@@ -12,8 +12,9 @@
 	  Quest*, Cutscene*  written by QuestService / CutsceneService through Set()
 
 	Individual progression (inventory, personal unlocks) is NOT stored here: the inventory
-	lives on the Player (InventoryService), saving it is Phase 7 (DataService). Persisting party story progress across
-	sessions is designed in docs/MULTIPLAYER.md.
+	lives on the Player (InventoryService). Saving (Phase 7): StoryService copies the
+	flags and counters (GetFlags / GetCounters) into every player's data at checkpoints and
+	puts them back (RestoreFlags) when a party continues (docs/MULTIPLAYER.md).
 
 	Effects: data files (documents, dialogue, quests) describe story consequences as small
 	tables, e.g. { SetFlag = "MetArthur", AddCounter = { ArthurTrust = 1 } }. ApplyEffects
@@ -37,6 +38,7 @@ local SessionService = {}
 SessionService.FlagChanged = Signal.new() -- (name, value)
 SessionService.HostChanged = Signal.new() -- (newHost, oldHost)
 SessionService.PhaseChanged = Signal.new() -- (newPhase, oldPhase)
+SessionService.CounterChanged = Signal.new() -- (name, value)
 
 local stateFolder: Folder
 local joinOrder: { Player } = {}
@@ -118,7 +120,40 @@ function SessionService.GetCounter(name: string): number
 end
 
 function SessionService.AddCounter(name: string, amount: number)
-	stateFolder:SetAttribute(Attr.CounterPrefix .. name, SessionService.GetCounter(name) + amount)
+	local value = SessionService.GetCounter(name) + amount
+	stateFolder:SetAttribute(Attr.CounterPrefix .. name, value)
+	SessionService.CounterChanged:Fire(name, value)
+end
+
+local function collect(prefix: string): { [string]: any }
+	local result = {}
+	for name, value in stateFolder:GetAttributes() do
+		if string.sub(name, 1, #prefix) == prefix then
+			result[string.sub(name, #prefix + 1)] = value
+		end
+	end
+	return result
+end
+
+-- Every party flag, { [name] = value } (for saving).
+function SessionService.GetFlags(): { [string]: any }
+	return collect(Attr.FlagPrefix)
+end
+
+-- Every story counter, { [name] = number } (for saving).
+function SessionService.GetCounters(): { [string]: number }
+	return collect(Attr.CounterPrefix)
+end
+
+-- Continuing a saved game: sets the saved flags and counters (FlagChanged fires for each).
+function SessionService.RestoreFlags(flags: { [string]: any }, counters: { [string]: number })
+	for name, value in flags do
+		SessionService.SetFlag(name, value)
+	end
+	for name, value in counters do
+		stateFolder:SetAttribute(Attr.CounterPrefix .. name, value)
+		SessionService.CounterChanged:Fire(name, value)
+	end
 end
 
 -- Checks a data-driven condition, e.g. { Flag = "MetArthur" } or { NotFlag = "X" }.

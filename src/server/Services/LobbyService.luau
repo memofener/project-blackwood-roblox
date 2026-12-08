@@ -15,6 +15,13 @@
 	Late join:
 	  - A player who joins after the start stays in the menu (with a recap of the story so
 	    far) until they press "Join"; RequestJoinGame then spawns them next to the party.
+	Saves (Phase 7):
+	  - Nobody enters the world before their data is loaded (DataService), so the saved
+	    inventory is in place before the first character spawns.
+	  - The party starts from the HOST's save: LobbyStart "Continue" (also the ready
+	    countdown) continues from the host's checkpoint, if there is one, and skips the
+	    intro; "New" resets the host's progress, items and rewards and starts the story
+	    over. SessionState.HostCheckpoint tells every menu what "Continue" means.
 
 	Every decision is made here on the server; clients only send intent.
 ]]
@@ -25,14 +32,18 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
+local SaveData = require(Shared.Modules.SaveData)
 local EnvironmentConfig = require(Shared.Config.Environment)
 local GameConfig = require(Shared.Config.Game)
 local Signal = require(Shared.Modules.Signal)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 local CutsceneService = require(script.Parent.CutsceneService)
+local DataService = require(script.Parent.DataService)
 local EnvironmentService = require(script.Parent.EnvironmentService)
+local FlashlightService = require(script.Parent.FlashlightService)
 local FocusService = require(script.Parent.FocusService)
+local InventoryService = require(script.Parent.InventoryService)
 local PlayerService = require(script.Parent.PlayerService)
 local SessionService = require(script.Parent.SessionService)
 local WorldService = require(script.Parent.WorldService)
@@ -43,7 +54,13 @@ local Phases = Constants.Phases
 local LobbyService = {}
 
 -- Fired once, after the intro, when the party is in the world and the story can begin.
+-- (snapshot) the host's saved story state when continuing, nil for a new story.
 LobbyService.GameStarted = Signal.new()
+
+-- How long a start waits for the host's data before it starts without it.
+local HOST_DATA_TIMEOUT = 15
+-- How long entering the game waits for the player's own data (load failures kick).
+local PLAYER_DATA_TIMEOUT = 90
 
 local starting = false
 local countdownThread: thread? = nil
@@ -65,16 +82,49 @@ local function enterGame(player: Player)
 	player:SetAttribute(Attr.Ready, false)
 	player:SetAttribute(Attr.InGame, true)
 	FocusService.Refresh(player)
-	task.spawn(PlayerService.EnterGame, player)
+	task.spawn(function()
+		-- the saved inventory must be in place before the first character exists
+		if DataService.WaitForData(player, PLAYER_DATA_TIMEOUT) then
+			PlayerService.EnterGame(player)
+		elseif player.Parent == Players then
+			warn(("[LobbyService] %s entered the game without loaded data"):format(player.Name))
+			PlayerService.EnterGame(player)
+		end
+	end)
 end
 
-local function startGame()
+local function refreshHostCheckpoint()
+	local host = SessionService.GetHost()
+	local data = if host then DataService.Get(host) else nil
+	SessionService.Set(Attr.HostCheckpoint, if data then data.Story.Checkpoint else nil)
+end
+
+-- mode: "Continue" (from the host's checkpoint, if any) or "New" (start over).
+local function startGame(mode: string)
 	if starting or SessionService.GetPhase() ~= Phases.Lobby then
 		return
 	end
 	starting = true
 	cancelCountdown()
 	WorldService.WaitUntilReady()
+
+	local snapshot = nil
+	local host = SessionService.GetHost()
+	local hostData = if host then DataService.WaitForData(host, HOST_DATA_TIMEOUT) else nil
+	if host and hostData then
+		if mode == "New" then
+			if DataService.ResetProgress(host) then
+				InventoryService.ResetForNewGame(host)
+				FlashlightService.ResetForNewGame(host)
+			end
+		elseif hostData.Story.Checkpoint then
+			snapshot = SaveData.Copy(hostData.Story)
+		end
+	elseif host then
+		warn("[LobbyService] the host's data is not loaded; starting a new story without it")
+	end
+	refreshHostCheckpoint()
+
 	-- the story always opens at the same hour, however long the lobby took
 	EnvironmentService.SetClock(EnvironmentConfig.StartClockTime, false)
 
@@ -83,13 +133,14 @@ local function startGame()
 		enterGame(player)
 	end
 
-	local skipIntro = RunService:IsStudio() and GameConfig.Debug.SkipIntro
+	-- a continued story does not show the opening again
+	local skipIntro = snapshot ~= nil or (RunService:IsStudio() and GameConfig.Debug.SkipIntro)
 	if not skipIntro then
 		CutsceneService.Play("intro")
 	end
 
 	SessionService.SetPhase(Phases.Playing)
-	LobbyService.GameStarted:Fire()
+	LobbyService.GameStarted:Fire(snapshot)
 end
 
 local function evaluateReady()
@@ -108,7 +159,7 @@ local function evaluateReady()
 		SessionService.Set(Attr.StartCountdownEndsAt, workspace:GetServerTimeNow() + GameConfig.ReadyCountdown)
 		countdownThread = task.delay(GameConfig.ReadyCountdown, function()
 			countdownThread = nil
-			startGame()
+			startGame("Continue")
 		end)
 	elseif not allReady and countdownThread then
 		cancelCountdown()
@@ -138,10 +189,15 @@ function LobbyService.Init()
 		evaluateReady()
 	end)
 
-	NetServer.On("LobbyStart", function(player)
+	NetServer.On("LobbyStart", function(player, mode: string)
 		if SessionService.IsHost(player) then
-			startGame()
+			startGame(mode)
 		end
+	end)
+
+	SessionService.HostChanged:Connect(refreshHostCheckpoint)
+	DataService.Loaded:Connect(function()
+		task.defer(refreshHostCheckpoint)
 	end)
 
 	NetServer.On("RequestJoinGame", function(player)
@@ -190,7 +246,7 @@ function LobbyService.Start()
 		while #Players:GetPlayers() == 0 do
 			Players.PlayerAdded:Wait()
 		end
-		startGame()
+		startGame("Continue")
 	end
 end
 

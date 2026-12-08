@@ -16,6 +16,7 @@ local modules = {
 	ServerRoot.Net.NetServer,
 	Services.ZoneService,
 	Services.SessionService,
+	Services.DataService,
 	Services.WorldService,
 	Services.EnvironmentService,
 	Services.FocusService,

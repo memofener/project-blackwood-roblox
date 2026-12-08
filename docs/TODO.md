@@ -1,6 +1,20 @@
 # TODO
 
-## Now: playtest Phase 6
+## Now: playtest Phases 6 and 7
+
+- [ ] Phase 7 playtest (TESTING.md "Spielstände"):
+  - [ ] Unit tests: all 17 test files pass (new: `SaveData`, more `Guard` and
+        `DataConsistency` cases).
+  - [ ] Mock store: loading note, checkpoint message, settings without dropped messages.
+  - [ ] Real DataStore (published place, API access, `StudioStore = "DataStore"`):
+        language, inventory, equipped crowbar, battery, starter items only once.
+  - [ ] Continue after Chapter 1: world restored, phone in the inventory and journal,
+        Millie's delivery stays done, crate gone.
+  - [ ] New game (two clicks), a reward not given twice, load failure kicks without
+        overwriting.
+  - [ ] Local Server: host continues, members keep their own items, late join in free
+        roam gets the party's state, New game resets only the host.
+  - [ ] Published game, two servers: switching servers with the lock (B-032).
 
 - [ ] Phase 6 playtest (TESTING.md "Inventar, Gegenstände und Nebenaufgaben" and
       "Inventar und Nebenaufgaben in der Gruppe"):
@@ -47,15 +61,20 @@
       the signal event.
 - [ ] Clothing, faces and hair for Arthur and Millie (ASSETS.md).
 
-## Next: Phase 7 (save system), after the Phase 6 playtest
+## Phase 7 follow-ups
 
-- [ ] DataService as planned in MULTIPLAYER.md: per-player keys, session locking,
-      versioning and migrations, retries with backoff, autosave, `PlayerRemoving` and
-      `BindToClose`, a Studio mock store.
-- [ ] Save the inventory (B-027), the equipped weapon, battery charge, settings
-      (language!) and keybinds.
-- [ ] Idempotent rewards: record each reward id in the player's data before granting.
-- [ ] "Continue" in the main menu; restarting the story.
+- [x] DataService: per-player keys, session locking, versioning and migrations, retries
+      with backoff, autosave, `PlayerRemoving` and `BindToClose`, a Studio mock store
+      (code complete, untested).
+- [x] Save the inventory (B-027), the equipped weapon, battery charge and settings
+      (language!). Idempotent rewards. "Continue" and "New game" in the main menu.
+- [ ] Save keybinds together with the rebinding menu (nothing can change them yet).
+- [ ] A catch-up summary for party members who are behind the host's checkpoint.
+- [ ] Save opened doors if Continue confuses players (B-030).
+- [ ] More checkpoints once Chapters 2 to 6 exist (B-029).
+
+## Next: Phase 8 (expansion), after the Phase 6 and 7 playtests
+
 - [ ] Server position correction once there is playtest data (BUGS B-002, B-004).
 - [ ] B-013: add players to a running party conversation when their personal one ends.
 

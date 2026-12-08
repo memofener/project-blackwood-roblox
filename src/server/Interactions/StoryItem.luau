@@ -38,7 +38,8 @@ function StoryItem.Interact(player: Player, instance: Instance)
 		return
 	end
 	local flag = "Item_" .. itemId
-	if SessionService.GetFlag(flag) == true then
+	-- the party has it already, or the story took it (a continued game)
+	if SessionService.GetFlag(flag) == true or SessionService.GetFlag("ItemUsed_" .. itemId) == true then
 		instance:Destroy()
 		return
 	end

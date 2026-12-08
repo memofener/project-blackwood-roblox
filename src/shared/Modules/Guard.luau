@@ -69,6 +69,24 @@ function Guard.UnitVector(tolerance: number?)
 	end
 end
 
+-- A flat table with at most maxEntries entries, string keys only and no nested tables.
+-- The handler still has to check every value (e.g. SaveData.SanitizeSettings).
+function Guard.Table(maxEntries: number)
+	return function(value)
+		if type(value) ~= "table" or getmetatable(value) ~= nil then
+			return false
+		end
+		local count = 0
+		for key, item in value do
+			count += 1
+			if count > maxEntries or type(key) ~= "string" or #key > 64 or type(item) == "table" then
+				return false
+			end
+		end
+		return true
+	end
+end
+
 function Guard.InstanceOf(className: string)
 	return function(value)
 		return typeof(value) == "Instance" and value:IsA(className)

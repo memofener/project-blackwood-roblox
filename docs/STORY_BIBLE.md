@@ -131,8 +131,9 @@ Hidden state that feeds the endings:
 - **Clues:** readable documents are shared world objects. When one player reads a clue
   that advances the story, the others get a notification and the entry goes into everyone's
   journal.
-- **Personal progress** is saved per player (Phase 7): which chapters each player has
-  completed, their own choices, and their collectibles.
+- **Personal progress** is saved per player (Phase 7): the furthest checkpoint each player
+  reached with a party, the party's flags and choices at that point, their items and the
+  rewards they received. A party continues from the host's save.
 
 ## Language
 

@@ -60,6 +60,23 @@ return {
 	["menu.tag.ready"] = "Ready",
 	["menu.tag.not_ready"] = "Not ready",
 
+	-- Saves (Phase 7) ------------------------------------------------------------------
+	["menu.continue"] = "Continue",
+	["menu.new_game"] = "New game",
+	["menu.new_game_confirm"] = "Really start over?",
+	["menu.new_game_warning"] = "A new game resets your story, your items and your rewards. Settings are kept.",
+	["menu.save.continue_from"] = "Continue at: {checkpoint}",
+	["menu.save.host_continues"] = "The host continues at: {checkpoint}",
+	["menu.save.loading"] = "Loading your save …",
+	["menu.save.mock"] = "Studio test: saves only last until this test ends.",
+	["menu.save.unavailable"] = "Saving is not possible right now.",
+	["checkpoint.chapter1_done"] = "Chapter 1 complete – free exploration",
+	["save.error.unavailable"] = "Your save could not be loaded (Roblox storage is not reachable). Nothing was overwritten – please join again in a moment.",
+	["save.error.locked"] = "Your save is still in use by another server. Please try again in a few minutes.",
+	["save.error.newer"] = "Your save comes from a newer version of the game. Please join a new server.",
+	["save.error.corrupt"] = "Your save could not be read. It was not overwritten. Please report this to the developers.",
+	["save.error.taken"] = "Another server took over your save. Please join again.",
+
 	-- Cutscenes -------------------------------------------------------------------------
 	["cinematic.skip_keyboard"] = "Hold [Space] to skip ({votes}/{needed})",
 	["cinematic.skip_gamepad"] = "Hold [A] to skip ({votes}/{needed})",
@@ -275,6 +292,9 @@ return {
 	["notify.side_done"] = "Side quest complete: {quest}",
 	["notify.reward"] = "Reward: {count} × {item}",
 	["notify.reward_dropped"] = "No room: {item} is lying at your feet.",
+	["notify.reward_already"] = "You already received this reward.",
+	["notify.checkpoint"] = "Progress saved: {checkpoint}",
+	["notify.continued"] = "Save loaded: {checkpoint}",
 
 	-- Interaction -----------------------------------------------------------------------
 	["prompt.open"] = "Open",
