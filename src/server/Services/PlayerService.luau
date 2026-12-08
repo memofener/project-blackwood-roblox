@@ -4,7 +4,7 @@
 
 	- Characters are spawned manually (Players.CharacterAutoLoads = false). Nobody spawns
 	  while in the main menu: LobbyService calls EnterGame when a player joins the game.
-	  Death, respawn and (Phase 5) revive stay under server control.
+	  Death and respawn stay under server control (downed and revive: HealthService).
 	- Spawn location: the party house at the start of the game; later (late join, respawn)
 	  next to a living teammate so nobody has to walk back alone, else the house.
 	- Health is mirrored to Player attributes; Player objects always replicate, so party UI
@@ -15,11 +15,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local GameConfig = require(Shared.Config.Game)
 local MovementConfig = require(Shared.Config.Movement)
+local WorldLayout = require(Shared.Data.WorldLayout)
 local Signal = require(Shared.Modules.Signal)
 local Trove = require(Shared.Modules.Trove)
 
@@ -116,6 +118,15 @@ local function teammateSpawn(player: Player): CFrame?
 	return nil
 end
 
+-- Studio only (Config/Game Debug.SpawnAtNorthfield): next to the Northfield site.
+local function northfieldTestSpawn(slot: number): CFrame?
+	if not (RunService:IsStudio() and GameConfig.Debug.SpawnAtNorthfield) then
+		return nil
+	end
+	local base = WorldLayout.NorthfieldSite.TestSpawn + Vector3.new(0, ROOT_HEIGHT, (slot - 2.5) * 3)
+	return CFrame.lookAt(base, base + Vector3.new(-1, 0, 0))
+end
+
 function PlayerService.SpawnPlayer(player: Player)
 	if player.Parent ~= Players or not isInGame(player) then
 		return
@@ -124,7 +135,7 @@ function PlayerService.SpawnPlayer(player: Player)
 	if SessionService.GetPhase() == Constants.Phases.Playing then
 		spawnCFrame = teammateSpawn(player)
 	end
-	spawnCFrame = spawnCFrame or WorldService.GetSpawnCFrame(spawnSlot(player))
+	spawnCFrame = spawnCFrame or northfieldTestSpawn(spawnSlot(player)) or WorldService.GetSpawnCFrame(spawnSlot(player))
 
 	-- Make sure the destination is streamed in before the character appears there.
 	local ok, err = pcall(function()
@@ -153,8 +164,10 @@ local function scheduleRespawn(player: Player)
 	if existing and coroutine.status(existing) == "suspended" then
 		task.cancel(existing)
 	end
+	player:SetAttribute(Attr.RespawnAt, workspace:GetServerTimeNow() + GameConfig.RespawnDelay)
 	respawnThreads[player] = task.delay(GameConfig.RespawnDelay, function()
 		respawnThreads[player] = nil
+		player:SetAttribute(Attr.RespawnAt, nil)
 		if isInGame(player) then
 			PlayerService.SpawnPlayer(player)
 		end

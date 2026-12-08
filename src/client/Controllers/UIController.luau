@@ -2,18 +2,20 @@
 	UIController
 	Owns the Blackwood ScreenGuis and wires replicated state into the UI modules:
 
-	  Player attributes   Health/MaxHealth/Alive, Stamina/Exhausted, FlashlightBattery, Zone
+	  Player attributes   Health/MaxHealth/Alive, Stamina/Exhausted, FlashlightBattery, Zone,
+	                      Downed/BleedOutEndsAt (downed screen), RespawnAt (death countdown)
 	  SessionState        QuestId/QuestStep/QuestProgress/QuestTotal (party quest),
 	                      HostUserId, Flag_* (shared journal entries)
 	  Remotes             Notify (key + args), OpenDocument
 
 	Two ScreenGuis:
-	  BlackwoodUI       (DisplayOrder 5)   HUD, notifications, death screen
+	  BlackwoodUI       (DisplayOrder 5)   HUD, notifications, downed and death screens
 	  BlackwoodOverlay  (DisplayOrder 20)  document reader and pause menu, above the main
 	                                       menu, cutscenes and dialogue
 
 	Modal screens (pause menu, document reader) block gameplay input, movement and prompts
-	and free the cursor through ClientState (reason "Modal").
+	and free the cursor through ClientState (reason "Modal"). While downed, prompts are
+	blocked (reason "Downed"): a downed player cannot interact (the server refuses too).
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -46,6 +48,7 @@ local Notifications = require(UI.Notifications)
 local DocumentReader = require(UI.DocumentReader)
 local PauseMenu = require(UI.PauseMenu)
 local DeathScreen = require(UI.DeathScreen)
+local DownedScreen = require(UI.DownedScreen)
 local Button = require(UI.Components.Button)
 
 local SettingsController = require(script.Parent.SettingsController)
@@ -71,6 +74,7 @@ local notifications = nil
 local reader = nil
 local pauseMenu = nil
 local deathScreen = nil
+local downedScreen = nil
 local wasAlive = false
 local lastHealth: number? = nil
 local sessionState: Instance? = nil
@@ -223,6 +227,11 @@ local function refreshBattery()
 	hud:SetBattery(battery, FlashlightConfig.Battery.Max, battery < FlashlightConfig.Battery.LowThreshold)
 end
 
+local function respawnAt(): number
+	local value = player:GetAttribute(Attr.RespawnAt)
+	return if type(value) == "number" then value else workspace:GetServerTimeNow() + GameConfig.RespawnDelay
+end
+
 local function refreshAlive()
 	local alive = player:GetAttribute(Attr.Alive) == true
 	if alive == wasAlive then
@@ -230,11 +239,28 @@ local function refreshAlive()
 	end
 	if not alive and isInGame() then
 		lastHealth = nil
-		deathScreen:Show(GameConfig.RespawnDelay)
+		deathScreen:Show(respawnAt())
 	else
 		deathScreen:Hide()
 	end
 	wasAlive = alive
+end
+
+local function refreshRespawnAt()
+	if not wasAlive and type(player:GetAttribute(Attr.RespawnAt)) == "number" then
+		deathScreen:SetEndsAt(respawnAt())
+	end
+end
+
+local function refreshDowned()
+	local downed = player:GetAttribute(Attr.Downed) == true and isInGame()
+	ClientState.Set("Downed", { "Prompts" }, downed)
+	if downed then
+		local endsAt = player:GetAttribute(Attr.BleedOutEndsAt)
+		downedScreen:Show(if type(endsAt) == "number" then endsAt else nil)
+	else
+		downedScreen:Hide()
+	end
 end
 
 local function refreshZone()
@@ -321,6 +347,7 @@ local function watchSession()
 					Health = number(other:GetAttribute(Attr.Health), 100),
 					MaxHealth = number(other:GetAttribute(Attr.MaxHealth), 100),
 					Alive = other:GetAttribute(Attr.Alive) == true,
+					Downed = other:GetAttribute(Attr.Downed) == true,
 					IsHost = other.UserId == hostId,
 				})
 			end
@@ -334,7 +361,7 @@ local function watchSession()
 		if other == player then
 			return
 		end
-		for _, name in { Attr.Health, Attr.MaxHealth, Attr.Alive, Attr.InGame } do
+		for _, name in { Attr.Health, Attr.MaxHealth, Attr.Alive, Attr.InGame, Attr.Downed } do
 			other:GetAttributeChangedSignal(name):Connect(refreshParty)
 		end
 	end
@@ -427,6 +454,7 @@ function UIController.Start()
 	hud = Hud.new(gui)
 	notifications = Notifications.new(gui)
 	deathScreen = DeathScreen.new(gui)
+	downedScreen = DownedScreen.new(gui)
 	reader = DocumentReader.new(overlay, closeDocument)
 	-- Built in isolation: a broken settings row must not take the HUD, notifications,
 	-- documents and the session watcher down with it (they are set up below).
@@ -435,7 +463,10 @@ function UIController.Start()
 		SetSetting = SettingsController.Set,
 		GetBindings = function()
 			local rows = {}
-			for _, action in { "Sprint", "Crouch", "Flashlight", "TogglePerspective", "Pause" } do
+			for _, action in {
+				"Sprint", "Crouch", "Flashlight", "TogglePerspective",
+				"LightAttack", "HeavyAttack", "Block", "Dodge", "Pause",
+			} do
 				local binding = InputController.GetBindings()[action]
 				if binding then
 					table.insert(rows, binding)
@@ -516,6 +547,10 @@ function UIController.Start()
 	end
 	player:GetAttributeChangedSignal(Attr.FlashlightBattery):Connect(refreshBattery)
 	player:GetAttributeChangedSignal(Attr.Alive):Connect(refreshAlive)
+	player:GetAttributeChangedSignal(Attr.RespawnAt):Connect(refreshRespawnAt)
+	for _, name in { Attr.Downed, Attr.BleedOutEndsAt, Attr.InGame } do
+		player:GetAttributeChangedSignal(name):Connect(refreshDowned)
+	end
 	player:GetAttributeChangedSignal(Attr.Zone):Connect(refreshZone)
 	player:GetAttributeChangedSignal(Attr.ClientLoaded):Connect(refreshZone)
 	ClientState.Changed:Connect(function(kind)
@@ -527,6 +562,7 @@ function UIController.Start()
 	refreshStamina()
 	refreshBattery()
 	refreshAlive()
+	refreshDowned()
 	refreshHudVisible()
 
 	task.spawn(watchSession)

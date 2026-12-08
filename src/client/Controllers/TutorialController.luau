@@ -11,6 +11,11 @@
 	  journal      after reading the first document
 	  crouch       when the story asks for it (StoryEvent "Hint", Arthur's advice)
 	  perspective  after a few minutes of play
+	  stealth      the first time a guard is near (queued by CombatController, as are the next)
+	  attack       the first time a guard turns hostile
+	  block, dodge after the first hit taken
+	  heavy        after the first own hit
+	  revive       when a teammate goes down
 
 	Key names follow the current input device (keyboard, gamepad, touch).
 ]]
@@ -30,6 +35,7 @@ local ZoneQuery = require(Shared.Modules.ZoneQuery)
 local Client = script.Parent.Parent
 local NetClient = require(Client.Net.NetClient)
 local ClientState = require(Client.Modules.ClientState)
+local KeyNames = require(Client.Modules.KeyNames)
 local HintPanel = require(Client.UI.HintPanel)
 
 local InputController = require(script.Parent.InputController)
@@ -49,6 +55,11 @@ local HINT_ACTIONS = {
 	crouch = "Crouch",
 	journal = "Pause",
 	perspective = "TogglePerspective",
+	stealth = "Crouch",
+	attack = "LightAttack",
+	heavy = "HeavyAttack",
+	block = "Block",
+	dodge = "Dodge",
 }
 
 local player = Players.LocalPlayer
@@ -67,15 +78,11 @@ local function keyName(action: string): string
 		return "?"
 	end
 	if kind == "Gamepad" then
-		local keyCode = (binding.Gamepad or {})[1]
-		return if keyCode then (keyCode.Name:gsub("^Button", "")) else "?"
+		local button = (binding.Gamepad or {})[1]
+		return if button then KeyNames.Gamepad(button) else "?"
 	end
-	local keyCode = (binding.Keyboard or {})[1]
-	if not keyCode then
-		return "?"
-	end
-	local text = UserInputService:GetStringForKeyCode(keyCode)
-	return if text and text ~= "" then text else keyCode.Name
+	local input = (binding.Keyboard or {})[1]
+	return if input then KeyNames.Keyboard(input) else "?"
 end
 
 local function interactKey(): string
@@ -96,6 +103,8 @@ local function hintText(id: string): string
 		return Localization.T("hint.move." .. device)
 	elseif id == "interact" then
 		return Localization.T("hint.interact", { key = interactKey() })
+	elseif id == "revive" then
+		return Localization.T("hint.revive", { key = interactKey() })
 	end
 	return Localization.T("hint." .. id, { key = keyName(HINT_ACTIONS[id] or "") })
 end

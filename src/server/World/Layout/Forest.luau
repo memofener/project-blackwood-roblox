@@ -37,7 +37,9 @@ end
 local bounds = WorldLayout.Bounds
 local road = WorldLayout.LoggingRoad
 local lookout = WorldLayout.RangerLookout
+local site = WorldLayout.NorthfieldSite -- built by Layout/NorthfieldSite; kept free here
 local ROAD_HALF = road.Width / 2
+local TRAIL_HALF = site.TrailWidth / 2
 
 -- Forest band (trees). South of FOREST_EDGE the land opens up towards town.
 local FOREST_MIN_Z = bounds.MinZ + 15
@@ -92,6 +94,20 @@ local function distanceToClearing(x: number, z: number): number
 	return math.sqrt(dx * dx + dz * dz)
 end
 
+local function distanceToSite(x: number, z: number): number
+	local dx, dz = x - site.Center.X, z - site.Center.Z
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+-- Horizontal distance from (x, z) to the survey trail (lookout clearing -> Northfield gate).
+local function distanceToTrail(x: number, z: number): number
+	local best = math.huge
+	for index = 1, #site.Trail - 1 do
+		best = math.min(best, segmentDistance(x, z, site.Trail[index], site.Trail[index + 1]))
+	end
+	return best
+end
+
 -- True if a circle of `radius` around (x, z) touches any exclusion rectangle.
 local function touchesExclusion(x: number, z: number, radius: number): boolean
 	for _, rect in EXCLUSIONS do
@@ -127,6 +143,9 @@ local function mound(x: number, z: number, radius: number, sink: number, materia
 		return false
 	end
 	if distanceToClearing(x, z) < lookout.ClearingRadius + reach + 4 then
+		return false
+	end
+	if distanceToSite(x, z) < site.Radius + reach + 4 or distanceToTrail(x, z) < reach + TRAIL_HALF + 4 then
 		return false
 	end
 	if touchesExclusion(x, z, reach + 6) then
@@ -259,9 +278,13 @@ local function buildForest(parent: Instance, rng: Random)
 			end
 			local roadDistance = Forest.DistanceToRoad(x, z)
 			local clearingDistance = distanceToClearing(x, z)
-			if roadDistance < ROAD_HALF + 4 or clearingDistance < lookout.ClearingRadius + 4 then
+			local siteDistance = distanceToSite(x, z)
+			local trailDistance = distanceToTrail(x, z)
+			if roadDistance < ROAD_HALF + 4 or clearingDistance < lookout.ClearingRadius + 4
+				or siteDistance < site.Radius + 4 or trailDistance < TRAIL_HALF + 3 then
 				density = 0
-			elseif roadDistance < ROAD_HALF + 14 or clearingDistance < lookout.ClearingRadius + 14 then
+			elseif roadDistance < ROAD_HALF + 14 or clearingDistance < lookout.ClearingRadius + 14
+				or siteDistance < site.Radius + 12 or trailDistance < TRAIL_HALF + 8 then
 				density *= 0.5
 			end
 			if not insideBounds(x, z, 2) then
@@ -277,6 +300,7 @@ local function buildForest(parent: Instance, rng: Random)
 			local uz = gz + rng:NextNumber(0, cell)
 			local clear = Forest.DistanceToRoad(ux, uz) > ROAD_HALF + 2
 				and distanceToClearing(ux, uz) > lookout.ClearingRadius - 6
+				and distanceToSite(ux, uz) > site.Radius and distanceToTrail(ux, uz) > TRAIL_HALF + 1
 				and uz < FOREST_EDGE and insideBounds(ux, uz, 2)
 			if clear then
 				local roll = rng:NextNumber()

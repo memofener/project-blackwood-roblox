@@ -4,14 +4,9 @@
 	face people and animate on the server, and Roblox replicates that to every client, so
 	all players always see the same NPC in the same place.
 
-	Body: Players:CreateHumanoidModelFromDescription builds a standard R15 rig from a
-	HumanoidDescription (body colours and scales only: no clothing, hair or face assets yet,
-	see docs/ASSETS.md). If that fails (e.g. the asset service is unavailable) a simple
-	block figure without animations is used, so the story never blocks on an NPC.
-
-	Animations: Roblox's default R15 idle and walk animations, played on the server.
-	The asset ids are the ones from Roblox's default "Animate" script; verify them in
-	Studio (docs/TESTING.md). Without them the NPC still works, it just slides.
+	Body, props and animations come from server/Modules/RigBuilder (shared with the
+	enemies): an R15 rig from a HumanoidDescription, or a block figure if that fails, so
+	the story never blocks on an NPC.
 
 	Talking: NPC models carry the Interactable tag with InteractionType "Talk". The prompt
 	is only enabled while the NPC has a DialogueId (SetDialogue).
@@ -22,7 +17,6 @@
 	  NPCService.SetDialogue("arthur", "arthur_intro")
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -30,15 +24,12 @@ local Constants = require(Shared.Constants)
 local NPCs = require(Shared.Data.NPCs)
 local Trove = require(Shared.Modules.Trove)
 
+local RigBuilder = require(script.Parent.Parent.Modules.RigBuilder)
 local SessionService = require(script.Parent.SessionService)
 
 local Attr = Constants.Attributes
 local Tags = Constants.Tags
 
-local ANIMATIONS = {
-	Idle = "rbxassetid://507766388",
-	Walk = "rbxassetid://507777826",
-}
 local ARRIVE_DISTANCE = 2
 local MOVE_REISSUE = 3 -- Humanoid:MoveTo gives up after ~8 s; re-issue before that
 
@@ -60,195 +51,6 @@ local npcs: { [string]: NPC } = {}
 
 local function knownFlag(npcId: string): string
 	return "Known_" .. npcId
-end
-
-local function decorate(part: BasePart)
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Massless = true
-	part.Anchored = false
-	part.CastShadow = false
-end
-
-local function attach(prop: BasePart, to: BasePart, offset: CFrame, model: Model)
-	decorate(prop)
-	prop.CFrame = to.CFrame * offset
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = to
-	weld.Part1 = prop
-	weld.Parent = prop
-	prop.Parent = model
-end
-
-local function findPart(model: Model, names: { string }): BasePart?
-	for _, name in names do
-		local part = model:FindFirstChild(name)
-		if part and part:IsA("BasePart") then
-			return part
-		end
-	end
-	return nil
-end
-
--- Primitive accessories. Placeholders until real accessories exist (docs/ASSETS.md).
-local function addProps(npc: NPC, propNames: { string })
-	local model = npc.Model
-	for _, name in propNames do
-		if name == "Cap" then
-			local head = findPart(model, { "Head" })
-			if head then
-				local color = Color3.fromRGB(64, 72, 50)
-				local crown = Instance.new("Part")
-				crown.Name = "Cap"
-				crown.Size = Vector3.new(head.Size.X * 1.08, 0.42, head.Size.Z * 1.08)
-				crown.Color = color
-				crown.Material = Enum.Material.Fabric
-				attach(crown, head, CFrame.new(0, head.Size.Y / 2 + 0.06, 0), model)
-				local brim = Instance.new("Part")
-				brim.Name = "CapBrim"
-				brim.Size = Vector3.new(head.Size.X * 0.95, 0.08, 0.6)
-				brim.Color = color
-				brim.Material = Enum.Material.Fabric
-				attach(brim, head, CFrame.new(0, head.Size.Y / 2 - 0.12, -head.Size.Z / 2 - 0.22), model)
-			end
-		elseif name == "Apron" then
-			local torso = findPart(model, { "UpperTorso", "Torso", "Body" })
-			if torso then
-				local apron = Instance.new("Part")
-				apron.Name = "Apron"
-				apron.Size = Vector3.new(torso.Size.X * 0.8, 2.3, 0.08)
-				apron.Color = Color3.fromRGB(236, 230, 218)
-				apron.Material = Enum.Material.Fabric
-				attach(apron, torso, CFrame.new(0, -0.55, -torso.Size.Z / 2 - 0.05), model)
-			end
-		elseif name == "Flashlight" then
-			local hand = findPart(model, { "RightHand", "Right Arm", "Body", "HumanoidRootPart" })
-			if hand then
-				local body = Instance.new("Part")
-				body.Name = "Flashlight"
-				body.Shape = Enum.PartType.Cylinder
-				body.Size = Vector3.new(0.9, 0.28, 0.28)
-				body.Color = Color3.fromRGB(40, 40, 42)
-				body.Material = Enum.Material.Metal
-				-- cylinder axis (local X) pointing forward (-Z of the hand)
-				attach(body, hand, CFrame.new(0, -0.15, -0.35) * CFrame.Angles(0, math.rad(90), 0), model)
-				local light = Instance.new("SpotLight")
-				light.Face = Enum.NormalId.Right
-				light.Angle = 50
-				light.Range = 38
-				light.Brightness = 2.2
-				light.Color = Color3.fromRGB(255, 236, 200)
-				light.Shadows = true
-				light.Enabled = false
-				light.Parent = body
-				npc.Flashlight = light
-			end
-		end
-	end
-end
-
--- Block figure used when the R15 rig cannot be created.
-local function buildFallbackRig(definition): Model
-	local body = definition.Body
-	local model = Instance.new("Model")
-	local root = Instance.new("Part")
-	root.Name = "HumanoidRootPart"
-	root.Size = Vector3.new(2, 2, 1)
-	root.Transparency = 1
-	root.CanCollide = true
-	root.Parent = model
-	model.PrimaryPart = root
-
-	local function piece(name: string, size: Vector3, offset: CFrame, color: Color3)
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Size = size
-		part.Color = color
-		part.Material = Enum.Material.SmoothPlastic
-		attach(part, root, offset, model)
-	end
-	piece("Body", Vector3.new(2, 2, 1), CFrame.new(), body.Torso)
-	piece("Legs", Vector3.new(1.8, 2, 0.9), CFrame.new(0, -2, 0), body.Legs)
-	piece("Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 1.65, 0), body.Head)
-
-	local humanoid = Instance.new("Humanoid")
-	humanoid.RigType = Enum.HumanoidRigType.R15
-	humanoid.HipHeight = 2
-	humanoid.Parent = model
-	return model
-end
-
-local function buildRig(npcId: string, definition): (Model, boolean)
-	local body = definition.Body
-	local description = Instance.new("HumanoidDescription")
-	description.HeadColor = body.Head
-	description.TorsoColor = body.Torso
-	description.LeftArmColor = body.Arms
-	description.RightArmColor = body.Arms
-	description.LeftLegColor = body.Legs
-	description.RightLegColor = body.Legs
-	description.HeightScale = body.HeightScale or 1
-	description.WidthScale = body.WidthScale or 1
-	description.DepthScale = body.DepthScale or 1
-	description.HeadScale = body.HeadScale or 1
-	description.BodyTypeScale = 0
-	description.ProportionScale = 0
-
-	local ok, result = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
-	end)
-	description:Destroy()
-	if ok and result then
-		-- the default rig ships with player scripts (Animate etc.) that do nothing on an NPC
-		for _, descendant in result:GetDescendants() do
-			if descendant:IsA("BaseScript") then
-				descendant:Destroy()
-			end
-		end
-		return result, true
-	end
-	warn(("[NPCService] could not build R15 rig for %s (%s); using a block figure"):format(npcId, tostring(result)))
-	return buildFallbackRig(definition), false
-end
-
-local function startAnimations(npc: NPC)
-	local animator = npc.Humanoid:FindFirstChildOfClass("Animator")
-	if not animator then
-		animator = Instance.new("Animator")
-		animator.Parent = npc.Humanoid
-	end
-	local function load(id: string, priority: Enum.AnimationPriority): AnimationTrack?
-		local animation = Instance.new("Animation")
-		animation.AnimationId = id
-		local ok, track = pcall(function()
-			return (animator :: Animator):LoadAnimation(animation)
-		end)
-		if not ok then
-			warn(("[NPCService] animation %s failed to load: %s"):format(id, tostring(track)))
-			return nil
-		end
-		track.Priority = priority
-		track.Looped = true
-		return track
-	end
-	local idle = load(ANIMATIONS.Idle, Enum.AnimationPriority.Idle)
-	local walk = load(ANIMATIONS.Walk, Enum.AnimationPriority.Movement)
-	if idle then
-		idle:Play(0.3)
-	end
-	if walk then
-		npc.Cleanup:Connect(npc.Humanoid.Running, function(speed: number)
-			if speed > 0.5 then
-				if not walk.IsPlaying then
-					walk:Play(0.2)
-				end
-				walk:AdjustSpeed(math.clamp(speed / 12, 0.5, 1.6))
-			elseif walk.IsPlaying then
-				walk:Stop(0.25)
-			end
-		end)
-	end
 end
 
 function NPCService.Get(npcId: string): Model?
@@ -281,7 +83,7 @@ function NPCService.Spawn(npcId: string, feet: CFrame?): Model?
 	assert(at, ("NPC '%s' has no Home; pass a CFrame"):format(npcId))
 	NPCService.Despawn(npcId)
 
-	local model, animated = buildRig(npcId, definition)
+	local model, animated = RigBuilder.Build(npcId, definition.Body)
 	if npcs[npcId] then
 		-- spawned again while the rig was being built; keep the newer one
 		model:Destroy()
@@ -322,7 +124,7 @@ function NPCService.Spawn(npcId: string, feet: CFrame?): Model?
 		Cleanup = Trove.new(),
 		WalkToken = nil,
 	}
-	addProps(npc, definition.Props or {})
+	npc.Flashlight = RigBuilder.AddProps(model, definition.Props or {}).Flashlight
 
 	local known = definition.UnknownNameKey == nil or SessionService.GetFlag(knownFlag(npcId)) == true
 	model:SetAttribute(Attr.NPCId, npcId)
@@ -344,7 +146,7 @@ function NPCService.Spawn(npcId: string, feet: CFrame?): Model?
 		warn("[NPCService] SetNetworkOwner failed:", err)
 	end
 	if animated then
-		startAnimations(npc)
+		RigBuilder.StartAnimations(humanoid, npc.Cleanup)
 	end
 	return model
 end

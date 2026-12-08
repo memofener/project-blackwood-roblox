@@ -20,6 +20,7 @@ houseSize = Vector3.new(math.abs(houseSize.X), math.abs(houseSize.Y), math.abs(h
 
 local lookout = WorldLayout.RangerLookout.Center
 local logging = WorldLayout.LoggingRoad
+local site = WorldLayout.NorthfieldSite
 
 return {
 	{
@@ -87,6 +88,16 @@ return {
 		Priority = 3,
 		Ambience = "RangerLookout",
 		FogAdd = 0.08,
+	},
+	{
+		Id = "NorthfieldSite",
+		DisplayName = "zone.northfield_site.name",
+		Subtitle = "zone.northfield_site.subtitle",
+		Center = site.Center + Vector3.new(0, 100, 0),
+		Size = Vector3.new(site.Radius * 2 + 10, 700, site.Radius * 2 + 10),
+		Priority = 3,
+		Ambience = "NorthfieldSite",
+		FogAdd = 0.04,
 	},
 	{
 		Id = "Home",

@@ -64,6 +64,62 @@ WorldLayout.RangerLookout = {
 	ClearingRadius = 48,
 }
 
+-- Northfield's fenced shaft west of the lookout (Phase 5 guard encounter; Chapter 3 in
+-- the story bible). Ground level is flat (Y = 0): hills and trees keep out of Radius.
+-- Fence: MinZ is the north side. The gate is in the east fence, facing the trail.
+WorldLayout.NorthfieldSite = {
+	Center = Vector3.new(96, 0, -646),
+	Radius = 46,
+	Fence = { MinX = 66, MaxX = 126, MinZ = -668, MaxZ = -624, GateZ = -646, GateWidth = 10 },
+	ShaftPad = { Center = Vector3.new(90, 0, -648), Size = 16 },
+	Office = { Center = Vector3.new(110, 0, -661), Size = Vector2.new(14, 7) },
+	-- Survey-marker trail from the lookout clearing to the gate.
+	Trail = {
+		Vector3.new(182, 0, -624),
+		Vector3.new(162, 0, -631),
+		Vector3.new(142, 0, -641),
+		Vector3.new(127, 0, -646),
+	},
+	TrailWidth = 5,
+	-- Floodlights: guards see as well as by day inside these circles at night.
+	LitAreas = {
+		{ Position = Vector3.new(100, 0, -629), Radius = 20 },
+		{ Position = Vector3.new(72, 0, -650), Radius = 18 },
+	},
+	-- Studio test spawn (Config/Game Debug.SpawnAtNorthfield): the lookout clearing's
+	-- west edge, out of the guards' sight, facing the trail.
+	TestSpawn = Vector3.new(194, 0, -621),
+	Guards = {
+		-- gate guard: stands, looks down the trail
+		{ Type = "NorthfieldGuard", Post = Vector3.new(121, 0, -641), Facing = Vector3.new(1, 0, 0) },
+		-- inner patrol around the shaft pad
+		{
+			Type = "NorthfieldGuard",
+			Post = Vector3.new(104, 0, -634),
+			Facing = Vector3.new(-1, 0, 0),
+			Route = {
+				Vector3.new(104, 0, -634),
+				Vector3.new(78, 0, -634),
+				Vector3.new(78, 0, -662),
+				Vector3.new(98, 0, -664),
+				Vector3.new(104, 0, -650),
+			},
+		},
+		-- outer patrol along the fence
+		{
+			Type = "NorthfieldGuard",
+			Post = Vector3.new(132, 0, -619),
+			Facing = Vector3.new(-1, 0, 0),
+			Route = {
+				Vector3.new(132, 0, -619),
+				Vector3.new(60, 0, -618),
+				Vector3.new(60, 0, -674),
+				Vector3.new(132, 0, -674),
+			},
+		},
+	},
+}
+
 -- Commercial lots: MinX/MaxX along Main Street, Side = "North" | "South".
 WorldLayout.Lots = {
 	PoliceStation = { Side = "North", MinX = -244, MaxX = -184, Depth = 42 },

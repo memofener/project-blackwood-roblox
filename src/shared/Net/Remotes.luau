@@ -44,6 +44,35 @@ return {
 		Args = { Guard.UnitVector(0.05) },
 	},
 
+	-- Combat (Phase 5) -------------------------------------------------------------------
+	-- The aim is the camera's look direction; the server clamps it to the character's
+	-- facing and runs the hit check itself (CombatService).
+	CombatAttack = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 4, PerSecond = 4 },
+		Args = { Guard.OneOf({ "Light", "Heavy" }), Guard.UnitVector(0.05) },
+	},
+	CombatBlock = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 6, PerSecond = 4 },
+		Args = { Guard.Boolean() },
+	},
+	-- The client dashes right away (it simulates its own character); the server checks
+	-- stamina and cooldown and grants the invulnerability window.
+	CombatDodge = {
+		Direction = "ToServer",
+		Kind = "RemoteEvent",
+		Rate = { Burst = 3, PerSecond = 2 },
+		Args = { Guard.UnitVector(0.05) },
+	},
+	-- Feedback for one player: { Kind = "Hit" | "Blocked" | "BlockBroken" | "Dodged" | "Hurt", Amount }
+	CombatEvent = {
+		Direction = "ToClient",
+		Kind = "RemoteEvent",
+	},
+
 	-- Lobby and session flow --------------------------------------------------------
 	LobbySetReady = {
 		Direction = "ToServer",

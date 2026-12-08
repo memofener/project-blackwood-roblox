@@ -5,16 +5,33 @@ Something is wrong in the small town of Blackwood. Your best friend Ethan Miller
 disappeared, and the trail leads into the forest, to the power company that runs the
 town, and to a research programme nobody is supposed to know about.
 
-> **Status: Milestone 1 (Phases 1–3) + Phase 4 (story introduction, Chapter 1).**
-> The code is complete for these phases and passes the project's static checker.
-> **None of it has been run in Roblox Studio yet.** Studio was not available in the
-> environment where it was written. Run the test plan in [docs/TESTING.md](docs/TESTING.md)
-> first. Expect a round of fixes after the first real playtest; see
+> **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1) and Phase 5 (combat and
+> enemies).** The code is complete for these phases and passes the project's static
+> checker. It is written without access to Roblox Studio.
+> - **Tested in Studio:** the unit tests up to Phase 4 (83 passed), and Chapter 1 in
+>   single player (steps 1 to 7).
+> - **Not tested yet:** multiplayer, phone and gamepad, and **all of Phase 5**.
+>
+> Run the test plan in [docs/TESTING.md](docs/TESTING.md) and see
 > [docs/BUGS.md](docs/BUGS.md).
 
 The game is **German first, English second**; players pick the language in the settings
 (or "Automatic" from their Roblox locale), and players with different languages can play
 together.
+
+## What is in Phase 5
+
+| Area | Implemented |
+| --- | --- |
+| Melee | Light and heavy punches, block (frontal, costs stamina, can break), dodge with a short invulnerability window, cooldowns and stagger; every hit decided by the server |
+| Guards | Three Northfield security guards at the new site *SCHACHT 2* (*Shaft 2*) near the lookout: patrols, investigating noises, alarm, chase, baton attacks, search, return, knockout |
+| Stealth | Guards see less at night and crouching players later; a lit flashlight or floodlights give you away; footsteps are loud when sprinting and quiet when crouching |
+| Co-op | Shared guard health, target choice among all players, downed state with hold-to-revive, bleed-out, party wipe resets the guards |
+| UI | "?" / "!" markers, guard names and health bars, downed screen with countdown, "DOWN" in the party list, combat tips, combat touch buttons near guards |
+
+Placeholders: the combat poses are code-driven (no animations yet) and combat sounds are
+empty slots. Guards appear after Chapter 1 (or from the start with a Studio debug switch,
+see TESTING.md).
 
 ## What is in Phase 4
 
@@ -47,8 +64,8 @@ No sounds play yet (empty audio slots), and the NPCs have no faces or clothing y
 | Story | Readable documents (note, newspaper, poster, notice, log), replaced in Phase 4 by the full Chapter 1 |
 | Multiplayer | Up to 4 players, host tracking, shared objectives and flags (late-join safe), every client request rate limited and validated on the server |
 
-Not done yet, but planned: combat, enemies, inventory, side quests, saving, vehicles, the
-rest of the map and Chapters 2–6. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Not done yet, but planned: inventory, weapons and medical items, side quests, saving,
+vehicles, the rest of the map and Chapters 2–6. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -75,7 +92,11 @@ Full instructions, including a workflow without Rojo, are in [docs/SETUP.md](doc
 | Crouch (toggle) | C or Left Ctrl | B | Button |
 | Flashlight | F | D-pad up | Button |
 | Switch camera | V | D-pad down | Button |
-| Interact / talk | E | X | Tap the prompt |
+| Interact / talk / revive (hold) | E | X | Tap the prompt |
+| Light attack | Left mouse button | R1 | Button (near guards) |
+| Heavy attack | Right mouse button | R2 | Button (near guards) |
+| Block (hold) | Q | L1 | Button (near guards) |
+| Dodge | R (+ direction) | L2 | Button (near guards) |
 | Pause / settings / journal | P | D-pad right | II button |
 | Dialogue: continue | E, Space, Enter, click | A | Tap the panel |
 | Dialogue: choose | 1–4, click | D-pad + A | Tap |
@@ -98,7 +119,7 @@ docs/                  Architecture, setup, testing, roadmap, TODO, bugs, assets
 ## Documentation
 
 - [docs/SETUP.md](docs/SETUP.md): toolchain, building, Studio settings, baking the world
-- [docs/TESTING.md](docs/TESTING.md): the test plan for Milestone 1 and Phase 4, single and multi-client
+- [docs/TESTING.md](docs/TESTING.md): the test plan (in German) for Milestone 1, Phase 4 and Phase 5, single and multi-client
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organised and why
 - [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md): authority model, party state, limitations
 - [docs/ROADMAP.md](docs/ROADMAP.md), [docs/TODO.md](docs/TODO.md), [docs/BUGS.md](docs/BUGS.md)

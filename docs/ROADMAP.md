@@ -17,8 +17,9 @@ first three phases:
 
 ## Phase 4 – Story introduction — 🟡
 
-Chapter 1, *The Disappearance*, as a complete playable introduction. Code complete,
-**not tested in Studio** (the user chose to continue before the Milestone 1 playtest).
+Chapter 1, *The Disappearance*, as a complete playable introduction. Code complete and
+partly tested in Studio: single player, Chapter 1 steps 1 to 7 work. Multiplayer, phone
+and gamepad are not tested yet.
 
 | Scope from the brief | State |
 | --- | --- |
@@ -43,15 +44,27 @@ Pulled forward to make this possible:
 3. Tune speeds, stamina, fog and light levels by eye.
 4. Then mark these phases ✅.
 
-## Phase 5 – Combat and enemies ⬜
+## Phase 5 – Combat and enemies — 🟡
 
-- Server-authoritative melee: light and heavy attacks, block, dodge, cooldowns and
-  hit validation.
-- EnemyService with an AI state machine: idle, patrol, investigate, alert, chase, attack,
-  search, return, dead. Uses a controlled update rate, hearing that crouching reduces,
-  and multi-target selection.
-- Security guards first.
-- Downed and revive state, death and respawn rules for parties, and shared enemy health.
+Code complete, **not tested in Studio**. Unarmed player combat (weapons and items come
+with the inventory in Phase 6).
+
+| Scope from the brief | State |
+| --- | --- |
+| Server-authoritative melee: light and heavy attacks, block, dodge, cooldowns, hit validation | 🟡 `CombatService` with `CombatMath`: stamina costs, windup / recovery, cone and line-of-sight checks on the server, clamped client aim, frontal block with stamina and block break, dodge with invulnerability, stagger |
+| EnemyService AI state machine (idle, patrol, investigate, alert, chase, attack, search, return, dead) | 🟡 `EnemyBrain` (pure, unit tested) driven by `EnemyService` with pathfinding, stuck handling and a leash |
+| Controlled update rate | 🟡 20 Hz loop, a think every 0.2 s per guard, once a second for calm guards far from players, paused during cutscenes and party conversations |
+| Hearing reduced by crouching | 🟡 `Perception`: footsteps by movement state; sight also shrinks at night and when crouching, and grows with a lit flashlight or floodlights |
+| Multi-target selection | 🟡 `ThreatSelector`: distance, visibility, damage dealt, hysteresis |
+| Security guards first | 🟡 Three Northfield guards at the new site **SCHACHT 2** (*Shaft 2*) by the lookout, active after Chapter 1 |
+| Downed and revive, party death and respawn rules | 🟡 `HealthService` + `DownedRules`: downed only when someone can help, 40 s bleed-out, hold-to-revive, party wipe resets the guards |
+| Shared enemy health | 🟡 One `Health` attribute per guard; markers and health bars for everyone |
+
+Placeholders: combat poses are code-driven, not animations (BUGS B-018); all combat
+sounds are empty slots.
+
+**To finish Phase 5:** run the Phase 5 parts of TESTING.md (single player and Local
+Server), tune `Config/Combat` and `Data/Enemies`, and fix what the playtest finds.
 
 ## Phase 6 – Inventory and quests ⬜
 

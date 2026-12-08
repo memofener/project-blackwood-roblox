@@ -24,6 +24,8 @@ local modules = {
 	Controllers.TutorialController,
 	Controllers.FlashlightController,
 	Controllers.EnvironmentController,
+	Controllers.CombatController,
+	Controllers.EnemyController,
 }
 
 local loaded = {}

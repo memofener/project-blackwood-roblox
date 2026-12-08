@@ -5,16 +5,83 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Milestone 1 and Phase 4 only partly tested in Roblox Studio
+### B-001 Milestone 1 and Phase 4 only partly tested, Phase 5 not tested in Roblox Studio
 
-- **Severity:** blocker for marking Milestone 1 and Phase 4 done.
-- **Status:** unit tests run in Studio (83 passed, 0 failed). Third playtest: single
-  player story steps 1 to 7 of Chapter 1 work, the world looks right. Not tested yet:
-  multiplayer (Local Server), phone and gamepad, `Debug.ForceDaylight`.
+- **Severity:** blocker for marking Milestone 1, Phase 4 and Phase 5 done.
+- **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Third
+  playtest: single player story steps 1 to 7 of Chapter 1 work, the world looks right.
+  Not tested yet: multiplayer (Local Server), phone and gamepad, `Debug.ForceDaylight`.
+  **Phase 5 (combat, guards, downed and revive) has not run at all**, including its five
+  new unit test files.
 - **Description:** The project was written without access to Studio or Rojo. Runtime API mistakes, visual
   problems and tuning issues are expected on the first playtest, especially in the new
   Phase 4 systems (menu without a character, cutscene camera, NPC rigs, dialogue UI).
 - **Action:** run docs/TESTING.md and log results here.
+
+### B-018 Combat and downed poses are placeholders
+
+- **Severity:** medium (presentation).
+- **Description:** There are no combat animations. `CombatController` bends the arm,
+  waist and root joints (`Motor6D.Transform`) each frame for punches, the guard's baton
+  swing, blocking, dodging, staggering and lying downed. Expect stiff or odd poses. A
+  downed character may sink into or float above the ground, and its legs keep playing the
+  walk animation while crawling. Block-figure NPC fallbacks (B-010) get no poses.
+- **Action:** make real animations (ASSETS.md) and replace the procedural poses.
+
+### B-019 Guard behaviour is untuned and may get stuck
+
+- **Severity:** medium (unverified).
+- **Description:** Guards walk with `PathfindingService` around the Northfield site.
+  Sight, hearing and reaction values were picked on paper. When a guard makes no progress
+  it jumps and recomputes its path. After 3 failures it gives up investigating. After 6
+  failures on the way home, it is teleported to its post if no player is within 80 studs.
+  Expect guards that are too sharp or too blind at night, and spots where they hang.
+- **Action:** watch the patrols with `Debug.TraceEnemies`, then tune `Data/Enemies`.
+
+### B-020 What blocks a guard's view and hearing
+
+- **Severity:** low (design limitation).
+- **Description:**
+  - Sound is not blocked by walls: a guard hears footsteps through the office container.
+  - Leaves, bushes and other decoration without collision do not block a guard's view, so
+    hiding in undergrowth does not work.
+  - The chain-link fence does not block sight or punches.
+  - Floodlit areas count as lit on the server whether or not the lights are visible.
+- **Action:** decide in Phase 8 whether sound occlusion and hiding spots are needed.
+
+### B-021 Revive hold time is checked loosely
+
+- **Severity:** low (security).
+- **Description:** `Interactions/Revive` measures the hold time from the server's
+  `PromptButtonHoldBegan`. If that event never reaches the server for some input, the
+  revive is still allowed (with one warning `[Revive] the server saw no hold start …`), so
+  a modified client could revive instantly.
+- **Action:** check in a playtest whether the warning appears; tighten the rule if not.
+
+### B-022 Combat touch buttons untested
+
+- **Severity:** unknown (untested).
+- **Description:** The four combat buttons appear only while a guard is within about
+  45 studs. Their positions were set without seeing them and may overlap the jump button
+  or other action buttons.
+- **Action:** check in the phone emulator (TESTING.md) and adjust `TouchPosition` in
+  `Config/Keybinds`.
+
+### B-023 Melee has no lag compensation
+
+- **Severity:** low.
+- **Description:** Hits are checked against the server's current positions at the end of
+  the windup. With high latency, a punch that looks like a hit on the attacker's screen
+  can miss, and a dodge pressed just in time on the client can arrive too late. The server
+  forgives 0.1 s on cooldowns and 2 studs on range.
+
+### B-024 Forest layout changed near the new Northfield site
+
+- **Severity:** low (expectation).
+- **Description:** Trees, undergrowth and mounds are no longer placed on the Northfield
+  site and its trail. This changes the random sequence for the forest, so most trees
+  stand somewhere else than in the last playtest. Cutscene shots over the forest may now
+  have a tree in the way (B-009).
 
 ### B-009 Cutscene camera shots not reviewed
 
@@ -37,16 +104,9 @@ actual behaviour, and the place file or commit.
 - **Severity:** medium (atmosphere).
 - **Description:** The signal event, the phone pickup, chapter cards and dialogue blips
   call sounds whose slots are empty (ASSETS.md). The signal event is carried by captions,
-  flashlight flicker and camera shake alone.
+  flashlight flicker and camera shake alone. Phase 5 adds more empty slots: punches,
+  hits, blocks, dodges, the guards' "?" / "!" / knockout, going down and being revived.
 - **Action:** fill the audio slots once suitable assets are cleared.
-
-### B-012 Arthur's advice is not a game mechanic yet
-
-- **Severity:** low (expectation).
-- **Description:** Arthur tells the party to turn off the light and get down when they
-  hear the hum. Crouching and the flashlight work, but nothing hears or sees the players
-  yet; stealth arrives with enemies in Phase 5. The crouch tip itself only promises what
-  exists (smaller and slower).
 
 ### B-013 Personal conversation blocks joining a party conversation
 
@@ -77,7 +137,8 @@ actual behaviour, and the place file or commit.
 - **Description:** `MovementService`'s plausibility check warns about implausible
   horizontal speed but does not correct or kick. There is no vertical (fly) or teleport
   check yet. Thresholds need real playtest data first.
-- **Action:** collect logs during playtests, then add position correction (Phase 5).
+- **Action:** collect logs during playtests, then add position correction. Not done in
+  Phase 5: there is still no playtest data. Dodges pause the check for about 1.3 s.
 
 ### B-003 Fall damage sampled at 10 Hz
 
@@ -93,8 +154,8 @@ actual behaviour, and the place file or commit.
 - **Severity:** low.
 - **Description:** A modified client could skip `ReportJump` and jump for free. Jumping
   is also disabled locally below the jump cost; a hostile client could ignore that too.
-- **Action:** the server could detect jumps from vertical velocity changes (Phase 5,
-  together with B-002).
+- **Action:** the server could detect jumps from vertical velocity changes (together
+  with B-002, once there is playtest data).
 
 ### B-005 Prompt touch input on some devices
 
@@ -177,6 +238,26 @@ actual behaviour, and the place file or commit.
   `MovementController` disabled the PlayerModule controls in the main menu, and
   `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
   only while a character exists and again when a character is added.
+
+## Fixed in Phase 5 (found by review or the static checker, before any playtest)
+
+- **B-012 Arthur's advice is now a game mechanic.** Guards see crouching players later
+  and hear them only very close; a lit flashlight makes a player visible from much
+  further away at night.
+- A guard's target root was read with a Luau if-expression around a function that returns
+  several values. The if-expression keeps only the first value, so the guard would never
+  have found its target's position. A helper now reads it with plain statements.
+- The guard update loop iterated the live enemy table while thinking could remove
+  enemies; it now works on a snapshot.
+- The "stuck" timeout of walking guards could never fire (its timestamp was refreshed by
+  every new path). It now counts failed attempts.
+- A guard on its way home stopped every few seconds to look around; it now only looks
+  around once it is at its post.
+- A crate stood on the inner patrol route; it was moved.
+- The speed multiplier of an attack or block stayed on a player who went down mid-swing;
+  going down now resets it.
+- The unit test "movement states match what the server accepts" would have failed with
+  the new server-only state `Downed`; the test now expects clients to be refused it.
 
 ## Fixed in Phase 4 (found by review or the static checker, before any playtest)
 

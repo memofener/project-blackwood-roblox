@@ -10,7 +10,9 @@ single-player code path.
 | --- | --- | --- |
 | Session phase, starting the game, joining a running game | Server (`LobbyService`) | Only the host may start; everyone may ready up; joining is a request the server grants |
 | Spawning, death, respawn | Server (`PlayerService`) | `CharacterAutoLoads` is off; no character in the menu; party spawn slots in the house before the story starts, next to a teammate afterwards |
-| Health | Server | Damage only from server code (fall damage today, combat in Phase 5) |
+| Health, downed, revive | Server (`HealthService`) | All damage goes through `HealthService.DamagePlayer` (falls, guards); downed and party wipe follow `DownedRules`; reviving is a server-checked hold interaction |
+| Melee: attacks, block, dodge | Server (`CombatService`) | Clients send intent (attack kind + aim, block held, dodge direction); the server checks state, cooldown and stamina, finds targets and applies damage |
+| Enemies | Server (`EnemyService`) | Server-owned guards; perception, target choice and decisions on the server; health is one shared model attribute |
 | Stamina, sprint permission | Server (`MovementService`) | Client predicts and the server confirms or rolls back |
 | Flashlight on/off, battery | Server (`FlashlightService`) | Aim direction is the only client input (visual only) |
 | Interactions | Server (`InteractionService`) | Range, cooldown, busy and alive checks before any handler runs |
@@ -28,7 +30,7 @@ single-player code path.
   such as doors and pickups. It lives on the server and in
   `ReplicatedStorage.SessionState`. When one player reads Ethan's note, the objective
   advances for the **whole party** and the others get a notification.
-- **Personal:** health, stamina, flashlight battery, settings (including the language),
+- **Personal:** health, stamina, downed state, flashlight battery, settings (including the language),
   conversations with side characters (Millie) and the tutorial tips. Inventory and
   progression arrive in Phase 6 / 7. These live per player and are never merged into
   another player's data.
@@ -62,6 +64,24 @@ granted to the party, so nobody can "steal" progress from the others.
   can never get stuck.
 - Every player sees texts in their own language.
 
+## Combat in co-op (Phase 5)
+
+- **Downed instead of dead.** A lethal hit downs a player while at least one other
+  player in the game is standing. Teammates revive by holding the prompt on the downed
+  player (3.5 s); without help the player passes out after 40 s. Alone, a lethal hit
+  kills at once.
+- **Party wipe.** When nobody is standing, every downed player dies. All guards return to
+  their posts with full health, and everyone respawns (in the house, because nobody alive
+  is left to spawn next to).
+- **Respawn** after death is next to a living teammate, as for late joiners.
+- **Shared enemies.** Every player fights the same guards: one health value, one state,
+  one target. A guard picks its target from all standing players by distance, visibility
+  and the damage each dealt to it, and keeps it unless another is clearly more threatening.
+- **Downed players are ignored** by guards. Downed players cannot interact, fight,
+  sprint or jump, but they can crawl.
+- **Everyone sees the same combat:** attack, block and stagger poses, "?" / "!" markers and
+  health bars all come from replicated attributes.
+
 ## Late join
 
 Everything a joining player needs is replicated state, not a one-off event:
@@ -78,6 +98,8 @@ Everything a joining player needs is replicated state, not a one-off event:
 - **Doors and removed pickups:** the instances themselves.
 - **Spawn:** next to a living teammate (raycast to find the ground), or the house if
   nobody is alive.
+- **Enemies and downed teammates:** enemy models and their attributes, and the `Downed`
+  attributes of other players (with the revive prompt on their characters).
 
 ## Host
 
@@ -108,9 +130,10 @@ No remote for them exists, and future remotes will carry intent only.
   recorded in the player's data before it is granted, so a crash or retry cannot grant it
   twice.
 
-## Known limitations (Milestone 1 + Phase 4)
+## Known limitations (Milestone 1, Phase 4 and Phase 5)
 
 - **Untested in Studio.** Not yet tested with real multiple clients (see TESTING.md).
+  Phase 5 (combat, guards, downed and revive) has not run at all yet.
 - **One session, no restart.** After chapter 1 the party stays in free roam. There is no
   way to restart the story without a new server, and no chapter select (needs Phase 7).
 - **A player in a personal conversation** when a party conversation starts is not added
@@ -119,7 +142,9 @@ No remote for them exists, and future remotes will carry intent only.
   no correction or kick yet.
 - **Flashlight look reports.** Throttled and visual only, but a hostile client could aim
   its own beam anywhere. This is harmless.
-- **No revive.** Death respawns after 6 s; the downed / revive state comes in Phase 5.
+- **No lag compensation in melee.** Hits are checked against the server's current
+  positions (BUGS B-023).
+- **Revive hold time** is verified only when the server sees the hold start (BUGS B-021).
 - **No persistence.** Leaving the server loses battery, story progress, journal and
   settings.
 - **QuestService v1.** One active party quest at a time; side quests, rewards and

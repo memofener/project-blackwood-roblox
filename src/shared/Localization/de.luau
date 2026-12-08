@@ -18,6 +18,13 @@ return {
 	["action.toggle_perspective"] = "Kamera wechseln",
 	["action.pause"] = "Pause / Einstellungen",
 	["action.interact"] = "Interagieren",
+	["action.light_attack"] = "Leichter Schlag",
+	["action.heavy_attack"] = "Schwerer Schlag",
+	["action.block"] = "Blocken",
+	["action.dodge"] = "Ausweichen",
+	["key.mouse_left"] = "Linke Maustaste",
+	["key.mouse_right"] = "Rechte Maustaste",
+	["key.mouse_middle"] = "Mittlere Maustaste",
 
 	-- Ladebildschirm --------------------------------------------------------------------
 	["loading.tagline"] = "Niemand verschwindet einfach so.",
@@ -110,6 +117,7 @@ return {
 	["npc.arthur.name"] = "Arthur Blackwell",
 	["npc.millie.name"] = "Millie",
 	["npc.stranger"] = "Fremder",
+	["enemy.northfield_guard"] = "Northfield-Wachmann",
 
 	-- Gespräch: Arthur am Turm (Gruppengespräch) ----------------------------------------
 	["dlg.arthur_intro.greet"] = "Ganz ruhig, ich tu euch nichts. Ich hab eure Taschenlampen von der Straße aus gesehen. Was macht ihr um diese Zeit hier oben?",
@@ -177,6 +185,12 @@ return {
 	["hint.journal"] = "Was du liest, landet im Tagebuch. Öffnen mit [{key}].",
 	["hint.crouch"] = "[{key}] zum Ducken. Geduckt bist du kleiner und bewegst dich langsamer.",
 	["hint.perspective"] = "[{key}] wechselt zwischen Ego- und Third-Person-Perspektive.",
+	["hint.stealth"] = "Wachleute sehen nachts schlecht – außer deine Taschenlampe ist an. Geduckt sehen und hören sie dich erst später.",
+	["hint.attack"] = "Gefahr! [{key}] schlägt zu. Du kämpfst mit bloßen Fäusten, oft ist es klüger, ungesehen zu bleiben.",
+	["hint.heavy"] = "[{key}]: schwerer Schlag. Langsam und anstrengend, trifft aber hart.",
+	["hint.block"] = "[{key}] gedrückt halten zum Blocken. Der Block fängt Schläge von vorn ab und kostet Ausdauer.",
+	["hint.dodge"] = "[{key}] und eine Richtung: ausweichen. Während des Ausweichens trifft dich kein Schlag.",
+	["hint.revive"] = "Jemand aus der Gruppe ist am Boden! Hingehen und [{key}] gedrückt halten zum Wiederbeleben.",
 
 	-- HUD -------------------------------------------------------------------------------
 	["hud.health"] = "LEBEN",
@@ -186,11 +200,15 @@ return {
 	["hud.objective_new"] = "NEUE AUFGABE",
 	["hud.objective_progress"] = "{done}/{total}",
 	["hud.host_tag"] = "(Host)",
+	["hud.downed"] = "AM BODEN",
 
 	-- Tod -------------------------------------------------------------------------------
 	["death.title"] = "DIR WIRD SCHWARZ VOR AUGEN",
 	["death.countdown"] = "Du kommst zu dir in {seconds} …",
 	["death.waking"] = "Du kommst zu dir …",
+	["downed.title"] = "DU BIST AM BODEN",
+	["downed.help"] = "Jemand aus der Gruppe kann dich wiederbeleben. Kriechen geht noch.",
+	["downed.countdown"] = "Ohne Hilfe verlierst du in {seconds} s das Bewusstsein.",
 
 	-- Benachrichtigungen ----------------------------------------------------------------
 	["notify.battery_added"] = "Batterien: Taschenlampe +{amount} %",
@@ -200,6 +218,11 @@ return {
 	["notify.party_found"] = "{player} hat etwas gefunden: {item}",
 	["notify.player_joined"] = "{player} ist der Gruppe beigetreten.",
 	["notify.player_left"] = "{player} hat das Spiel verlassen.",
+	["notify.player_downed"] = "{player} ist am Boden und braucht Hilfe!",
+	["notify.player_revived"] = "{player} ist wieder auf den Beinen.",
+	["notify.revived_by"] = "{player} hat dich wieder auf die Beine gebracht.",
+	["notify.player_bled_out"] = "{player} hat das Bewusstsein verloren.",
+	["notify.party_wiped"] = "Niemand steht mehr. Ihr kommt zu Hause wieder zu euch.",
 
 	-- Interaktion -----------------------------------------------------------------------
 	["prompt.open"] = "Öffnen",
@@ -212,6 +235,7 @@ return {
 	["prompt.switch"] = "Schalter umlegen",
 	["prompt.take"] = "Nehmen",
 	["prompt.talk"] = "Sprechen",
+	["prompt.revive"] = "Wiederbeleben",
 	["prompt.use"] = "Benutzen",
 	["prompt.tap"] = "Tippen",
 	["prompt.locked_suffix"] = "{object} (verschlossen)",
@@ -270,6 +294,8 @@ return {
 	["zone.logging_road.subtitle"] = "Für Fahrzeuge gesperrt",
 	["zone.ranger_lookout.name"] = "RANGERSTATION 4",
 	["zone.ranger_lookout.subtitle"] = "Blackwood State Forest",
+	["zone.northfield_site.name"] = "SCHACHT 2",
+	["zone.northfield_site.subtitle"] = "Northfield Energy – Sperrgebiet",
 	["zone.home.name"] = "ZU HAUSE",
 	["zone.home.subtitle"] = "Maple Street",
 	["zone.millies_diner.name"] = "MILLIE'S DINER",

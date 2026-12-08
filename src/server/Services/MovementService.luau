@@ -7,6 +7,10 @@
 	exhausted, forces players out of sprint when they run dry, and publishes:
 	  Player.MovementState, Player.Stamina, Player.MaxStamina, Player.Exhausted
 
+	Downed players crawl (mode "Downed", set from HealthService, never requested by the
+	client). Combat spends stamina through SpendStamina and slows players while they block
+	or attack (SetSpeedMultiplier, mirrored to the character for client prediction).
+
 	Also handles fall damage (server-measured impact speed) and a log-only plausibility
 	check of horizontal speed. Characters are physically simulated by their owning client,
 	so this check is the server's main defence against speed exploits; it only logs until
@@ -18,10 +22,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
+local CombatConfig = require(Shared.Config.Combat)
 local MovementConfig = require(Shared.Config.Movement)
 local StaminaModel = require(Shared.Modules.StaminaModel)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
+local HealthService = require(script.Parent.HealthService)
 local PlayerService = require(script.Parent.PlayerService)
 
 local Attr = Constants.Attributes
@@ -41,6 +47,7 @@ type PlayerMovement = {
 	IgnoreSpeedUntil: number,
 	SpeedViolations: number,
 	SprintedRecently: number,
+	SpeedMultiplier: number,
 }
 
 local movement: { [Player]: PlayerMovement } = {}
@@ -49,6 +56,7 @@ local SPEEDS = {
 	[States.Walk] = MovementConfig.WalkSpeed,
 	[States.Sprint] = MovementConfig.SprintSpeed,
 	[States.Crouch] = MovementConfig.CrouchSpeed,
+	[States.Downed] = CombatConfig.Downed.CrawlSpeed,
 }
 
 local function newMovement(): PlayerMovement
@@ -63,6 +71,7 @@ local function newMovement(): PlayerMovement
 		IgnoreSpeedUntil = 0,
 		SpeedViolations = 0,
 		SprintedRecently = 0,
+		SpeedMultiplier = 1,
 	}
 end
 
@@ -88,14 +97,14 @@ local function setMode(player: Player, data: PlayerMovement, mode: string)
 	end
 	local _, humanoid = PlayerService.GetAliveCharacter(player)
 	if humanoid then
-		humanoid.WalkSpeed = SPEEDS[mode]
+		humanoid.WalkSpeed = SPEEDS[mode] * data.SpeedMultiplier
 	end
 	player:SetAttribute(Attr.MovementState, mode)
 end
 
 local function onRequestState(player: Player, mode: string)
 	local data = movement[player]
-	if not data or not PlayerService.GetAliveCharacter(player) then
+	if not data or not PlayerService.GetAliveCharacter(player) or HealthService.IsDowned(player) then
 		return
 	end
 	if mode == States.Sprint and not StaminaModel.CanSprint(data.Stamina, StaminaConfig) then
@@ -107,7 +116,7 @@ end
 
 local function onReportJump(player: Player)
 	local data = movement[player]
-	if not data or not PlayerService.GetAliveCharacter(player) then
+	if not data or not PlayerService.GetAliveCharacter(player) or HealthService.IsDowned(player) then
 		return
 	end
 	StaminaModel.Spend(data.Stamina, StaminaConfig, StaminaConfig.JumpCost, os.clock())
@@ -117,7 +126,7 @@ local function onReportJump(player: Player)
 	publishStamina(player, data)
 end
 
-local function applyFallDamage(player: Player, data: PlayerMovement, humanoid: Humanoid, velocityY: number)
+local function applyFallDamage(player: Player, data: PlayerMovement, velocityY: number)
 	local fallConfig = MovementConfig.FallDamage
 	if not fallConfig.Enabled then
 		return
@@ -131,7 +140,7 @@ local function applyFallDamage(player: Player, data: PlayerMovement, humanoid: H
 		data.MinVerticalVelocity = 0
 		if impact > fallConfig.MinImpactSpeed then
 			local damage = (impact - fallConfig.MinImpactSpeed) * fallConfig.DamagePerSpeed
-			humanoid:TakeDamage(damage)
+			HealthService.DamagePlayer(player, damage)
 			if MovementConfig.SpeedCheck.Enabled and damage > 0 then
 				data.IgnoreSpeedUntil = os.clock() + 1
 			end
@@ -186,7 +195,7 @@ local function tick(dt: number)
 				end
 			end
 			publishStamina(player, data)
-			applyFallDamage(player, data, humanoid, velocity.Y)
+			applyFallDamage(player, data, velocity.Y)
 			checkSpeed(player, data, humanoid, root, now)
 		end
 	end
@@ -195,6 +204,46 @@ end
 function MovementService.GetMode(player: Player): string
 	local data = movement[player]
 	return if data then data.Mode else States.Walk
+end
+
+function MovementService.GetStamina(player: Player): number
+	local data = movement[player]
+	return if data then data.Stamina.Stamina else 0
+end
+
+-- Spends stamina for an action (attack, dodge, blocked hit). Without allowPartial the
+-- action is refused (false) when there is not enough; with it, whatever is left is spent.
+function MovementService.SpendStamina(player: Player, amount: number, allowPartial: boolean?): boolean
+	local data = movement[player]
+	if not data then
+		return false
+	end
+	if amount <= 0 then
+		return true
+	end
+	if not allowPartial and data.Stamina.Stamina < amount then
+		return false
+	end
+	StaminaModel.Spend(data.Stamina, StaminaConfig, amount, os.clock())
+	if data.Stamina.Exhausted and data.Mode == States.Sprint then
+		setMode(player, data, States.Walk)
+	end
+	publishStamina(player, data)
+	return true
+end
+
+-- Slows (or restores, 1) the player's movement, e.g. while blocking or attacking.
+function MovementService.SetSpeedMultiplier(player: Player, multiplier: number)
+	local data = movement[player]
+	if not data or data.SpeedMultiplier == multiplier then
+		return
+	end
+	data.SpeedMultiplier = multiplier
+	local character = PlayerService.GetAliveCharacter(player)
+	if character then
+		character:SetAttribute(Attr.SpeedMultiplier, multiplier)
+	end
+	setMode(player, data, data.Mode)
 end
 
 -- Call before server-side teleports so the speed check does not flag them.
@@ -221,9 +270,22 @@ function MovementService.Init()
 		data.MinVerticalVelocity = 0
 		data.LastSamplePosition = nil
 		data.IgnoreSpeedUntil = os.clock() + 2
+		data.SpeedMultiplier = 1
 		player:SetAttribute(Attr.MaxStamina, StaminaConfig.Max)
 		setMode(player, data, States.Walk)
 		publishStamina(player, data, true)
+	end)
+
+	HealthService.DownedChanged:Connect(function(player, downed)
+		local data = movement[player]
+		if data then
+			data.SpeedMultiplier = 1
+			local character = PlayerService.GetAliveCharacter(player)
+			if character then
+				character:SetAttribute(Attr.SpeedMultiplier, 1)
+			end
+			setMode(player, data, if downed then States.Downed else States.Walk)
+		end
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)

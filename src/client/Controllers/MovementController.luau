@@ -12,6 +12,10 @@
 	     changes or a short back-off passes, so a refused sprint cannot spam the server.
 
 	Stamina itself is never computed here for gameplay: the HUD shows the server value.
+
+	While the player is downed (Player.Downed) the server sets the mode "Downed" (crawl):
+	nothing is requested or predicted and jumping is off. Combat slows the character via
+	the character's SpeedMultiplier attribute (blocking, attacking), applied on top.
 ]]
 
 local Players = game:GetService("Players")
@@ -20,6 +24,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
+local CombatConfig = require(Shared.Config.Combat)
 local MovementConfig = require(Shared.Config.Movement)
 local Signal = require(Shared.Modules.Signal)
 
@@ -40,6 +45,7 @@ local SPEEDS = {
 	[States.Walk] = MovementConfig.WalkSpeed,
 	[States.Sprint] = MovementConfig.SprintSpeed,
 	[States.Crouch] = MovementConfig.CrouchSpeed,
+	[States.Downed] = CombatConfig.Downed.CrawlSpeed,
 }
 
 local player = Players.LocalPlayer
@@ -54,6 +60,10 @@ local rejected: string? = nil
 local rejectedAt = 0
 local RETRY_REJECTED_AFTER = 1.5 -- seconds before a refused mode may be requested again
 local lastMode = States.Walk
+
+local function isDowned(): boolean
+	return player:GetAttribute(Attr.Downed) == true
+end
 
 local function serverMode(): string
 	local mode = player:GetAttribute(Attr.MovementState)
@@ -95,9 +105,15 @@ local function desiredMode(): string
 	return States.Walk
 end
 
+local function speedMultiplier(): number
+	local character = player.Character
+	local value = if character then character:GetAttribute(Attr.SpeedMultiplier) else nil
+	return if type(value) == "number" then value else 1
+end
+
 local function applySpeed(mode: string)
 	if humanoid then
-		humanoid.WalkSpeed = SPEEDS[mode]
+		humanoid.WalkSpeed = SPEEDS[mode] * speedMultiplier()
 	end
 end
 
@@ -111,6 +127,11 @@ local function publishMode()
 end
 
 local function update()
+	if isDowned() then
+		predicted = nil
+		publishMode()
+		return
+	end
 	local desired = desiredMode()
 	if desired == MovementController.GetMode() then
 		return
@@ -143,7 +164,7 @@ end
 
 local function refreshJumpAllowed()
 	if humanoid then
-		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, stamina() >= Stamina.JumpCost)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, stamina() >= Stamina.JumpCost and not isDowned())
 	end
 end
 
@@ -161,6 +182,9 @@ local function onCharacter(character: Model)
 		if newState == Enum.HumanoidStateType.Jumping then
 			NetClient.Fire("ReportJump")
 		end
+	end)
+	character:GetAttributeChangedSignal(Attr.SpeedMultiplier):Connect(function()
+		applySpeed(MovementController.GetMode())
 	end)
 	refreshJumpAllowed()
 	publishMode()
@@ -230,6 +254,12 @@ function MovementController.Start()
 	end)
 	player:GetAttributeChangedSignal(Attr.Exhausted):Connect(function()
 		rejected = nil
+		update()
+	end)
+	player:GetAttributeChangedSignal(Attr.Downed):Connect(function()
+		rejected = nil
+		crouchToggled = false
+		refreshJumpAllowed()
 		update()
 	end)
 

@@ -23,6 +23,7 @@ local Create = require(UI.Create)
 local Button = require(UI.Components.Button)
 local Slider = require(UI.Components.Slider)
 local Toggle = require(UI.Components.Toggle)
+local KeyNames = require(UI.Parent.Modules.KeyNames)
 
 local PauseMenu = {}
 PauseMenu.__index = PauseMenu
@@ -195,25 +196,17 @@ function PauseMenu:_buildSettings()
 	end
 end
 
-local function keyName(keyCode: Enum.KeyCode): string
-	local text = UserInputService:GetStringForKeyCode(keyCode)
-	if text == nil or text == "" then
-		text = keyCode.Name
-	end
-	return text
-end
-
 function PauseMenu:_refreshControls()
 	local page = self.Pages.Controls
 	clear(page)
 	local rows = self.Callbacks.GetBindings()
 	for index, binding in rows do
 		local keyboard, gamepad = {}, {}
-		for _, keyCode in binding.Keyboard or {} do
-			table.insert(keyboard, keyName(keyCode))
+		for _, input in binding.Keyboard or {} do
+			table.insert(keyboard, KeyNames.Keyboard(input))
 		end
-		for _, keyCode in binding.Gamepad or {} do
-			table.insert(gamepad, (keyCode.Name:gsub("^Button", "")))
+		for _, input in binding.Gamepad or {} do
+			table.insert(gamepad, KeyNames.Gamepad(input))
 		end
 		local row = Create.new("Frame", {
 			BackgroundTransparency = 1,

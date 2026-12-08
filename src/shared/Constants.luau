@@ -16,6 +16,7 @@ Constants.Tags = {
 	SwitchLight = "SwitchLight", -- Lights controlled by a LightSwitch interactable
 	NPC = "NPC", -- NPC models (client draws name tags)
 	StoryProp = "StoryProp", -- world props the story script controls (attribute PropId)
+	Enemy = "Enemy", -- enemy models (client draws health bars and alert icons)
 }
 
 Constants.Attributes = {
@@ -31,10 +32,24 @@ Constants.Attributes = {
 	Zone = "Zone",
 	InGame = "InGame", -- has entered the game world (false while in the main menu)
 	Ready = "Ready", -- lobby ready flag
+	Downed = "Downed", -- on the ground, waiting for a teammate (Phase 5)
+	BleedOutEndsAt = "BleedOutEndsAt", -- server time when a downed player dies
+	RespawnAt = "RespawnAt", -- server time of the next respawn while dead
 
 	-- Character
 	FlashlightOn = "FlashlightOn",
 	LookVector = "LookVector",
+	SpeedMultiplier = "SpeedMultiplier", -- combat slows (blocking, attacking); 1 = normal
+
+	-- Combat (player characters AND enemy models; clients animate from these)
+	CombatAction = "CombatAction", -- "Light" | "Heavy" | "Dodge" | "Attack" | "Stagger" | ""
+	CombatActionAt = "CombatActionAt", -- server time the action started
+	Blocking = "Blocking",
+
+	-- Enemies (model attributes; Health/MaxHealth are shared with players above)
+	EnemyType = "EnemyType", -- key in Data/Enemies
+	AIState = "AIState", -- EnemyBrain state name
+	Awareness = "Awareness", -- 0..1, rounded to tenths (stealth feedback on the client)
 
 	-- Workspace (world / environment state)
 	WorldReady = "WorldReady",
@@ -98,6 +113,7 @@ Constants.MovementStates = {
 	Walk = "Walk",
 	Sprint = "Sprint",
 	Crouch = "Crouch",
+	Downed = "Downed", -- crawling; set by the server only, never requested by clients
 }
 
 Constants.Names = {
@@ -108,6 +124,7 @@ Constants.Names = {
 	FlashlightLight = "Flashlight",
 	NPCs = "NPCs",
 	CutsceneFocus = "CutsceneFocus",
+	Enemies = "Enemies",
 }
 
 return Constants

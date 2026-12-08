@@ -27,6 +27,7 @@ local Streets = require(Layout.Streets)
 local Downtown = require(Layout.Downtown)
 local Residential = require(Layout.Residential)
 local Forest = require(Layout.Forest)
+local NorthfieldSite = require(Layout.NorthfieldSite)
 
 local WorldBuilder = {}
 
@@ -39,6 +40,7 @@ function WorldBuilder.Build(): Folder
 	TerrainBuilder.Reset()
 	TerrainBuilder.Base(bounds.MinX - 60, bounds.MaxX + 60, bounds.MinZ - 60, bounds.MaxZ + 60, Enum.Material.Grass)
 	Forest.Terrain(Random.new(SEED + 1))
+	NorthfieldSite.Terrain()
 	local terrainTime = os.clock() - started
 
 	local world = Instance.new("Folder")
@@ -50,6 +52,7 @@ function WorldBuilder.Build(): Folder
 	Downtown.Build(world, Random.new(SEED + 3))
 	Residential.Build(world, Random.new(SEED + 4))
 	local _, treeCount = Forest.Build(world, Random.new(SEED + 5))
+	NorthfieldSite.Build(world, Random.new(SEED + 6))
 	local partCount = Primitives.GetCreatedCount() - before
 
 	-- grass blades would otherwise poke through house floors, roads and sidewalks

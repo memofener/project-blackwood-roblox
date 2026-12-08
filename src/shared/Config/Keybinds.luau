@@ -1,6 +1,8 @@
 --[[
 	Default input bindings. InputController reads these; players can rebind at runtime
-	(InputController.Rebind). Touch = true creates an on-screen button on mobile.
+	(InputController.Rebind). Touch = true creates an on-screen button on mobile;
+	CombatOnly buttons are hidden until CombatController shows them.
+	Keyboard entries are KeyCodes or mouse buttons (Enum.UserInputType.MouseButton1/2).
 	Label is a localization key (Shared/Localization).
 	Interact is not listed: ProximityPrompts handle it (Config/Interaction).
 ]]
@@ -33,6 +35,39 @@ return {
 		Gamepad = { Enum.KeyCode.DPadDown },
 		Touch = true,
 		TouchPosition = UDim2.new(1, -60, 0, 140),
+	},
+	-- Combat (Phase 5). Touch buttons only appear while an enemy is close.
+	LightAttack = {
+		Label = "action.light_attack",
+		Keyboard = { Enum.UserInputType.MouseButton1 },
+		Gamepad = { Enum.KeyCode.ButtonR1 },
+		Touch = true,
+		TouchPosition = UDim2.new(1, -110, 1, -280),
+		CombatOnly = true,
+	},
+	HeavyAttack = {
+		Label = "action.heavy_attack",
+		Keyboard = { Enum.UserInputType.MouseButton2 },
+		Gamepad = { Enum.KeyCode.ButtonR2 },
+		Touch = true,
+		TouchPosition = UDim2.new(1, -180, 1, -250),
+		CombatOnly = true,
+	},
+	Block = {
+		Label = "action.block",
+		Keyboard = { Enum.KeyCode.Q },
+		Gamepad = { Enum.KeyCode.ButtonL1 },
+		Touch = true,
+		TouchPosition = UDim2.new(1, -250, 1, -210),
+		CombatOnly = true,
+	},
+	Dodge = {
+		Label = "action.dodge",
+		Keyboard = { Enum.KeyCode.R },
+		Gamepad = { Enum.KeyCode.ButtonL2 },
+		Touch = true,
+		TouchPosition = UDim2.new(1, -300, 1, -150),
+		CombatOnly = true,
 	},
 	Pause = {
 		Label = "action.pause",

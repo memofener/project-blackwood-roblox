@@ -10,6 +10,7 @@
 	through to the UI and any held action (e.g. sprint) receives a synthetic End so nothing
 	gets stuck. Touch button titles are localization keys.
 	ContextActionService already ignores keys typed into a TextBox (chat).
+	Touch buttons of CombatOnly actions stay hidden until SetTouchButtonVisible shows them.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -35,6 +36,7 @@ local held: { [string]: boolean } = {}
 local bindings = {}
 local gameplayEnabled = true
 local inputType = "KeyboardMouse"
+local touchVisible: { [string]: boolean } = {}
 
 local function dispatch(action: string, state: Enum.UserInputState)
 	if state == Enum.UserInputState.Cancel then
@@ -66,6 +68,21 @@ local function classify(lastInput: Enum.UserInputType): string?
 	return nil
 end
 
+local function applyTouchVisibility(action: string)
+	local binding = bindings[action]
+	if not binding or not binding.Touch then
+		return
+	end
+	local button = ContextActionService:GetButton(ACTION_PREFIX .. action)
+	if button then
+		local visible = touchVisible[action]
+		if visible == nil then
+			visible = binding.CombatOnly ~= true
+		end
+		button.Visible = visible
+	end
+end
+
 local function bindAction(action: string, binding)
 	local inputs = {}
 	for _, keyCode in binding.Keyboard or {} do
@@ -92,7 +109,14 @@ local function bindAction(action: string, binding)
 		if binding.TouchPosition then
 			ContextActionService:SetPosition(name, binding.TouchPosition)
 		end
+		applyTouchVisibility(action)
 	end
+end
+
+-- Shows or hides an action's on-screen touch button (no effect without one).
+function InputController.SetTouchButtonVisible(action: string, visible: boolean)
+	touchVisible[action] = visible
+	applyTouchVisibility(action)
 end
 
 function InputController.Bind(action: string, handler: (Enum.UserInputState) -> ())

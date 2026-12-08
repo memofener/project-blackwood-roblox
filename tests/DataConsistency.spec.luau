@@ -6,6 +6,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Documents = require(Shared.Data.Documents)
@@ -13,6 +14,7 @@ local Quests = require(Shared.Data.Quests)
 local Dialogues = require(Shared.Data.Dialogues)
 local Cutscenes = require(Shared.Data.Cutscenes)
 local NPCs = require(Shared.Data.NPCs)
+local Enemies = require(Shared.Data.Enemies)
 local Zones = require(Shared.Data.Zones)
 local WorldLayout = require(Shared.Data.WorldLayout)
 local Remotes = require(Shared.Net.Remotes)
@@ -20,8 +22,11 @@ local GameConfig = require(Shared.Config.Game)
 local AudioConfig = require(Shared.Config.Audio)
 local SettingsConfig = require(Shared.Config.Settings)
 local Keybinds = require(Shared.Config.Keybinds)
+local CombatConfig = require(Shared.Config.Combat)
+local MovementConfig = require(Shared.Config.Movement)
 local Constants = require(Shared.Constants)
 local Localization = require(Shared.Localization)
+local RigBuilder = require(ServerScriptService:WaitForChild("Server").Modules.RigBuilder)
 
 -- Effect names handled by SessionService.ApplyEffects or registered by a service.
 local KNOWN_EFFECTS = {
@@ -35,7 +40,10 @@ local KNOWN_EFFECTS = {
 local HINT_IDS = {
 	move = true, flashlight = true, interact = true, sprint = true, journal = true,
 	crouch = true, perspective = true,
+	stealth = true, attack = true, heavy = true, block = true, dodge = true, revive = true,
 }
+-- Movement states only the server sets (never requested by a client).
+local SERVER_ONLY_STATES = { Downed = true }
 local QUEST_EVENTS = {
 	DocumentRead = true, ZoneEntered = true, ItemFound = true, DialogueFinished = true, Story = true,
 }
@@ -43,6 +51,9 @@ local QUEST_EVENTS = {
 local SOUNDS_USED = {
 	"UIClick", "UIOpen", "Notification", "ObjectiveUpdated", "FlashlightClick", "ItemPickup",
 	"SignalHum", "RadioStatic", "PadlockBreak", "DialogueBlip", "ChapterCard",
+	-- Phase 5: combat, guards, downed
+	"Swing", "HeavySwing", "PunchHit", "HeavyHit", "BlockImpact", "BlockBreak", "Dodge",
+	"GuardSuspicious", "GuardAlert", "GuardKnockout", "PlayerDowned", "Revived",
 }
 
 local function isKey(key: any): boolean
@@ -248,6 +259,9 @@ return function(t)
 		t.it("haben übersetzte Namen und sinnvolle Werte", function()
 			for _, npc in NPCs do
 				expect(isKey(npc.NameKey)).toBe(true)
+				for _, prop in npc.Props or {} do
+					expect(RigBuilder.KnownProps[prop]).toBe(true)
+				end
 				if npc.UnknownNameKey ~= nil then
 					expect(isKey(npc.UnknownNameKey)).toBe(true)
 				end
@@ -346,7 +360,73 @@ return function(t)
 		t.it("Bewegungszustände entsprechen den Werten, die der Server akzeptiert", function()
 			local accepted = Remotes.RequestMovementState.Args[1]
 			for _, state in Constants.MovementStates do
-				expect(accepted(state)).toBe(true)
+				-- "Downed" setzt nur der Server; ein Client darf ihn nie anfordern
+				expect(accepted(state)).toBe(not SERVER_ONLY_STATES[state])
+			end
+		end)
+	end)
+
+	t.describe("Gegner und Kampf", function()
+		t.it("jeder Gegnertyp hat einen übersetzten Namen, bekannte Requisiten und sinnvolle Werte", function()
+			for _, enemy in Enemies do
+				expect(isKey(enemy.NameKey)).toBe(true)
+				expect(enemy.MaxHealth).toBeGreaterThan(0)
+				expect(enemy.RunSpeed).toBeGreaterThan(enemy.WalkSpeed)
+				for _, prop in enemy.Props or {} do
+					expect(RigBuilder.KnownProps[prop]).toBe(true)
+				end
+				expect(enemy.Vision.CloseRange).toBeLessThan(enemy.Vision.Range)
+				expect(enemy.Behaviour.SuspiciousAt).toBeLessThan(1)
+				expect(enemy.Attack.Damage).toBeGreaterThan(0)
+				expect(enemy.Attack.Cooldown >= enemy.Attack.Windup).toBe(true)
+				if enemy.Attack.HitSound then
+					expect(AudioConfig.Sounds[enemy.Attack.HitSound] ~= nil).toBe(true)
+				end
+			end
+		end)
+
+		t.it("jeder Wachposten nutzt einen vorhandenen Gegnertyp und eine gültige Route", function()
+			local site = WorldLayout.NorthfieldSite
+			expect(#site.Guards).toBeGreaterThan(0)
+			for _, guard in site.Guards do
+				expect(Enemies[guard.Type] ~= nil).toBe(true)
+				expect(typeof(guard.Post)).toBe("Vector3")
+				if guard.Route then
+					expect(#guard.Route >= 2).toBe(true)
+				end
+				-- Posten liegen am Gelände (Wachen werden um ihren Posten geleint)
+				local offset = Vector3.new(guard.Post.X - site.Center.X, 0, guard.Post.Z - site.Center.Z)
+				expect(offset.Magnitude).toBeLessThan(site.Radius * 2)
+			end
+		end)
+
+		t.it("Angriffe sind schneller wieder bereit, als sie dauern, und bezahlbar", function()
+			local accepted = Remotes.CombatAttack.Args[1]
+			for kind, attack in CombatConfig.Attacks do
+				expect(accepted(kind)).toBe(true)
+				expect(attack.Damage).toBeGreaterThan(0)
+				expect(attack.Cooldown >= attack.Windup + attack.Recovery).toBe(true)
+				expect(attack.StaminaCost).toBeLessThan(MovementConfig.Stamina.Max)
+			end
+		end)
+
+		t.it("Block, Ausweichen und Am-Boden-Werte liegen im erlaubten Bereich", function()
+			local block = CombatConfig.Block
+			expect(block.DamageMultiplier >= 0 and block.DamageMultiplier < 1).toBe(true)
+			expect(CombatConfig.Dodge.Invulnerable > 0).toBe(true)
+			expect(CombatConfig.Dodge.Cooldown >= CombatConfig.Dodge.Duration).toBe(true)
+			local downed = CombatConfig.Downed
+			expect(downed.ReviveHoldSeconds).toBeLessThan(downed.BleedOutSeconds)
+			expect(downed.ReviveHealthFraction > 0 and downed.ReviveHealthFraction <= 1).toBe(true)
+		end)
+
+		t.it("die Kampftasten gibt es auf jedem Gerät", function()
+			for _, action in { "LightAttack", "HeavyAttack", "Block", "Dodge" } do
+				local binding = Keybinds[action]
+				expect(binding ~= nil).toBe(true)
+				expect(#binding.Keyboard).toBeGreaterThan(0)
+				expect(#binding.Gamepad).toBeGreaterThan(0)
+				expect(binding.Touch).toBe(true)
 			end
 		end)
 	end)

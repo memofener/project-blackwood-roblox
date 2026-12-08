@@ -3,13 +3,14 @@
 ]]
 
 return {
-	Version = "0.2.0 (Phase 4)",
+	Version = "0.3.0 (Phase 5)",
 
 	-- Co-op party size. The real cap is the place's Max Players setting
 	-- (Studio: Game Settings > Places); keep both at 4.
 	MaxPartySize = 4,
 
-	-- Seconds between death and respawn. Phase 5 adds downed/revive before death.
+	-- Seconds between death and respawn. With teammates around, a lethal hit first
+	-- downs the player (Config/Combat Downed).
 	RespawnDelay = 6,
 
 	-- Lobby: when every player is ready, the game starts after this many seconds.
@@ -32,5 +33,11 @@ return {
 		-- Writes every step of the flashlight (key press, input blocking, server decision,
 		-- light state) to the Output window, prefixed [Flashlight].
 		TraceFlashlight = false,
+		-- Northfield guards are present from the start instead of after Chapter 1.
+		EnemiesFromStart = false,
+		-- Everyone spawns at the lookout clearing, next to the Northfield site.
+		SpawnAtNorthfield = false,
+		-- Writes every guard state change to the Output window, prefixed [Enemy].
+		TraceEnemies = false,
 	},
 }

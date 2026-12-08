@@ -7,7 +7,7 @@
 	prompt fires, the server validates it before dispatching to a handler module from
 	server/Interactions, chosen by the instance's "InteractionType" attribute:
 
-	  - the player has a living character
+	  - the player has a living character and is not downed
 	  - the player is actually within range (+ latency tolerance)
 	  - per-player cooldown
 	  - the instance is not already busy (e.g. a door mid-swing)
@@ -55,6 +55,9 @@ local function onTriggered(player: Player, instance: Instance, prompt: Proximity
 	local part = resolvePart(instance)
 	if not root or not part or instance.Parent == nil then
 		return
+	end
+	if player:GetAttribute(Attr.Downed) == true then
+		return -- downed players cannot use anything (their client hides prompts too)
 	end
 
 	local maxDistance = prompt.MaxActivationDistance + InteractionConfig.DistanceTolerance

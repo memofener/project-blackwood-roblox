@@ -30,10 +30,11 @@ ReplicatedFirst
   LoadingScreen (LocalScript)              src/first
 ReplicatedStorage
   Shared                                   src/shared
-    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds)
-    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs)
+    Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat)
+    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies)
     Localization/ init (lookup, formatting, binding) + de (primary) + en
-    Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath)
+    Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath,
+                 CombatMath, Perception, ThreatSelector, EnemyBrain, DownedRules)
     Net/Remotes  every network message, its direction, rate limit and argument validators
     Constants    tag, attribute and instance names shared by both sides
   Remotes        (created at runtime by NetServer)
@@ -44,24 +45,26 @@ ServerScriptService
     TestRunner    Studio only: runs ServerStorage.Tests
     Net/NetServer remote creation + security pipeline
     Services/     ZoneService, SessionService, WorldService, EnvironmentService, FocusService,
-                  PlayerService, MovementService, FlashlightService, QuestService,
-                  CutsceneService, NPCService, DialogueService, LobbyService,
-                  InteractionService, StoryService
-    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk (handlers for InteractionService)
+                  PlayerService, HealthService, MovementService, CombatService,
+                  FlashlightService, QuestService, CutsceneService, NPCService,
+                  DialogueService, EnemyService, LobbyService, InteractionService, StoryService
+    Modules/      RigBuilder (humanoid bodies and primitive props for NPCs and enemies)
+    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive (handlers for InteractionService)
     Story/        Chapter1 (scripted moments of chapter 1)
     World/        WorldBuilder + Builder/ (primitives, walls, structures, props, nature, terrain)
-                  + Layout/ (Streets, Downtown, Residential, Forest)
+                  + Layout/ (Streets, Downtown, Residential, Forest, NorthfieldSite)
 ServerStorage
   Tests          src: tests/ (TestKit + *.spec)
 StarterPlayer
   StarterPlayerScripts/Client              src/client
     Main          bootstrap (same pattern as the server)
     Net/NetClient
-    Modules/      ClientState (who blocks gameplay, movement, prompts, cursor, HUD)
+    Modules/      ClientState (who blocks gameplay, movement, prompts, cursor, HUD),
+                  KeyNames (display names of keys and mouse buttons)
     Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Cinematic, Menu,
-                  Dialogue, Tutorial, Flashlight, Environment
+                  Dialogue, Tutorial, Flashlight, Environment, Combat, Enemy
     UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, DeathScreen,
-                  MainMenu, DialogueBox, HintPanel, Components/
+                  DownedScreen, MainMenu, DialogueBox, HintPanel, Components/
   StarterCharacterScripts/Health           src/character (disables default regeneration)
 Workspace
   World          generated at runtime (or baked, see SETUP.md)
@@ -92,12 +95,12 @@ that needs parameters gets another name (`QuestService.StartQuest(id)`,
 `DialogueService.StartConversation(id, player)`). The static checker enforces this.
 
 **Server order:** NetServer → ZoneService → SessionService → WorldService →
-EnvironmentService → FocusService → PlayerService → MovementService → FlashlightService →
-QuestService → CutsceneService → NPCService → DialogueService → LobbyService →
-InteractionService → StoryService.
+EnvironmentService → FocusService → PlayerService → HealthService → MovementService →
+CombatService → FlashlightService → QuestService → CutsceneService → NPCService →
+DialogueService → EnemyService → LobbyService → InteractionService → StoryService.
 
 **Client order:** Settings → Input → Audio → Interaction → UI → Movement → Camera →
-Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment.
+Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment → Combat → Enemy.
 
 **Session flow** (`SessionState.Phase`: Lobby → Intro → Playing):
 
@@ -142,12 +145,16 @@ All messages are declared in `Shared/Net/Remotes.luau`:
 | CutsceneSkipVote | client → server | RemoteEvent | 3, 2 | no arguments; skippable cutscene, player in game |
 | DialogueContinue | client → server | RemoteEvent | 6, 4 | integer token; must be the player's conversation |
 | DialogueChoose | client → server | RemoteEvent | 6, 4 | integer token, choice index 1–8; one vote per choice |
+| CombatAttack | client → server | RemoteEvent | 4, 4 | "Light" or "Heavy", unit Vector3 aim (±0.05); see "Combat and enemies" |
+| CombatBlock | client → server | RemoteEvent | 6, 4 | boolean (held / released) |
+| CombatDodge | client → server | RemoteEvent | 3, 2 | unit Vector3 direction (±0.05) |
 | Notify | server → client | RemoteEvent | | key + parameters |
 | OpenDocument | server → client | RemoteEvent | | |
 | PlaySound | server → client | RemoteEvent | | |
 | DialogueUpdate | server → client | RemoteEvent | | |
 | ShowCaption | server → client | RemoteEvent | | key, duration, speaker key |
 | StoryEvent | server → client | RemoteEvent | | e.g. `{ Kind = "Hint", Id }` |
+| CombatEvent | server → client | RemoteEvent | | `{ Kind = "Hit" / "Blocked" / "BlockBroken" / "Dodged" / "Hurt", Amount }` for one player |
 
 `NetServer.On(name, handler)` wraps every client → server handler in three steps:
 
@@ -175,6 +182,11 @@ Handlers then do the work: door tween, battery charge, document open plus party 
   platform constraint). The server enforces WalkSpeed per state and runs a speed
   plausibility check. That check only logs for now (see BUGS.md / TODO.md).
 - **Flashlight aim.** Only a unit direction is accepted. It is purely visual.
+- **Attack aim.** The client sends its camera direction. The server replaces it with the
+  character's facing if the two differ by more than 80°, and checks range, cone and line
+  of sight itself.
+- **Dodge dash.** The client moves its own character at once (physics ownership); the
+  server only grants the invulnerability window and pauses the speed check for the dash.
 
 ## Replication model
 
@@ -185,6 +197,9 @@ Handlers then do the work: door tween, battery charge, document open plus party 
 | Clock, weather, world ready | `Workspace` attributes | Global; clients extrapolate the clock, so there is no per-frame traffic |
 | Phase, host, quest step and progress, story flags and counters, running cutscene and its start time, skip votes | `ReplicatedStorage.SessionState` attributes | Party-wide and late-join safe |
 | In game, ready | `Player` attributes | The menu and party list show everyone's state |
+| Downed, bleed-out time, respawn time | `Player` attributes (`Downed`, `BleedOutEndsAt`, `RespawnAt`, server time) | Party list, downed and death screens; countdowns match the server |
+| Combat action and its start, blocking, speed multiplier | Character attributes (`CombatAction`, `CombatActionAt`, `Blocking`, `SpeedMultiplier`) | Every client poses every fighter from them; the local speed prediction follows the multiplier |
+| Enemy type, AI state, awareness, health, name | Enemy model attributes (`EnemyType`, `AIState`, `Awareness`, `Health`, `MaxHealth`, `NameKey`) | "?" / "!" markers and health bars; shared enemy health for all players |
 | NPC name shown, conversation available | NPC model attributes (`NameKey`, `DialogueId`) | The Talk prompt follows them |
 | Running conversation | `DialogueUpdate` messages per participant | Contains the player's own vote; late joiners of a party conversation get the current state |
 | Doors, pickups, lights | The instances themselves | Normal replication |
@@ -217,6 +232,61 @@ All of them run on the server; clients only display.
 - **StoryService** and `Story/Chapter1` script the chapter's moments (captions, the signal
   event with `Workspace.SignalInterference`, Arthur's arrival, the ending). Each scripted
   step completes even if something inside it fails, so a party can never get stuck.
+
+## Combat and enemies (Phase 5)
+
+Everything is decided on the server. The pure rules live in `Shared/Modules` and are unit
+tested; the services only gather facts and apply results.
+
+**Health and downed (`HealthService`).** All damage to players goes through
+`HealthService.DamagePlayer`. A lethal hit downs the player instead when another party
+member is standing (`DownedRules`). A downed player:
+
+- keeps 1 health, crawls (`MovementState.Downed`) and cannot fight or interact;
+- carries the `Interactable` tag with `InteractionType = "Revive"`, so teammates get a
+  hold prompt (`Interactions/Revive`);
+- dies after `BleedOutSeconds`, or at once when nobody is left standing.
+
+A party wipe fires `PartyWiped`: the enemies reset and everyone respawns.
+
+**Melee (`CombatService`).** For each attack request:
+
+1. **Checks:** the player is standing and not blocking, the action may start
+   (`CombatMath.CanStart`: busy, cooldown, stagger, with 0.1 s latency slack), and there is
+   enough stamina (`MovementService.SpendStamina`).
+2. **Start:** the action attribute is set (clients animate), the player is slowed by the
+   attack's speed multiplier, and a noise is emitted (`NoiseMade`, heard by enemies).
+3. **After the windup:** the server takes the clamped aim, selects the targets in the cone
+   (`CombatMath.SelectTargets`) from every registered target provider (enemies today),
+   checks line of sight, and applies damage.
+
+Players are hit through `CombatService.HitPlayer`. `CombatMath.ResolveHit` decides
+between hit, block (frontal arc, costs stamina), block broken and dodged
+(invulnerability window).
+
+**Enemies (`EnemyService`).** Guards are spawned per group from `WorldLayout` (group
+`northfield`, activated by Chapter 1's ending or `Debug.EnemiesFromStart`). One loop steps
+at 20 Hz, and each guard thinks every 0.2 s. A calm guard far from every player (more
+than 220 studs) thinks only once a second. Each think:
+
+1. **Perceive:** sight per player (`Perception`: range by daylight, flashlight, floodlit
+   areas, crouching; vision cone; raycast line of sight), awareness rising and decaying,
+   and hearing of noises (footsteps by movement state, attacks).
+2. **Choose a target** among standing players (`ThreatSelector`: distance, visibility,
+   damage dealt, hysteresis).
+3. **Decide** the next state (`EnemyBrain.Next`) from the facts.
+4. **Act:** walk (direct or `PathfindingService`, throttled, with stuck handling), turn
+   (`AlignOrientation`), attack (windup, cone check, `CombatService.HitPlayer`).
+
+Enemy health is a model attribute shared by all players. An alerted guard calls nearby
+guards to investigate. Guards are server-owned (`SetNetworkOwner(nil)`).
+`CombatService` and `EnemyService` do not require each other in a cycle: enemies register
+themselves as targets through `CombatService.RegisterTargets`.
+
+**Client.** `CombatController` sends input, dashes for dodges, poses every nearby fighter
+from the attributes (placeholder poses, BUGS B-018) and shows the combat touch buttons
+near enemies. `EnemyController` draws the "?" / "!" markers, names and health bars.
+`UIController` shows the downed screen.
 
 ## Localization
 
@@ -272,15 +342,17 @@ workflow in SETUP.md lets designers move to hand-built geometry without code cha
 | `InteractionController` | Custom prompt UI and touch / click forwarding |
 | `EnvironmentController` | Lighting from the clock and weather, zone fog, night, flicker and blink lights |
 | `AudioController` | One-shots, zone ambience crossfades, volumes (asset IDs pending) |
-| `UIController` | ScreenGuis, HUD wiring (objective from the quest state), notifications, document reader, pause menu with journal, death screen, modal handling |
+| `UIController` | ScreenGuis, HUD wiring (objective from the quest state), notifications, document reader, pause menu with journal, downed and death screens, modal handling |
 | `CinematicController` | Story cutscenes and the menu camera flight, letterbox, fades, captions, chapter cards, hold-to-skip vote |
 | `MenuController` | Main menu and lobby: party list, ready / start, late-join recap and Join |
 | `DialogueController` | Conversation panel, continue and choice input, vote display |
 | `TutorialController` | One-time contextual tips, adapted to the input device |
+| `CombatController` | Attack, block and dodge input, the local dodge dash, placeholder poses for every fighter, combat touch buttons near enemies, combat tips |
+| `EnemyController` | "?" / "!" markers, names and health bars above enemies |
 
 `ClientState` decides what is allowed on the client. Each system sets a *reason* with the
 kinds it blocks (`Gameplay`, `Movement`, `Prompts`, `Cursor`, `Hud`): `Menu`, `Cutscene`,
-`Dialogue` and modal windows. Controllers ask `ClientState.IsBlocked(kind)` instead of
+`Dialogue`, modal windows and `Downed` (prompts only). Controllers ask `ClientState.IsBlocked(kind)` instead of
 knowing about each other.
 
 ## Conventions

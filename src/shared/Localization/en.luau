@@ -14,6 +14,13 @@ return {
 	["action.toggle_perspective"] = "Switch camera",
 	["action.pause"] = "Pause / Settings",
 	["action.interact"] = "Interact",
+	["action.light_attack"] = "Light attack",
+	["action.heavy_attack"] = "Heavy attack",
+	["action.block"] = "Block",
+	["action.dodge"] = "Dodge",
+	["key.mouse_left"] = "Left mouse button",
+	["key.mouse_right"] = "Right mouse button",
+	["key.mouse_middle"] = "Middle mouse button",
 
 	-- Loading screen --------------------------------------------------------------------
 	["loading.tagline"] = "Nobody just disappears.",
@@ -106,6 +113,7 @@ return {
 	["npc.arthur.name"] = "Arthur Blackwell",
 	["npc.millie.name"] = "Millie",
 	["npc.stranger"] = "Stranger",
+	["enemy.northfield_guard"] = "Northfield guard",
 
 	-- Conversation: Arthur at the tower (party conversation) ----------------------------
 	["dlg.arthur_intro.greet"] = "Easy, I'm not going to hurt you. I saw your flashlights from the road. What are you doing up here at this hour?",
@@ -173,6 +181,12 @@ return {
 	["hint.journal"] = "Whatever you read goes into your journal. Open it with [{key}].",
 	["hint.crouch"] = "[{key}] to crouch. Crouched, you are smaller and move more slowly.",
 	["hint.perspective"] = "[{key}] switches between first and third person.",
+	["hint.stealth"] = "Guards see poorly at night – unless your flashlight is on. Crouching keeps you unseen and unheard for longer.",
+	["hint.attack"] = "Danger! [{key}] throws a punch. You fight bare-handed, so staying unseen is often smarter.",
+	["hint.heavy"] = "[{key}]: heavy attack. Slow and tiring, but it hits hard.",
+	["hint.block"] = "Hold [{key}] to block. A block stops hits from the front and costs stamina.",
+	["hint.dodge"] = "[{key}] plus a direction: dodge. No hit can touch you while you dodge.",
+	["hint.revive"] = "Someone in your group is down! Go to them and hold [{key}] to revive them.",
 
 	-- HUD -------------------------------------------------------------------------------
 	["hud.health"] = "HEALTH",
@@ -182,11 +196,15 @@ return {
 	["hud.objective_new"] = "NEW OBJECTIVE",
 	["hud.objective_progress"] = "{done}/{total}",
 	["hud.host_tag"] = "(Host)",
+	["hud.downed"] = "DOWN",
 
 	-- Death -----------------------------------------------------------------------------
 	["death.title"] = "YOU BLACKED OUT",
 	["death.countdown"] = "Waking up in {seconds}…",
 	["death.waking"] = "Waking up…",
+	["downed.title"] = "YOU ARE DOWN",
+	["downed.help"] = "Someone in your group can revive you. You can still crawl.",
+	["downed.countdown"] = "Without help you will pass out in {seconds} s.",
 
 	-- Notifications ---------------------------------------------------------------------
 	["notify.battery_added"] = "Batteries: flashlight +{amount}%",
@@ -196,6 +214,11 @@ return {
 	["notify.party_found"] = "{player} found something: {item}",
 	["notify.player_joined"] = "{player} joined the party.",
 	["notify.player_left"] = "{player} left the game.",
+	["notify.player_downed"] = "{player} is down and needs help!",
+	["notify.player_revived"] = "{player} is back on their feet.",
+	["notify.revived_by"] = "{player} got you back on your feet.",
+	["notify.player_bled_out"] = "{player} passed out.",
+	["notify.party_wiped"] = "Nobody is left standing. You wake up at home.",
 
 	-- Interaction -----------------------------------------------------------------------
 	["prompt.open"] = "Open",
@@ -208,6 +231,7 @@ return {
 	["prompt.switch"] = "Flip switch",
 	["prompt.take"] = "Take",
 	["prompt.talk"] = "Talk",
+	["prompt.revive"] = "Revive",
 	["prompt.use"] = "Use",
 	["prompt.tap"] = "Tap",
 	["prompt.locked_suffix"] = "{object} (locked)",
@@ -266,6 +290,8 @@ return {
 	["zone.logging_road.subtitle"] = "No vehicles beyond this point",
 	["zone.ranger_lookout.name"] = "RANGER STATION 4",
 	["zone.ranger_lookout.subtitle"] = "Blackwood State Forest",
+	["zone.northfield_site.name"] = "SHAFT 2",
+	["zone.northfield_site.subtitle"] = "Northfield Energy – restricted area",
 	["zone.home.name"] = "HOME",
 	["zone.home.subtitle"] = "Maple Street",
 	["zone.millies_diner.name"] = "MILLIE'S DINER",

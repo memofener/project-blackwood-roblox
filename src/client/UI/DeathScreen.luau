@@ -1,8 +1,8 @@
 --[[
 	DeathScreen
 	Shown while the local player is dead, with the respawn countdown. The server owns
-	respawning (PlayerService); this is display only. Phase 5 replaces instant death
-	with a downed state that teammates can revive.
+	respawning (PlayerService); this is display only. The countdown runs on server time
+	(the server's RespawnAt attribute), so it matches the real respawn.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,21 +54,27 @@ function DeathScreen.new(root: Instance)
 	return self
 end
 
-function DeathScreen:Show(respawnSeconds: number)
+-- endsAt: server time (workspace:GetServerTimeNow()) of the respawn
+function DeathScreen:Show(endsAt: number)
 	local token = {}
 	self.Token = token
+	self.EndsAt = endsAt
 	self.Frame.Visible = true
 	TweenService:Create(self.Frame, TweenInfo.new(1.5), { GroupTransparency = 0 }):Play()
 	task.spawn(function()
-		local endsAt = os.clock() + respawnSeconds
 		while self.Token == token do
-			local remaining = math.max(0, math.ceil(endsAt - os.clock()))
+			local remaining = math.max(0, math.ceil(self.EndsAt - workspace:GetServerTimeNow()))
 			self.Countdown.Text = if remaining > 0
 				then Localization.T("death.countdown", { seconds = remaining })
 				else Localization.T("death.waking")
 			task.wait(0.25)
 		end
 	end)
+end
+
+-- Corrects the respawn time while shown (the server's RespawnAt can arrive a moment later).
+function DeathScreen:SetEndsAt(endsAt: number)
+	self.EndsAt = endsAt
 end
 
 function DeathScreen:Hide()

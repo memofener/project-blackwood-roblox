@@ -311,11 +311,14 @@ function Hud:SetParty(entries)
 			LayoutOrder = index,
 			Parent = self.Party,
 		})
+		local tag = if entry.Downed then "  " .. Localization.T("hud.downed")
+			elseif entry.IsHost then "  " .. Localization.T("hud.host_tag")
+			else ""
 		Create.Text({
-			Text = entry.Name .. (if entry.IsHost then "  " .. Localization.T("hud.host_tag") else ""),
+			Text = entry.Name .. tag,
 			Font = Theme.Fonts.Body,
 			TextSize = Theme.TextSize.Small,
-			TextColor3 = if entry.Alive then Colors.Text else Colors.TextMuted,
+			TextColor3 = if entry.Downed then Colors.Danger elseif entry.Alive then Colors.Text else Colors.TextMuted,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextWrapped = false,
 			Position = UDim2.fromOffset(10, 0),
@@ -333,7 +336,7 @@ function Hud:SetParty(entries)
 		local fraction = if entry.Alive and entry.MaxHealth > 0 then math.clamp(entry.Health / entry.MaxHealth, 0, 1) else 0
 		Create.new("Frame", {
 			Size = UDim2.fromScale(fraction, 1),
-			BackgroundColor3 = Colors.Party,
+			BackgroundColor3 = if entry.Downed then Colors.Danger else Colors.Party,
 			BorderSizePixel = 0,
 			Parent = track,
 		}, { Create.Corner(UDim.new(0, 3)) })

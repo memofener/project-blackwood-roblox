@@ -1,9 +1,16 @@
-# Testplan (Meilenstein 1 + Phase 4)
+# Testplan (Meilenstein 1, Phase 4 und Phase 5)
 
-**Stand:** Keiner dieser Tests wurde bisher ausgeführt. Das Projekt wurde ohne Zugriff
-auf Roblox Studio geschrieben. Gelaufen ist nur der statische Checker
-(`python3 tools/luau_check.py`); die Unit-Tests wurden geschrieben und gelesen, aber nie
-ausgeführt. Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
+**Stand:**
+
+- Das Projekt wird ohne Zugriff auf Roblox Studio geschrieben. Ich selbst kann nur den
+  statischen Checker (`python3 tools/luau_check.py`) laufen lassen.
+- Meilenstein 1 und Phase 4: In deinem Studio-Test liefen die Unit-Tests
+  (83 bestanden, 0 fehlgeschlagen), Taschenlampe und Welt sind in Ordnung, und Kapitel 1
+  hat allein bis Schritt 7 funktioniert. Noch offen: Mehrspieler, Handy und Gamepad.
+- **Phase 5 (Kampf und Wachen) ist noch gar nicht getestet.** Auch die neuen
+  Unit-Tests wurden nur geschrieben und gelesen, nie ausgeführt.
+
+Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
 
 Das Spiel ist zuerst deutsch. Die Schritte unten zitieren die deutschen Texte. Die
 Sprache lässt sich jederzeit unter **Einstellungen → Allgemein → Sprache** umstellen
@@ -31,7 +38,7 @@ sie nie.
 ```
 [Localization] missing key 'test.no_such_key'
 [Localization] unsupported language 'xx'
-[Tests] N bestanden, 0 fehlgeschlagen (9 Testdateien)
+[Tests] N bestanden, 0 fehlgeschlagen (14 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
 [WorldBuilder] terrain …s, … parts, … trees, … footprints without grass, total …s
@@ -43,7 +50,8 @@ unbekannter Schlüssel und eine nicht unterstützte Sprache sauber abgefangen we
 `Terrain.Decoration`-Zeile verschwindet, sobald du in Studio bei **Workspace → Terrain**
 die Eigenschaft **Decoration** einschaltest und den Ort speicherst (siehe SETUP.md).
 
-Stand des ersten Studio-Tests: 83 Tests bestanden, 0 fehlgeschlagen.
+Stand des letzten Studio-Tests (vor Phase 5): 83 Tests bestanden, 0 fehlgeschlagen in
+9 Testdateien. Phase 5 bringt 5 neue Testdateien und weitere Datenprüfungen dazu.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
@@ -62,7 +70,12 @@ den Zeilen darunter) in den Fehlerbericht.
 | ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone |
 | Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
 | Forest | Abstandsberechnung zum Forstweg |
-| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand |
+| CombatMath | Winkel auf dem Boden, Angriffskegel, Prüfung der Zielrichtung des Clients, Zielauswahl (nächstes zuerst, mehrere Ziele, Reichweite), Treffer / Block / Blockbruch / Ausweichen, Abklingzeiten mit Latenz-Toleranz und Taumeln |
+| Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören |
+| ThreatSelector | Zielwahl der Wachen bei mehreren Spielern: Entfernung, Sichtbarkeit, verursachter Schaden, kein Hin-und-her-Springen (Hysterese) |
+| EnemyBrain | Jeder Zustandswechsel der Wachen: Posten, Patrouille, Nachsehen, Alarm, Verfolgung, Angriff, Suche, Rückkehr, Leine, k.o. |
+| DownedRules | Am Boden oder tot (allein / mit Gruppe), wer als Hilfe zählt, Gruppe ausgelöscht |
 | Localization | Deutsch und Englisch haben dieselben Schlüssel und Platzhalter; Nachschlagen, Rückfall, Formatierung (Dezimalkomma im Deutschen), Zuordnung der Roblox-Sprache, Signal beim Sprachwechsel |
 
 ## Abkürzungen für Studio
@@ -81,8 +94,14 @@ den Zeilen darunter) in den Fehlerbericht.
     Licht danach ist.
   - Server: ob das Licht angebracht wurde, ob und warum ein Einschalten abgelehnt wurde.
 
-Für den vollständigen Ablauf unten `SkipLobby`, `SkipIntro` und `ForceDaylight` auf
-`false` lassen.
+- `EnemiesFromStart = true`: Die drei Wachen am Gelände **SCHACHT 2** sind von Anfang an
+  da (sonst erst nach dem Ende von Kapitel 1).
+- `SpawnAtNorthfield = true`: Alle erscheinen auf dem Pfad zwischen der Rangerstation und
+  SCHACHT 2, mit Blick auf das Gelände.
+- `TraceEnemies = true`: Jeder Zustandswechsel einer Wache erscheint im Output-Fenster
+  mit `[Enemy]` (z. B. `Patrol -> Investigate`), dazu fehlgeschlagene Wegberechnungen.
+
+Für den vollständigen Ablauf unten alle Abkürzungen auf `false` lassen.
 
 **Befehlszeile (Command Bar) während Play:** Sie läuft dort, wo du gerade bist. Nach
 **Play** bist du auf dem Client, und Server-Skripte sind dort nicht vorhanden
@@ -219,6 +238,89 @@ stellt die Uhr auf 10:00 Uhr.
    require(game.ServerScriptService.Server.Services.EnvironmentService).SetClock(10, false)
    ```
 
+## Manuell: Kampf und Wachen (Phase 5, ein Spieler)
+
+**Vorbereitung:** In `Config/Game.luau` → `Debug` die Werte `SkipLobby`, `SkipIntro`,
+`EnemiesFromStart` und `SpawnAtNorthfield` auf `true` setzen, `TraceEnemies` nach Wunsch.
+Ohne Abkürzungen erscheinen die Wachen nach der Schlusssequenz von Kapitel 1; das
+Gelände liegt dann westlich der Rangerstation am Ende eines schmalen Pfads.
+
+**Tasten:** Linke Maustaste leichter Schlag, rechte Maustaste schwerer Schlag, Q halten
+blocken, R ausweichen (mit Bewegungsrichtung; im Stand nach hinten). Gamepad: R1, R2, L1,
+L2. Alle vier stehen im Pausenmenü unter *Steuerung*.
+
+**Das Gelände:**
+
+1. Du stehst auf dem Pfad und blickst nach Westen. Beim Betreten erscheint der Titel
+   **SCHACHT 2**. Zu sehen sind:
+   - ein Maschendrahtzaun mit offenem Tor zum Pfad und einem Warnschild
+   - in der Mitte ein abgedeckter Schacht mit blauem Schimmer und einem rostigen
+     Förderturm
+   - ein Bürocontainer, ein Generator, Kisten und zwei Flutlichter
+   - draußen ein weißer Pickup und Vermessungsfähnchen
+2. Es gibt drei Wachen mit dunkler Mütze, Schlagstock und Brustlampe (nachts an):
+   - eine steht am Tor und schaut den Pfad hinunter
+   - eine läuft innen um den Schacht
+   - eine läuft außen am Zaun entlang
+3. Ruhige Wachen haben keine Anzeige über dem Kopf. Kommt eine Wache näher als etwa
+   45 Studs, erscheint der Schleich-Tipp.
+
+**Schleichen (nachts):**
+
+1. Geduckt (C) und ohne Taschenlampe kommst du nah heran. Ungefähre Sichtweiten:
+   - geduckt ohne Licht: etwa 19 Studs
+   - aufrecht ohne Licht: etwa 31 Studs
+   - mit Taschenlampe: bis etwa 60 Studs
+   - im Flutlicht: wie am Tag, 70 Studs (geduckt etwa 42)
+2. Schritte hören die Wachen beim Gehen bis etwa 16 Studs, beim Sprinten bis 34 und
+   geduckt nur bis etwa 6. Hinter Wänden hört man genauso gut (siehe BUGS.md).
+3. Bemerkt eine Wache etwas, erscheint ein gelbes **?**. Sie geht zu der Stelle, sieht
+   sich etwa 7 s um und kehrt dann auf ihren Posten oder ihre Route zurück.
+4. Sieht sie dich voll, erscheint ein rotes **!**. Nach einer kurzen Schrecksekunde
+   rennt sie los. Andere Wachen in etwa 50 Studs Umkreis kommen nachsehen (**?**). Der
+   Angriffs-Tipp erscheint.
+
+**Kämpfen:**
+
+1. Wird eine Wache feindlich oder verletzt, erscheinen über ihr der Name
+   (*Northfield-Wachmann*) und ein Lebensbalken.
+2. Ein leichter Schlag kostet wenig Ausdauer. Ein schwerer Schlag holt deutlich aus,
+   kostet mehr Ausdauer und lässt die Wache taumeln. Ihr Angriff wird dadurch
+   unterbrochen.
+3. Die Wache hebt den Schlagstock über den Kopf und schlägt nach etwa einer halben
+   Sekunde zu. Du hast drei Möglichkeiten:
+   - Block von vorn (Q gehalten): wenig Schaden, kostet Ausdauer. Ohne genug Ausdauer
+     bricht der Block, und du taumelst.
+   - Ausweichen im richtigen Moment (R): kein Schaden.
+   - Ein Treffer von hinten trifft immer voll.
+4. Nach dem ersten erlittenen Treffer erscheinen die Tipps zu Block und Ausweichen, nach
+   dem ersten eigenen Treffer der Tipp zum schweren Schlag.
+5. Eine Wache hat 80 Lebenspunkte. Das sind etwa 7 leichte oder 4 schwere Schläge;
+   Wachen blocken nicht. Bei 0 fällt sie um (k.o.), die Anzeige verschwindet. Nach
+   2 Minuten verschwindet der Körper.
+6. **Platzhalter-Posen:** Die Arme bewegen sich beim Schlagen, Blocken und Taumeln nur
+   einfach (keine echten Animationen, siehe ASSETS.md). Töne fehlen ebenfalls.
+
+**Entkommen:**
+
+1. Sprinten ist schneller als eine rennende Wache, solange die Ausdauer reicht.
+2. Sieht sie dich länger als 4 s nicht, sucht sie (gelbes **?**) und kehrt nach etwa
+   14 s um.
+3. Weiter als 150 Studs von ihrem Posten verfolgt sie niemanden: Sie kehrt um.
+
+**Tod allein:**
+
+- Allein führt ein tödlicher Treffer direkt zum Tod (am Boden liegt man nur, wenn jemand
+  helfen kann).
+- Der Todesbildschirm zählt bis zum Wiedereinstieg herunter.
+- Alle Wachen kehren unverletzt auf ihre Posten zurück, auch bewusstlose.
+
+**Im Output-Fenster** dürfen keine Fehler von `CombatService`, `EnemyService`,
+`HealthService`, `CombatController` oder `EnemyController` stehen. Mit `TraceEnemies`
+zeigt `[Enemy] … path failed` an, dass eine Wache einen Weg nicht berechnen konnte.
+Bleibt eine Wache dauerhaft an einer Stelle hängen, bitte Position und Output-Zeilen
+notieren.
+
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
 **So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
@@ -273,6 +375,34 @@ eigenes Output-Fenster. Beenden mit **Cleanup** im Server-Fenster.
 5. **Verlassen:** Wer geht, wird mit *„X hat das Spiel verlassen.“* gemeldet; der Host
    wechselt weiter.
 
+**Am Boden und Wiederbeleben (Phase 5, mit den Abkürzungen von oben):**
+
+1. Spieler 1 lässt sich von einer Wache besiegen. Er stirbt nicht, sondern geht zu
+   Boden:
+   - Rote Ränder und **DU BIST AM BODEN**, dazu ein Countdown von 40 s.
+   - Er kann langsam kriechen, aber nicht springen, sprinten, kämpfen oder etwas
+     benutzen.
+   - Seine Figur liegt (Platzhalter-Pose).
+2. Spieler 2 bekommt *„X ist am Boden und braucht Hilfe!“* und den Wiederbeleben-Tipp.
+   In der Gruppenliste steht **AM BODEN** in Rot. Die Wachen greifen den Liegenden
+   nicht weiter an.
+3. Spieler 2 hält bei Spieler 1 **E** etwa 3,5 s (*Wiederbeleben*). Danach steht
+   Spieler 1 mit etwa einem Drittel Leben wieder auf. Spieler 1 bekommt
+   *„… hat dich wieder auf die Beine gebracht.“*
+4. Niemand hilft: Nach 40 s verliert Spieler 1 das Bewusstsein (Todesbildschirm) und
+   kommt neben Spieler 2 wieder ins Spiel.
+5. Gruppe ausgelöscht: Spieler 1 liegt am Boden, und Spieler 2 bekommt einen tödlichen
+   Treffer.
+   - Spieler 2 stirbt sofort, denn niemand könnte ihm helfen. Spieler 1 verliert im
+     selben Moment das Bewusstsein.
+   - Alle bekommen *„Niemand steht mehr. Ihr kommt zu Hause wieder zu euch.“*
+   - Alle Wachen werden zurückgesetzt.
+   - Alle erscheinen im Haus, mit `SpawnAtNorthfield` stattdessen wieder auf dem Pfad.
+6. Eine Wache greift den Spieler an, der sie am meisten bedroht: meist den nächsten
+   sichtbaren, aber auch den, der ihr viel Schaden macht. Sie wechselt nicht ständig hin
+   und her.
+7. Beide Spieler sehen dieselben Lebensbalken, **?**/**!**-Zeichen und Posen.
+
 **Missbrauch (optional):** Feuere in der Befehlszeile eines Clients ein Remote in einer
 engen Schleife ab, z. B. 100-mal
 `game.ReplicatedStorage.Remotes.DialogueChoose:FireServer(1, 1)`. Erwartet:
@@ -292,6 +422,8 @@ erkennt ihn beim Play automatisch.
    Gespräch (auf das Fenster tippen) und die Aktionsknöpfe am Bildschirm funktionieren.
    Die Texte passen auf einen kleinen Bildschirm (deutsche Texte sind länger, siehe
    BUGS B-014).
+   Die vier Kampfknöpfe erscheinen nur, solange eine Wache in der Nähe ist (Phase 5).
+   Ihre Lage am Bildschirm ist ungeprüft.
 2. **Gamepad:** Das Menü wählt zuerst *Spiel starten* bzw. *Beitreten* aus. Antworten
    lassen sich mit dem Steuerkreuz auswählen und mit A bestätigen. B schließt den
    Dokumentenleser.

@@ -28,6 +28,7 @@ local WorldLayout = require(Shared.Data.WorldLayout)
 local Services = script.Parent.Parent.Services
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 local CutsceneService = require(Services.CutsceneService)
+local EnemyService = require(Services.EnemyService)
 local NPCService = require(Services.NPCService)
 local PlayerService = require(Services.PlayerService)
 local QuestService = require(Services.QuestService)
@@ -177,6 +178,9 @@ local function runEnding()
 
 	-- Arthur walks back down the road and leaves; the party is free to explore.
 	QuestService.StartQuest("free_roam")
+	-- Northfield security now guards the shaft west of the lookout (Phase 5 encounter;
+	-- Chapter 3 will take this over once it exists).
+	EnemyService.SetGroupActive("northfield", true)
 	local reversed = {}
 	for index = #ARTHUR_PATH - 1, 1, -1 do
 		table.insert(reversed, ARTHUR_PATH[index])
