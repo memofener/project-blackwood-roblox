@@ -169,7 +169,7 @@ end
 		Door = { X, Width, Height, Locked, LockedMessage, Color, ObjectText },
 		WindowWidth, WindowHeight, WindowsPerFloor, LitChance,
 		Storefront = bool, Sign = {...}, Awning = Color3?,
-		SideWindows = bool,
+		SideWindows = bool, NoRoofUnit = bool,
 	}
 ]]
 function Structures.Solid(parent: Instance, cf: CFrame, spec, rng: Random)
@@ -262,7 +262,9 @@ function Structures.Solid(parent: Instance, cf: CFrame, spec, rng: Random)
 		Structures.Gable(model, cf, width, depth, height, spec.RoofRise or 7, 1.5,
 			spec.RoofMaterial or M.Slate, spec.RoofColor or rgb(58, 56, 60), spec.Material, spec.Color)
 	else
-		Structures.FlatRoof(model, cf, width, depth, height, spec.Color, spec.Parapet or 2.5, trim, rng)
+		-- NoRoofUnit: no random rooftop AC unit (the hospital's helipad, Phase 8b)
+		Structures.FlatRoof(model, cf, width, depth, height, spec.Color, spec.Parapet or 2.5, trim,
+			if spec.NoRoofUnit then nil else rng)
 	end
 	return model
 end

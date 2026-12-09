@@ -61,7 +61,10 @@ local function buildMainStreet(parent: Instance, rng: Random)
 	road(parent, main.MinX, main.MaxX, -half, half)
 	sidewalk(parent, main.MinX, main.MaxX, -walkOuter, -half)
 	sidewalk(parent, main.MinX, mapleWest, half, walkOuter)
-	sidewalk(parent, mapleEast, main.MaxX, half, walkOuter)
+	-- the south sidewalk is broken where Pine Street joins (Layout/PineStreet, Phase 8b)
+	local pine = WorldLayout.PineStreet
+	sidewalk(parent, mapleEast, pine.X - pine.RoadHalfWidth, half, walkOuter)
+	sidewalk(parent, pine.X + pine.RoadHalfWidth, main.MaxX, half, walkOuter)
 
 	-- markings: double yellow centre line and parking-lane edge lines, broken at the
 	-- intersection and its crosswalk

@@ -31,12 +31,13 @@ ReplicatedFirst
 ReplicatedStorage
   Shared                                   src/shared
     Config/      tuning (Game, Movement, Camera, Flashlight, Interaction, Environment, Audio, Settings, Keybinds, Combat, Inventory, Save,
-                 Vehicles, Security)
-    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies, Items, Checkpoints)
+                 Vehicles, Security, Traffic, Pedestrians)
+    Data/        content (WorldLayout, Zones, Documents, Quests, Dialogues, Cutscenes, NPCs, Enemies, Items, Checkpoints,
+                 TrafficRoutes, Walkways)
     Localization/ init (lookup, formatting, binding) + de (primary) + en
     Modules/     pure helpers (Signal, Trove, Guard, RateLimiter, StaminaModel, ZoneQuery, EnvironmentMath,
                  CombatMath, Perception, ThreatSelector, EnemyBrain, DownedRules, InventoryModel,
-                 QuestLogic, SaveData, WeatherMath, VehicleMath, SecurityCameraMath)
+                 QuestLogic, SaveData, WeatherMath, VehicleMath, SecurityCameraMath, TrafficMath, WalkGraph)
     Net/Remotes  every network message, its direction, rate limit and argument validators
     Constants    tag, attribute and instance names shared by both sides
   Remotes        (created at runtime by NetServer)
@@ -49,13 +50,14 @@ ServerScriptService
     Services/     ZoneService, SessionService, DataService, WorldService, EnvironmentService, FocusService,
                   PlayerService, HealthService, MovementService, CombatService,
                   FlashlightService, InventoryService, QuestService, CutsceneService, NPCService,
-                  DialogueService, EnemyService, VehicleService, SecurityCameraService, LobbyService,
-                  InteractionService, StoryService
-    Modules/      RigBuilder (humanoid bodies and primitive props for NPCs and enemies)
-    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive, Vehicle (handlers for InteractionService)
+                  DialogueService, EnemyService, VehicleService, SecurityCameraService, TrafficService,
+                  PedestrianService, LobbyService, InteractionService, StoryService
+    Modules/      RigBuilder (humanoid bodies and primitive props for NPCs, enemies and pedestrians)
+    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive, Vehicle, Chat (handlers for InteractionService)
     Story/        Chapter1 (scripted moments of chapter 1)
     World/        WorldBuilder + Builder/ (primitives, walls, structures, props, nature, terrain, vehicles)
-                  + Layout/ (Streets, Downtown, Residential, Forest, NorthfieldSite, Industrial, ResearchSite)
+                  + Layout/ (Streets, Downtown, Residential, Forest, NorthfieldSite, Industrial, ResearchSite,
+                  PineStreet, ForestLocations)
 ServerStorage
   Tests          src: tests/ (TestKit + *.spec)
 StarterPlayer
@@ -66,13 +68,15 @@ StarterPlayer
                   KeyNames (display names of keys and mouse buttons)
     Controllers/  Settings, Input, Audio, Interaction, UI, Movement, Camera, Cinematic, Menu,
                   Dialogue, Tutorial, Flashlight, Environment, Weather, Combat, Enemy, Inventory,
-                  Vehicle, SecurityCamera
+                  Vehicle, SecurityCamera, Traffic, Pedestrian
     UI/           Theme, Create, Hud, Notifications, DocumentReader, PauseMenu, InventoryScreen,
                   JournalScreen, DeathScreen,
                   DownedScreen, MainMenu, DialogueBox, HintPanel, Components/
   StarterCharacterScripts/Health           src/character (disables default regeneration)
 Workspace
   World          generated at runtime (or baked, see SETUP.md)
+  Traffic        traffic car models (TrafficService; they stand at a depot on the server)
+  Pedestrians    pedestrian figures (PedestrianService)
 ```
 
 This follows the suggested structure from the brief, with a few changes for clear reasons:
@@ -103,12 +107,12 @@ that needs parameters gets another name (`QuestService.StartQuest(id)`,
 EnvironmentService → FocusService → PlayerService → HealthService → MovementService →
 CombatService → FlashlightService → InventoryService → QuestService → CutsceneService →
 NPCService →
-DialogueService → EnemyService → VehicleService → SecurityCameraService → LobbyService →
-InteractionService → StoryService.
+DialogueService → EnemyService → VehicleService → SecurityCameraService → TrafficService →
+PedestrianService → LobbyService → InteractionService → StoryService.
 
 **Client order:** Settings → Input → Audio → Interaction → UI → Movement → Camera →
 Cinematic → Menu → Dialogue → Tutorial → Flashlight → Environment → Weather → Combat → Enemy →
-Inventory → Vehicle → SecurityCamera.
+Inventory → Vehicle → SecurityCamera → Traffic → Pedestrian.
 
 **Session flow** (`SessionState.Phase`: Lobby → Intro → Playing):
 
@@ -452,6 +456,38 @@ nearby investigate the spot. Clients turn the heads with the same formula and th
 server time, so no positions are streamed. Cameras only run while their guard group is
 active; `StoryService` activates `research` when the game starts.
 
+## Traffic and pedestrians (Phase 8b)
+
+**Traffic.** `Data/TrafficRoutes` builds closed loops from `WorldLayout` (Main Street and
+Route 9 with U-turns before the barricades; Maple Street, Main Street, Pine Street round
+its turning circle and back), each point with the speed limit of the segment that ends
+there, plus stop signs and a give-way point. `TrafficService` keeps a few logical cars
+(number by hour, `Config/Traffic` Density). Five times a second each car looks ahead along
+its route (`TrafficMath.DistanceAhead`) for players, vehicles, pedestrians, NPCs, enemies
+and other traffic (oncoming cars ignored, crossing and same-way cars counted), for slower
+limits (`AllowedSpeed`) and for its stops, and picks a plan (`TrafficMath.Choose`: from
+server time T0, distance S0 and speed V0, constant acceleration A until VEnd). A plan is
+published as the model attribute `TrafficPlan` only when it really differs
+(`TrafficMath.Differs`), a few times a second at most while braking, otherwise seldom.
+Clients evaluate the plan with `workspace:GetServerTimeNow()` every frame and move the
+model locally (`TrafficController`), like the security camera heads: no positions are
+streamed. The car models are `Persistent` and stand at a depot below the map on the
+server, so the server never overwrites what the clients draw. Junctions: at a stop sign
+the car stands for `StopTime` and goes when no other car is in or heading into the
+junction; at the give-way point it only stops while the junction is busy. Cars that block
+each other in a circle are untangled after `DeadlockSeconds`. Cars appear and vanish only
+`SpawnMinDistance` from every player.
+
+**Pedestrians.** `Data/Walkways` is a `WalkGraph` along the middle of every sidewalk, joined
+at the corners and by the crosswalks; `Spots` are the nodes on the sidewalks.
+`PedestrianService` builds R15 figures with random colours (`RigBuilder`), walks them with
+`Humanoid:MoveTo` from spot to spot (shortest path, `WalkGraph.Path`), lets them stand for
+a few seconds and walks on; stuck ones wait and turn away, or are moved on when nobody is
+near. They appear and leave only out of sight; at night few are out and they carry a
+flashlight. Each has a "Sprechen" prompt (`Interactions/Chat`): the person stops, faces
+the player and sets `BarkKey` + `BarkAt`; every client shows the line in its own language
+(`PedestrianController`, a BillboardGui in the PlayerGui). Traffic stops for them.
+
 ## Localization
 
 - `Shared/Localization/de.luau` is the primary table and contains every key; `en.luau`
@@ -484,6 +520,12 @@ active; `StoryService` activates `research` when the game starts.
    flattens forest hills out of the built areas and `Industrial.Build` removes forest
    trees standing in them. The town's invisible east wall has an opening there; the east
    land has its own walls (`WorldLayout.EastBounds`).
+5. Phase 8b adds Pine Street with the school and the hospital (`Layout/PineStreet`) and
+   the forest locations Cedar Lake and the abandoned camp (`Layout/ForestLocations`) the
+   same way: the forest keeps every random draw, but builds no hill where a location is
+   (`WorldLayout.ForestKeepClear`, the hill is drawn and skipped) and the location
+   modules remove the trees inside their shapes afterwards. `TerrainBuilder.Lake` carves
+   the lake as stepped discs of water over a mud bed.
 
 Builders are layered:
 

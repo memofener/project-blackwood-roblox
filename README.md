@@ -6,16 +6,19 @@ disappeared, and the trail leads into the forest, to the power company that runs
 town, and to a research programme nobody is supposed to know about.
 
 > **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1), Phase 5 (combat and
-> enemies), Phase 6 (inventory and quests), Phase 7 (save system) and Phase 8a (weather,
-> vehicles, industrial district, Blackwood Research), version 0.6.0.**
+> enemies), Phase 6 (inventory and quests), Phase 7 (save system), Phase 8a (weather,
+> vehicles, industrial district, Blackwood Research) and Phase 8b (school, hospital,
+> Cedar Lake, the abandoned camp, traffic, pedestrians), version 0.7.0.**
 > The code is complete for these phases and passes the project's static checker. It is
 > written without access to Roblox Studio.
 > - **Tested in Studio (by the user):** the unit tests up to Phase 4 (83 passed),
 >   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad;
 >   from Phase 6 only that the inventory opens with the gamepad and the journal with J.
 > - **Not tested yet:** phone, **almost all of Phase 6**, **all of Phase 7** (saves,
->   the real DataStore) and **all of Phase 8a** (weather, driving, the east of the map,
->   security cameras), including their unit tests.
+>   the real DataStore), **all of Phase 8a** (weather, driving, the east of the map,
+>   security cameras) and **all of Phase 8b** (the new places, traffic, pedestrians),
+>   including their unit tests. The traffic rules were only re-run as a Python copy of
+>   the algorithm.
 >
 > Run the test plan in [docs/TESTING.md](docs/TESTING.md) and see
 > [docs/BUGS.md](docs/BUGS.md).
@@ -23,6 +26,22 @@ town, and to a research programme nobody is supposed to know about.
 The game is **German first, English second**; players pick the language in the settings
 (or "Automatic" from their Roblox locale), and players with different languages can play
 together.
+
+## What is in Phase 8b
+
+| Area | Implemented |
+| --- | --- |
+| Pine Street | A new street south from Main Street to a turning circle, with sidewalks, crosswalks, a stop sign and street lights |
+| Blackwood High School | Main building, gym, football field with bleachers, scoreboard and light masts, flagpole, letter board ("no classes this week"), school buses, parking (outside only, locked) |
+| Northfield County Hospital | Main block with rooftop letters, helipad and beacon, main entrance, emergency department with ambulance bay and ambulance, staff parking, service yard (outside only, locked) |
+| Cedar Lake | Gravel road from Main Street, trailhead with kiosk (Clara's missing poster), vault toilet and trail, a terrain lake with dock and rowboat, a campsite |
+| The abandoned camp | Somebody's hideout deep in the forest: locked trailer, radio mast, lean-to, trip line; reached by a faint path from the logging road (the story comes in Chapter 3) |
+| Traffic | A few cars by time of day on two loops through town and out on Route 9: right-hand traffic, speed limits, stop signs and giving way, stopping for players, vehicles, pedestrians and each other, headlights at night. The server decides, every client draws the same car in the same place |
+| Pedestrians | Townspeople on the sidewalks by day (almost nobody at night): they walk, stop, cross on the crosswalks, and say a line when you talk to them (speech bubble, German or English) |
+
+Placeholders: all new places are blockout geometry, the lake ambience and the car engine
+have no sound, pedestrians are colour-only figures (ASSETS.md). Not tested in Studio
+(BUGS B-001, B-041 to B-046).
 
 ## What is in Phase 8a
 

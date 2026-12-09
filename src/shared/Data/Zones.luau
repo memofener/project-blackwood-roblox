@@ -23,6 +23,7 @@ local logging = WorldLayout.LoggingRoad
 local site = WorldLayout.NorthfieldSite
 local east = WorldLayout.EastBounds
 local research = WorldLayout.ResearchSite.Fence
+local hiddenCamp = WorldLayout.HiddenCamp
 
 return {
 	{
@@ -130,6 +131,54 @@ return {
 		Size = Vector3.new(research.MaxX - research.MinX + 32, 700, research.MaxZ + 30 - (research.MinZ - 16)),
 		Priority = 3,
 		Ambience = "ResearchSite",
+	},
+	-- Phase 8b: Pine Street (school, hospital) and the forest locations
+	{
+		Id = "PineStreet",
+		DisplayName = "zone.pine_street.name",
+		Subtitle = "zone.pine_street.subtitle",
+		Center = Vector3.new(207, 100, 235), -- south of Downtown (X 70..345, Z 100..370)
+		Size = Vector3.new(275, 700, 270),
+		Priority = 1,
+		Ambience = "Downtown",
+	},
+	{
+		Id = "School",
+		DisplayName = "zone.school.name",
+		Subtitle = "zone.school.subtitle",
+		Center = Vector3.new(144, 100, 230), -- buildings, parking lot and field (X 76..212, Z 112..348)
+		Size = Vector3.new(136, 700, 236),
+		Priority = 2,
+		Ambience = "Downtown",
+	},
+	{
+		Id = "Hospital",
+		DisplayName = "zone.hospital.name",
+		Subtitle = "zone.hospital.subtitle",
+		Center = Vector3.new(294, 100, 212), -- X 248..340, Z 116..308
+		Size = Vector3.new(92, 700, 192),
+		Priority = 2,
+		Ambience = "Downtown",
+	},
+	{
+		Id = "CedarLake",
+		DisplayName = "zone.cedar_lake.name",
+		Subtitle = "zone.cedar_lake.subtitle",
+		Center = Vector3.new(-235, 100, -308), -- trailhead, lake and campsite (X -320..-150, Z -440..-176)
+		Size = Vector3.new(170, 700, 264),
+		Priority = 2,
+		Ambience = "Lake",
+		FogAdd = 0.05,
+	},
+	{
+		Id = "HiddenCamp",
+		DisplayName = "zone.hidden_camp.name",
+		Subtitle = "zone.hidden_camp.subtitle",
+		Center = hiddenCamp.Center + Vector3.new(0, 100, 0),
+		Size = Vector3.new(hiddenCamp.Radius * 2 + 16, 700, hiddenCamp.Radius * 2 + 16),
+		Priority = 3,
+		Ambience = "Forest",
+		FogAdd = 0.06,
 	},
 	{
 		Id = "Home",

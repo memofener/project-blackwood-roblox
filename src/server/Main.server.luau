@@ -33,6 +33,8 @@ local modules = {
 	Services.EnemyService,
 	Services.VehicleService,
 	Services.SecurityCameraService,
+	Services.TrafficService,
+	Services.PedestrianService,
 	Services.LobbyService,
 	Services.InteractionService,
 	Services.StoryService,

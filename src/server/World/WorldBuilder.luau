@@ -7,6 +7,9 @@
 	     placement can read the analytic ground height recorded by TerrainBuilder. The east
 	     land (Route 9, industrial district, Blackwood Research; Phase 8a) comes after the
 	     forest: it flattens forest hills out of the district and removes forest trees there.
+	     So do Pine Street (school, hospital) and the forest locations (Cedar Lake, the hidden
+	     camp; Phase 8b): the forest keeps mounds out of the locations without changing its
+	     random numbers, and the locations remove the trees that stand in them.
 	  2. Parts are built into an UNPARENTED folder and parented to Workspace once, at the
 	     end: one replication burst instead of thousands, and CollectionService tag signals
 	     (interactables, lights) fire only when the finished world appears.
@@ -32,6 +35,8 @@ local Forest = require(Layout.Forest)
 local NorthfieldSite = require(Layout.NorthfieldSite)
 local Industrial = require(Layout.Industrial)
 local ResearchSite = require(Layout.ResearchSite)
+local PineStreet = require(Layout.PineStreet)
+local ForestLocations = require(Layout.ForestLocations)
 
 local WorldBuilder = {}
 
@@ -49,6 +54,8 @@ function WorldBuilder.Build(): Folder
 	NorthfieldSite.Terrain()
 	Industrial.Terrain(Random.new(SEED + 7)) -- after Forest: flattens its hills out of the district
 	ResearchSite.Terrain()
+	PineStreet.Terrain() -- Phase 8b: after Forest, like the east land
+	ForestLocations.Terrain()
 	local terrainTime = os.clock() - started
 
 	local world = Instance.new("Folder")
@@ -63,6 +70,8 @@ function WorldBuilder.Build(): Folder
 	NorthfieldSite.Build(world, Random.new(SEED + 6))
 	local _, eastTrees = Industrial.Build(world, Random.new(SEED + 8)) -- after Forest: clears its trees
 	ResearchSite.Build(world, Random.new(SEED + 9))
+	PineStreet.Build(world, Random.new(SEED + 10)) -- after Forest: clears its outskirt trees
+	ForestLocations.Build(world, Random.new(SEED + 11)) -- after Forest: clears trees at the locations
 	treeCount += eastTrees
 	local partCount = Primitives.GetCreatedCount() - before
 

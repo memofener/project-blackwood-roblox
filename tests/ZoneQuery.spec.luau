@@ -64,6 +64,25 @@ return function(t)
 			expect(ZoneQuery.Find(Zones, Vector3.new(WorldLayout.Route9.EndX - 10, 3, 0)).Id).toBe("Route9")
 		end)
 
+		t.it("die neuen Orte liegen in ihren Zonen (Phase 8b)", function()
+			local pine = WorldLayout.PineStreet
+			expect(ZoneQuery.Find(Zones, Vector3.new(pine.X, 3, 200)).Id).toBe("PineStreet")
+			local function center(area): Vector3
+				return Vector3.new((area.MinX + area.MaxX) / 2, 3, (area.MinZ + area.MaxZ) / 2)
+			end
+			expect(ZoneQuery.Find(Zones, center(WorldLayout.School.Building)).Id).toBe("School")
+			expect(ZoneQuery.Find(Zones, center(WorldLayout.School.Field)).Id).toBe("School")
+			expect(ZoneQuery.Find(Zones, center(WorldLayout.Hospital.Building)).Id).toBe("Hospital")
+			expect(ZoneQuery.Find(Zones, center(WorldLayout.Hospital.AmbulanceBay)).Id).toBe("Hospital")
+			local lake = WorldLayout.CedarLake
+			for _, basin in lake.Basins do
+				expect(ZoneQuery.Find(Zones, basin.Center + Vector3.new(0, 3, 0)).Id).toBe("CedarLake")
+			end
+			expect(ZoneQuery.Find(Zones, lake.Campsite.Center + Vector3.new(0, 3, 0)).Id).toBe("CedarLake")
+			expect(ZoneQuery.Find(Zones, center(lake.Trailhead)).Id).toBe("CedarLake")
+			expect(ZoneQuery.Find(Zones, WorldLayout.HiddenCamp.Center + Vector3.new(0, 3, 0)).Id).toBe("HiddenCamp")
+		end)
+
 		t.it("die Lichtung am Turm liegt in der Zone RangerLookout", function()
 			local zone = ZoneQuery.Find(Zones, WorldLayout.RangerLookout.Center + Vector3.new(0, 3, 0))
 			expect(zone.Id).toBe("RangerLookout")

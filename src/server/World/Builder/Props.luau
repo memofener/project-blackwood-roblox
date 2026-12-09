@@ -252,7 +252,7 @@ end
 	its own older copy). The mesh is see-through for guards and cameras (CanQuery off:
 	sight rays pass) but blocks movement. options = { Height (default 8), Color,
 	ClimbBlock (studs: an invisible wall above the fence up to this height, so nobody
-	climbs over from a vehicle roof) }
+	climbs over from a vehicle roof), NoBarbedWire (Phase 8b: school field) }
 ]]
 function Props.ChainLink(parent: Instance, from: Vector3, to: Vector3, options)
 	options = options or {}
@@ -270,9 +270,11 @@ function Props.ChainLink(parent: Instance, from: Vector3, to: Vector3, options)
 	Box(parent, frame * CFrame.new(0, (height - 0.6) / 2 + 0.2, -length / 2), Vector3.new(0.1, height - 0.6, length),
 		M.Metal, steel, { Transparency = 0.62, CanQuery = false, CastShadow = false, Name = "ChainLink" })
 	Box(parent, frame * CFrame.new(0, height - 0.3, -length / 2), Vector3.new(0.18, 0.18, length), M.Metal, steel)
-	for _, y in { height + 0.25, height + 0.7 } do
-		Box(parent, frame * CFrame.new(0, y, -length / 2), Vector3.new(0.06, 0.06, length), M.Metal,
-			rgb(70, 72, 74), { CanCollide = false, CastShadow = false, Name = "BarbedWire" })
+	if not options.NoBarbedWire then
+		for _, y in { height + 0.25, height + 0.7 } do
+			Box(parent, frame * CFrame.new(0, y, -length / 2), Vector3.new(0.06, 0.06, length), M.Metal,
+				rgb(70, 72, 74), { CanCollide = false, CastShadow = false, Name = "BarbedWire" })
+		end
 	end
 	if options.ClimbBlock and options.ClimbBlock > height then
 		local extra = options.ClimbBlock - height
@@ -327,6 +329,242 @@ function Props.BulletinBoard(parent: Instance, base: CFrame, documentId: string)
 		Font = Enum.Font.Gotham, TextColor = rgb(40, 40, 40), Background = rgb(214, 220, 196), Padding = 0.25,
 	})
 	return poster
+end
+
+-- Vehicles and civic props (Phase 8b) -----------------------------------------------------
+
+local GLASS = { Transparency = 0.2, Reflectance = 0.2, CastShadow = false }
+
+-- Side plate with text on its outer face (vehicle lettering). side = -1 left, 1 right.
+local function sidePlate(parent: Instance, base: CFrame, side: number, x: number, y: number, z: number,
+	size: Vector2, text: string, options)
+	local plate = Box(parent, at(base, side * x, y, z), Vector3.new(0.05, size.Y, size.X), M.SmoothPlastic,
+		options.Background, DECOR)
+	Primitives.Sign(plate, if side < 0 then Enum.NormalId.Left else Enum.NormalId.Right, text, options)
+	return plate
+end
+
+-- Yellow school bus, parked. Front = LookVector.
+function Props.SchoolBus(parent: Instance, base: CFrame, district: string?)
+	local model = Primitives.Model(parent, "SchoolBus")
+	local yellow = rgb(222, 166, 34)
+	local black = rgb(24, 24, 26)
+	local width, length = 8, 34
+	local front = -length / 2
+	-- body (z from front + 3 to the back), hood in front of it
+	Box(model, at(base, 0, 5.3, 1.5), Vector3.new(width, 7.4, length - 3), M.SmoothPlastic, yellow)
+	Box(model, at(base, 0, 3.3, front + 1.6), Vector3.new(width - 0.8, 3.2, 3.2), M.SmoothPlastic, yellow)
+	Box(model, at(base, 0, 2.2, front + 0.1), Vector3.new(width - 0.4, 0.9, 0.5), M.Metal, black) -- bumper
+	for _, y in { 2.5, 4.7 } do
+		Box(model, at(base, 0, y, 1.5), Vector3.new(width + 0.1, 0.3, length - 3), M.SmoothPlastic, black, DECOR)
+	end
+	-- window band on both sides and the windshield
+	Box(model, at(base, 0, 7, 2.5), Vector3.new(width + 0.06, 1.9, length - 7), M.Glass, rgb(30, 36, 42), GLASS)
+	Box(model, at(base, 0, 6.9, front + 2.96), Vector3.new(width - 1, 2.4, 0.1), M.Glass, rgb(30, 36, 42), GLASS)
+	local sign = Box(model, at(base, 0, 8.55, front + 2.96), Vector3.new(4.8, 0.8, 0.06), M.SmoothPlastic, yellow,
+		DECOR)
+	Primitives.Sign(sign, Enum.NormalId.Front, "SCHOOL BUS", {
+		Font = Enum.Font.GothamBlack, TextColor = black, Background = yellow,
+	})
+	for _, side in { -1, 1 } do
+		sidePlate(model, base, side, width / 2 + 0.03, 3.6, 2, Vector2.new(16, 0.85),
+			district or "BLACKWOOD SCHOOL DISTRICT", { Font = Enum.Font.GothamBold, TextColor = black, Background = yellow })
+	end
+	-- folded stop arm on the driver's side
+	local arm = Box(model, at(base, -width / 2 - 0.12, 6.2, front + 6), Vector3.new(0.1, 1.6, 1.6), M.SmoothPlastic,
+		rgb(170, 30, 30), DECOR)
+	Primitives.Sign(arm, Enum.NormalId.Left, "STOP", {
+		Font = Enum.Font.GothamBlack, TextColor = rgb(240, 240, 240), Background = rgb(170, 30, 30),
+	})
+	-- warning lamps (off), mirrors, wheels
+	for _, x in { -2.8, 2.8 } do
+		Box(model, at(base, x, 8.7, front + 2.98), Vector3.new(0.8, 0.6, 0.1), M.SmoothPlastic, rgb(170, 120, 40), DECOR)
+		Box(model, at(base, x, 8.7, length / 2 + 0.02), Vector3.new(0.8, 0.6, 0.1), M.SmoothPlastic, rgb(120, 24, 24),
+			DECOR)
+		Box(model, at(base, x * 1.6, 6, front + 1.2), Vector3.new(0.3, 1.4, 0.3), M.Metal, black, DECOR)
+	end
+	for _, x in { -width / 2 + 0.55, width / 2 - 0.55 } do
+		for _, z in { front + 5, length / 2 - 6 } do
+			Primitives.Cylinder(model, at(base, x, 1.6, z), 1.1, 3.2, M.SmoothPlastic, rgb(24, 24, 26))
+		end
+	end
+	return model
+end
+
+-- Box-body ambulance, parked. Front = LookVector.
+function Props.Ambulance(parent: Instance, base: CFrame)
+	local model = Primitives.Model(parent, "Ambulance")
+	local white = rgb(232, 232, 228)
+	local red = rgb(176, 32, 32)
+	Box(model, at(base, 0, 5.1, 3), Vector3.new(7.6, 7, 13), M.SmoothPlastic, white) -- patient box
+	Box(model, at(base, 0, 3.7, -6.2), Vector3.new(7, 4.6, 5.4), M.SmoothPlastic, white) -- cab
+	Box(model, at(base, 0, 2.7, -9.6), Vector3.new(6.8, 2.2, 2.2), M.SmoothPlastic, white) -- hood
+	Box(model, at(base, 0, 5, -6.4), Vector3.new(7.06, 1.7, 4.4), M.Glass, rgb(30, 36, 42), GLASS)
+	Box(model, at(base, 0, 5, -8.93), Vector3.new(6.2, 1.7, 0.1), M.Glass, rgb(30, 36, 42), GLASS)
+	Box(model, at(base, 0, 3.5, 3), Vector3.new(7.66, 0.7, 13), M.SmoothPlastic, red, DECOR) -- stripe
+	Box(model, at(base, 0, 3.5, -6.2), Vector3.new(7.06, 0.5, 5.4), M.SmoothPlastic, red, DECOR)
+	for _, side in { -1, 1 } do
+		sidePlate(model, base, side, 3.83, 6.2, 3, Vector2.new(9, 1.1), "AMBULANCE", {
+			Font = Enum.Font.GothamBlack, TextColor = red, Background = white,
+		})
+	end
+	-- light bar (off) and corner lamps on the box
+	Box(model, at(base, 0, 6.15, -6.2), Vector3.new(5, 0.5, 1), M.SmoothPlastic, red, DECOR)
+	for _, x in { -3.5, 3.5 } do
+		Box(model, at(base, x, 8.4, -3.48), Vector3.new(0.6, 0.6, 0.1), M.SmoothPlastic, red, DECOR)
+		Box(model, at(base, x, 8.4, 9.52), Vector3.new(0.6, 0.6, 0.1), M.SmoothPlastic, red, DECOR)
+		Box(model, at(base, x * 0.75, 2.8, -10.72), Vector3.new(1, 0.5, 0.1), M.SmoothPlastic, rgb(210, 208, 196),
+			DECOR)
+	end
+	local back = Box(model, at(base, 0, 5.4, 9.52), Vector3.new(5.6, 1.1, 0.06), M.SmoothPlastic, white, DECOR)
+	Primitives.Sign(back, Enum.NormalId.Back, "NORTHFIELD COUNTY EMS", {
+		Font = Enum.Font.GothamBold, TextColor = red, Background = white,
+	})
+	for _, x in { -3.3, 3.3 } do
+		for _, z in { -8, 6.5 } do
+			Primitives.Cylinder(model, at(base, x, 1.4, z), 1, 2.8, M.SmoothPlastic, rgb(24, 24, 26))
+		end
+	end
+	return model
+end
+
+-- Aluminium bleachers. LookVector = where the spectators look; rows climb backwards.
+function Props.Bleachers(parent: Instance, base: CFrame, length: number, rows: number)
+	local model = Primitives.Model(parent, "Bleachers")
+	local aluminium = rgb(176, 178, 180)
+	local frame = rgb(96, 98, 100)
+	local rise, run = 1.2, 2.4
+	for row = 0, rows - 1 do
+		local y, z = 1.3 + row * rise, row * run
+		Box(model, at(base, 0, y, z + 0.4), Vector3.new(length, 0.3, 1.3), M.Metal, aluminium) -- seat
+		Box(model, at(base, 0, y - rise / 2, z - 0.7), Vector3.new(length, 0.25, 1), M.Metal, aluminium) -- footboard
+	end
+	local top = 1.3 + (rows - 1) * rise
+	local depth = (rows - 1) * run
+	local count = math.max(2, math.ceil(length / 10) + 1)
+	for index = 0, count - 1 do
+		local x = -length / 2 + 0.4 + (length - 0.8) * index / (count - 1)
+		Box(model, at(base, x, top / 2, depth + 0.8), Vector3.new(0.3, top, 0.3), M.Metal, frame)
+		Primitives.Span(model, base:PointToWorldSpace(Vector3.new(x, 0, -0.6)),
+			base:PointToWorldSpace(Vector3.new(x, top, depth + 0.8)), 0.25, M.Metal, frame)
+		Box(model, at(base, x, top + 1.8, depth + 1.2), Vector3.new(0.2, 3.6, 0.2), M.Metal, frame)
+	end
+	Box(model, at(base, 0, top + 3.5, depth + 1.2), Vector3.new(length, 0.25, 0.25), M.Metal, frame) -- back rail
+	-- invisible back guard: nobody falls off the top row
+	Box(model, at(base, 0, top + 2, depth + 1.3), Vector3.new(length, 4, 0.3), M.SmoothPlastic, frame,
+		{ Transparency = 1, CastShadow = false, CanQuery = false, Name = "RailGuard" })
+	return model
+end
+
+function Props.Flagpole(parent: Instance, bottom: Vector3, height: number, flagColor: Color3)
+	local model = Primitives.Model(parent, "Flagpole")
+	Box(model, CFrame.new(bottom + Vector3.new(0, 0.3, 0)), Vector3.new(3, 0.6, 3), M.Concrete, rgb(150, 148, 142))
+	Primitives.Post(model, bottom, height, 0.4, M.Metal, rgb(176, 176, 176))
+	Primitives.Ball(model, bottom + Vector3.new(0, height + 0.25, 0), 0.6, M.Metal, rgb(196, 170, 90))
+	Box(model, CFrame.new(bottom + Vector3.new(2.6, height - 2.5, 0)), Vector3.new(5, 3, 0.1), M.Fabric, flagColor,
+		{ CanCollide = false, CastShadow = false })
+	return model
+end
+
+-- Wooden picnic table with benches. LookVector = along the table.
+function Props.PicnicTable(parent: Instance, base: CFrame)
+	local model = Primitives.Model(parent, "PicnicTable")
+	local wood = rgb(120, 92, 64)
+	Box(model, at(base, 0, 2.6, 0), Vector3.new(2.8, 0.25, 6), M.WoodPlanks, wood)
+	for _, x in { -2.3, 2.3 } do
+		Box(model, at(base, x, 1.5, 0), Vector3.new(1, 0.2, 6), M.WoodPlanks, wood)
+	end
+	for _, z in { -2.2, 2.2 } do
+		Box(model, at(base, 0, 1.3, z), Vector3.new(0.3, 2.6, 0.3), M.Wood, wood)
+		Box(model, at(base, 0, 1.4, z), Vector3.new(5.4, 0.2, 0.3), M.Wood, wood)
+	end
+	return model
+end
+
+-- Stone fire ring with ash and charred wood. `cold`: no embers.
+function Props.FireRing(parent: Instance, center: Vector3, rng: Random, cold: boolean?)
+	local model = Primitives.Model(parent, "FireRing")
+	Box(model, CFrame.new(center + Vector3.new(0, 0.05, 0)), Vector3.new(3.4, 0.1, 3.4), M.Slate, rgb(46, 44, 42),
+		{ CanCollide = false })
+	for index = 0, 9 do
+		local angle = index / 10 * math.pi * 2
+		local position = center + Vector3.new(math.cos(angle) * 2.1, 0.35, math.sin(angle) * 2.1)
+		Box(model, CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			Vector3.new(rng:NextNumber(0.8, 1.2), 0.7, rng:NextNumber(0.7, 1)), M.Slate, rgb(110, 106, 100))
+	end
+	for index = 0, 2 do
+		local angle = index / 3 * math.pi * 2 + 0.4
+		local from = center + Vector3.new(math.cos(angle) * 1.2, 0.2, math.sin(angle) * 1.2)
+		Primitives.Span(model, from, center + Vector3.new(0, 0.6, 0), 0.35, M.Wood, rgb(34, 28, 24),
+			{ CanCollide = false })
+	end
+	if not cold then
+		local ember = Box(model, CFrame.new(center + Vector3.new(0, 0.15, 0)), Vector3.new(1, 0.1, 1), M.Neon,
+			rgb(150, 50, 20), { CanCollide = false, CastShadow = false })
+		Primitives.Light(ember, "PointLight", { Brightness = 0.6, Range = 7, Color = rgb(255, 120, 60) })
+	end
+	return model
+end
+
+-- Ridge tent. LookVector = the entrance.
+function Props.Tent(parent: Instance, base: CFrame, color: Color3)
+	local model = Primitives.Model(parent, "Tent")
+	local width, length, height = 6, 7, 4
+	for _, side in { -1, 1 } do
+		-- one roof half: a wedge (slope towards its local -Z) turned so the slope faces outward
+		Primitives.Wedge(model, at(base, side * width / 4, height / 2, 0) * CFrame.Angles(0, -side * math.pi / 2, 0),
+			Vector3.new(length, height, width / 2), M.Fabric, color)
+	end
+	Box(model, at(base, 0, 0.05, 0), Vector3.new(width, 0.1, length), M.Fabric, rgb(50, 54, 50), { CanCollide = false })
+	local flap = Box(model, at(base, 0, height * 0.35, -length / 2 - 0.02), Vector3.new(1.6, height * 0.7, 0.05),
+		M.Fabric, rgb(30, 32, 30), DECOR)
+	flap.Name = "Entrance"
+	return model
+end
+
+-- Old travel trailer on blocks. LookVector = the door side.
+-- options = { Color, LockedMessage, ObjectText }
+function Props.TravelTrailer(parent: Instance, base: CFrame, options)
+	local model = Primitives.Model(parent, "TravelTrailer")
+	local shell = options.Color or rgb(208, 200, 180)
+	local trim = rgb(110, 74, 48)
+	local length, width, height = 22, 8, 8
+	-- body: length along local X (the door is in the long side facing LookVector)
+	Box(model, at(base, 0, 1.2 + height / 2, width / 2), Vector3.new(length, height, width), M.SmoothPlastic, shell)
+	for _, side in { -1, 1 } do
+		Primitives.Ellipsoid(model, at(base, side * length / 2, 1.2 + height / 2, width / 2),
+			Vector3.new(4, height, width), M.SmoothPlastic, shell)
+	end
+	Box(model, at(base, 0, 1.2 + height * 0.45, -0.03), Vector3.new(length, 1.1, 0.1), M.SmoothPlastic, trim, DECOR)
+	for _, x in { -6.5, 5.5 } do
+		Box(model, at(base, x, 6.4, -0.04), Vector3.new(3.4, 2, 0.1), M.Glass, rgb(26, 28, 30), GLASS)
+	end
+	local door = Interactive.Door(model, at(base, -1.6, 1.2 + 3.4, -0.25), 2.8, 6.8, {
+		Locked = true,
+		LockedMessage = options.LockedMessage,
+		ObjectText = options.ObjectText,
+		Color = rgb(186, 178, 160),
+		Material = M.SmoothPlastic,
+	})
+	door.Name = "TrailerDoor"
+	Box(model, at(base, -1.6, 0.6, -1.2), Vector3.new(3, 1.2, 1.8), M.Concrete, rgb(120, 118, 112)) -- step block
+	-- hitch, propane bottles, wheels and the blocks it stands on
+	Primitives.Span(model, base:PointToWorldSpace(Vector3.new(-length / 2 - 2, 1.4, width / 2 - 1.5)),
+		base:PointToWorldSpace(Vector3.new(-length / 2 - 5.5, 1.2, width / 2)), 0.35, M.Metal, rgb(50, 50, 52))
+	Primitives.Span(model, base:PointToWorldSpace(Vector3.new(-length / 2 - 2, 1.4, width / 2 + 1.5)),
+		base:PointToWorldSpace(Vector3.new(-length / 2 - 5.5, 1.2, width / 2)), 0.35, M.Metal, rgb(50, 50, 52))
+	for _, z in { width / 2 - 0.9, width / 2 + 0.9 } do
+		Primitives.Post(model, base:PointToWorldSpace(Vector3.new(-length / 2 - 3, 1.5, z)), 2.2, 1.4, M.Metal,
+			rgb(196, 196, 190))
+	end
+	for _, z in { 0.6, width - 0.6 } do
+		Primitives.Cylinder(model, at(base, 1, 1.2, z) * CFrame.Angles(0, math.pi / 2, 0), 0.8, 2.4,
+			M.SmoothPlastic, rgb(24, 24, 26))
+	end
+	for _, x in { -length / 2 + 2, length / 2 - 2 } do
+		Box(model, at(base, x, 0.6, width / 2), Vector3.new(1.6, 1.2, width - 1), M.Concrete, rgb(110, 108, 102))
+	end
+	return model
 end
 
 -- Interiors ------------------------------------------------------------------------------

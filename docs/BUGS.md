@@ -5,7 +5,7 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Phases 6 to 8a not tested in Roblox Studio; phone not tested at all
+### B-001 Phases 6 to 8b not tested in Roblox Studio; phone not tested at all
 
 - **Severity:** blocker for marking Milestone 1 and Phases 4 to 7 done.
 - **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Playtests by
@@ -21,12 +21,86 @@ actual behaviour, and the place file or commit.
   vehicles, Route 9, industrial district, Blackwood Research, security cameras) has not
   run at all**, nor its unit tests (`WeatherMath.spec`, `VehicleMath.spec`,
   `SecurityCameraMath.spec` and the new cases in `Perception`, `DataConsistency`,
-  `ZoneQuery`).
+  `ZoneQuery`). **Phase 8b (Pine Street, school, hospital, Cedar Lake, the abandoned camp,
+  traffic, pedestrians) has not run at all**, nor its unit tests (`TrafficMath.spec`,
+  `WalkGraph.spec` and the new cases in `Forest`, `DataConsistency`, `ZoneQuery`). The
+  traffic logic was only re-run as a Python copy of the algorithm (B-041).
 - **Description:** The project is written without access to Studio or Rojo. Runtime API
   mistakes, layout problems and tuning issues are expected on the first Phase 6
   playtest, especially in the inventory tab, the use bar, dropped items and the new site
   office.
-- **Action:** run the Phase 6, 7 and 8a parts of docs/TESTING.md and log results here.
+- **Action:** run the Phase 6, 7, 8a and 8b parts of docs/TESTING.md and log results here.
+
+### B-041 Traffic: only the algorithm was checked, outside Roblox
+
+- **Severity:** high until tested.
+- **Description:** TrafficService and TrafficController have not run. The driving rules
+  were re-written in Python (`TrafficMath` and the service's decide/stop/give-way/deadlock
+  logic, both town routes) and simulated for 15 game minutes with 4 and 8 cars: no two
+  cars closer than 10 studs (centre to centre, the opposite lanes), every stop sign
+  honoured, no deadlock. That copy is not the Luau code; typos, Roblox API mistakes and
+  everything visual (models, lights, the depot, streaming) are untested.
+- **To check:** TESTING.md, Phase 8b, "Verkehr".
+
+### B-042 Traffic: what the cars do not do
+
+- **Severity:** medium (known limits of the first version).
+- **Description:**
+  - On the server the car models stand at a depot 400 studs below the map; only the
+    clients move them. So guards, security cameras and anything else that casts rays on
+    the server do not see traffic cars, and a player's car collides with a traffic car
+    only where the driver's own client draws it.
+  - Cars give way at the two stop signs and before turning left into Maple Street. Main
+    Street traffic does not give way to a player who drives out of a side street, it just
+    stops when something is in its lane.
+  - Where routes cross, two cars that block each other wait 6 s, then one of them drives
+    on through the other for up to 3 s (rare; the Python run never needed it).
+  - A car that stands for 40 s (a vehicle left across the road) is removed once nobody
+    is within about 100 studs.
+  - No engine sound (no asset yet), wheels do not turn, no indicators or brake lights.
+  - Cars appear at least 170 studs from every player; on a clear day down a straight
+    street that may still be visible.
+- **Action:** after the first playtest decide which of these matter.
+
+### B-043 Pedestrians: walking and rigs untested
+
+- **Severity:** medium.
+- **Description:** Pedestrians walk on straight lines down the middle of the sidewalks.
+  Street furniture is placed off those lines as far as the layout code shows, but a sign
+  or a bench might still be in the way; a stuck pedestrian waits, then turns away (or is
+  moved on if no player is within 60 studs). Their bodies come from
+  `Players:CreateHumanoidModelFromDescription` like the NPCs (block figures if that
+  fails) and use the default animation IDs (B-010). Talking gives one random line in a
+  speech bubble; there is no voice.
+- **To check:** TESTING.md, Phase 8b, "Passanten".
+
+### B-044 Cedar Lake: terrain water not seen yet
+
+- **Severity:** medium (visual).
+- **Description:** The lake is carved as four stepped discs of terrain water over a mud
+  bed (`TerrainBuilder.Lake`). Whether `FillCylinder` with water gives a clean surface at
+  Y -1.5, a sensible shore and no holes where the two basins overlap could not be seen.
+  The dock deck (Y 1.1) and the rowboat assume that water level.
+- **Action:** look at it in Studio; adjust `CedarLake.Depth` or the step radii.
+
+### B-045 Pine Street, school and hospital: flattened ground
+
+- **Severity:** low (visual).
+- **Description:** Like the east land (B-039) the new areas south of Main Street flatten
+  the terrain in their rectangles. A forest or yard hill that reaches into one is cut off
+  with a vertical face. The new forest locations take trees out after the forest is built
+  and suppress hills where they would be (`WorldLayout.ForestKeepClear`), so every other
+  tree and hill stays where it was.
+- **Action:** walk round the school field and the hospital's service yard in Studio.
+
+### B-046 New places are exteriors only
+
+- **Severity:** design (expected).
+- **Description:** The school, the gym, the hospital (main entrance and emergency), the
+  vault toilet at the trailhead and the trailer in the abandoned camp are locked and say
+  why. Their insides and their story come with the chapters that use them (Phase 9: the
+  camp is Dawes' hideout in Chapter 3).
+- **Action:** Phase 9.
 
 ### B-034 Vehicle drive and steering directions are assumptions
 
@@ -408,6 +482,27 @@ actual behaviour, and the place file or commit.
   `MovementController` disabled the PlayerModule controls in the main menu, and
   `Disable()` calls `Player:Move` although no character exists yet. The block is now applied
   only while a character exists and again when a character is added.
+
+## Fixed in Phase 8b (found by review, the Python re-run or the static checker, before any playtest)
+
+- Traffic: the route round Pine Street's turning circle went the wrong way round the
+  circle, so cars would have come out on the west side heading into oncoming traffic. It
+  is now a "light bulb" loop with tangential joins.
+- Traffic: on curves built from short segments a car could "see" the car just behind it
+  as an obstacle ahead (the point was clamped onto the next segment), so two following
+  cars could have stopped each other for good. Points before a segment's start are now
+  left to the segment before.
+- Pedestrians could have chosen a point in the middle of a crosswalk as their place to
+  stand. Only sidewalk points are destinations now (`Walkways.Spots`).
+- A passer-by's line talked about Ethan being missing, but nobody knows that yet when the
+  game starts (STORY_BIBLE). It is about Clara now.
+- Parking stalls were half as deep as the cars; stalls are 18 studs deep, and the
+  hospital's stalls stop short of its exit drive.
+- Street lights stood in driveways and lamps in a parking aisle; the hospital's roof unit
+  stood on the helipad (`NoRoofUnit`); the tents' roof wedges faced the wrong way; in the
+  abandoned camp the clothes line, the jerry cans and the antenna wire went through the
+  trailer; the dock posts came up through the deck; the camp was close enough to the
+  north edge hills that one would have had to go. All moved.
 
 ## Fixed in Phase 8a (found by review or the static checker, before any playtest)
 

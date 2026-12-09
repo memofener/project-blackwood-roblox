@@ -240,6 +240,134 @@ WorldLayout.ResearchSite = {
 	},
 }
 
+--[[ South side and forest locations (Phase 8b) -------------------------------------------
+	Pine Street leaves Main Street opposite the logging road and runs south to a turning
+	circle: Blackwood High School on its west side, the county hospital on its east side
+	(Layout/PineStreet). In the forest: Cedar Lake with its trailhead, reached by a gravel road
+	from Main Street's west end, and an abandoned camp west of the Northfield fence
+	(Layout/ForestLocations). Rectangles: MinZ is the north side.
+]]
+
+WorldLayout.PineStreet = {
+	X = 230,
+	StartZ = 18, -- joins Main Street's road edge
+	EndZ = 330, -- centre of the turning circle
+	RoadHalfWidth = 10,
+	SidewalkWidth = 8,
+	TurnRadius = 22, -- asphalt radius of the turning circle (sidewalk ring outside it)
+}
+
+WorldLayout.School = {
+	-- main building: the front faces Pine Street (east), the facade is at MaxX
+	Building = { MinX = 150, MaxX = 194, MinZ = 160, MaxZ = 268, Height = 22 },
+	-- gymnasium behind the north half; its doors face the parking lot (north)
+	Gym = { MinX = 104, MaxX = 150, MinZ = 160, MaxZ = 204, Height = 28 },
+	ParkingLot = { MinX = 120, MaxX = 204, MinZ = 116, MaxZ = 156 },
+	Field = { MinX = 84, MaxX = 140, MinZ = 216, MaxZ = 330 },
+}
+
+WorldLayout.Hospital = {
+	-- main block: the front faces Pine Street (west), the facade is at MinX
+	Building = { MinX = 290, MaxX = 334, MinZ = 176, MaxZ = 272, Height = 34 },
+	-- emergency department north of it; its doors face the ambulance bay (north)
+	Emergency = { MinX = 294, MaxX = 332, MinZ = 144, MaxZ = 176, Height = 14 },
+	AmbulanceBay = { MinX = 296, MaxX = 330, MinZ = 124, MaxZ = 144 },
+	ParkingLot = { MinX = 250, MaxX = 284, MinZ = 150, MaxZ = 300 },
+	ServiceYard = { MinX = 292, MaxX = 334, MinZ = 276, MaxZ = 304 },
+	EmergencyDriveZ = 130, -- the drive from Pine Street to the ambulance bay
+}
+
+WorldLayout.CedarLake = {
+	-- two overlapping basins make the shore irregular
+	Basins = {
+		{ Center = Vector3.new(-250, 0, -365), Radius = 48 },
+		{ Center = Vector3.new(-216, 0, -398), Radius = 30 },
+	},
+	Depth = 10,
+	-- Cedar Lake Road: gravel, from Main Street's north sidewalk to the trailhead
+	Road = { X = -258, FromZ = -32, ToZ = -180, Width = 12 },
+	Trailhead = { MinX = -282, MaxX = -234, MinZ = -214, MaxZ = -180 },
+	-- footpath from the trailhead to the dock on the south shore
+	Trail = {
+		Vector3.new(-258, 0, -214),
+		Vector3.new(-263, 0, -250),
+		Vector3.new(-253, 0, -288),
+		Vector3.new(-250, 0, -312),
+	},
+	TrailWidth = 5,
+	Dock = { Shore = Vector3.new(-250, 0, -314), Length = 26 }, -- reaches north into the water
+	Campsite = { Center = Vector3.new(-170, 0, -350), Radius = 18 },
+}
+
+-- Somebody has been living rough here (Dawes' hideout in Chapter 3; Phase 8b builds it
+-- empty). A faint path leads from the logging road, south of the Northfield fence.
+WorldLayout.HiddenCamp = {
+	Center = Vector3.new(-24, 0, -596),
+	Radius = 22,
+	Path = {
+		Vector3.new(222, 0, -480),
+		Vector3.new(140, 0, -520),
+		Vector3.new(50, 0, -548),
+		Vector3.new(-8, 0, -580),
+	},
+	PathWidth = 3,
+}
+
+-- Areas the forest generator keeps free of mounds (Layout/Forest) and the forest locations
+-- clear of trees (Layout/ForestLocations). Circle: Center, Radius. Segment: From, To,
+-- HalfWidth. Rect: MinX, MaxX, MinZ, MaxZ.
+function WorldLayout.ForestKeepClear(): { any }
+	local lake = WorldLayout.CedarLake
+	local camp = WorldLayout.HiddenCamp
+	local list = {}
+	for _, basin in lake.Basins do
+		table.insert(list, { Kind = "Circle", Center = basin.Center, Radius = basin.Radius + 14 })
+	end
+	table.insert(list, { Kind = "Circle", Center = lake.Campsite.Center, Radius = lake.Campsite.Radius + 4 })
+	table.insert(list, {
+		Kind = "Segment",
+		From = Vector3.new(lake.Road.X, 0, lake.Road.FromZ),
+		To = Vector3.new(lake.Road.X, 0, lake.Road.ToZ),
+		HalfWidth = lake.Road.Width / 2 + 3,
+	})
+	local head = lake.Trailhead
+	table.insert(list, {
+		Kind = "Rect", MinX = head.MinX - 4, MaxX = head.MaxX + 4, MinZ = head.MinZ - 4, MaxZ = head.MaxZ + 4,
+	})
+	for index = 1, #lake.Trail - 1 do
+		table.insert(list, { Kind = "Segment", From = lake.Trail[index], To = lake.Trail[index + 1],
+			HalfWidth = lake.TrailWidth / 2 + 2 })
+	end
+	table.insert(list, { Kind = "Circle", Center = camp.Center, Radius = camp.Radius + 4 })
+	for index = 1, #camp.Path - 1 do
+		table.insert(list, { Kind = "Segment", From = camp.Path[index], To = camp.Path[index + 1],
+			HalfWidth = camp.PathWidth / 2 + 1 })
+	end
+	return list
+end
+
+-- Horizontal distance from (x, z) to one ForestKeepClear shape (0 inside it).
+function WorldLayout.DistanceToShape(shape, x: number, z: number): number
+	if shape.Kind == "Circle" then
+		local dx, dz = x - shape.Center.X, z - shape.Center.Z
+		return math.max(0, math.sqrt(dx * dx + dz * dz) - shape.Radius)
+	elseif shape.Kind == "Segment" then
+		local a, b = shape.From, shape.To
+		local abx, abz = b.X - a.X, b.Z - a.Z
+		local length2 = abx * abx + abz * abz
+		local t = 0
+		if length2 > 0 then
+			t = math.clamp(((x - a.X) * abx + (z - a.Z) * abz) / length2, 0, 1)
+		end
+		local dx, dz = x - (a.X + abx * t), z - (a.Z + abz * t)
+		return math.max(0, math.sqrt(dx * dx + dz * dz) - shape.HalfWidth)
+	end
+	local cx = math.clamp(x, shape.MinX, shape.MaxX)
+	local cz = math.clamp(z, shape.MinZ, shape.MaxZ)
+	local dx, dz = x - cx, z - cz
+	return math.sqrt(dx * dx + dz * dz)
+end
+
 -- Drivable vehicles (VehicleService). Position = ground level under the vehicle's
 -- centre, Facing = its front. Type = Config/Vehicles Types.
 WorldLayout.Vehicles = {

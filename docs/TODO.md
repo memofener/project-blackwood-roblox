@@ -86,10 +86,24 @@
 - [ ] Vehicle mesh and suspension (B-035).
 - [ ] Interiors for the sawmill, warehouses and signal box if a chapter needs them.
 
-## Next: Phase 8b (hospital, school, more forest, traffic)
+## Phase 8b follow-ups (Pine Street, school, hospital, forest locations, traffic, pedestrians)
 
-- [ ] Hospital and school exteriors, more forest locations.
-- [ ] Pedestrians and traffic where appropriate.
+- [x] Pine Street with Blackwood High School and Northfield County Hospital (outside,
+      code complete, untested).
+- [x] Cedar Lake (road, trailhead, lake, dock, campsite) and the abandoned camp
+      (untested).
+- [x] Traffic on two loops with stop signs and give-way, pedestrians with speech bubbles
+      (untested; the traffic rules were re-run in Python only, B-041).
+- [ ] Studio test of everything above (TESTING.md, Phase 8b), with 2 clients for the
+      traffic sync.
+- [ ] Look at the lake water and the flattened edges (B-044, B-045).
+- [ ] Decide on the traffic limits in B-042 (guards' view, yielding to players).
+- [ ] Lake ambience, car engine, pedestrian footsteps and voices (ASSETS.md).
+
+## Next: Phase 9 (remaining story)
+
+- [ ] The Underground Facility and the inside of Blackwood Research (Chapter 4).
+- [ ] Chapters 2 to 6; Dawes in the abandoned camp (Chapter 3).
 - [ ] Server position correction once there is playtest data (BUGS B-002, B-004).
 - [ ] B-013: add players to a running party conversation when their personal one ends.
 

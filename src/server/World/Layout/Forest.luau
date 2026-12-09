@@ -155,9 +155,26 @@ local function moundAllowed(x: number, z: number, radius: number, sink: number):
 	return true
 end
 
+-- Forest locations (Phase 8b: Cedar Lake, its road and trailhead, the hidden camp).
+local KEEP_CLEAR = WorldLayout.ForestKeepClear()
+
+local function touchesLocation(x: number, z: number, radius: number): boolean
+	for _, shape in KEEP_CLEAR do
+		if WorldLayout.DistanceToShape(shape, x, z) < radius then
+			return true
+		end
+	end
+	return false
+end
+
 local function mound(x: number, z: number, radius: number, sink: number, material: Enum.Material): boolean
 	if not moundAllowed(x, z, radius, sink) then
 		return false
+	end
+	if touchesLocation(x, z, footprint(radius, sink) + 4) then
+		-- counted as placed but not built: every later random number stays the same, so
+		-- the rest of the forest keeps its shape (the locations came after it, Phase 8b)
+		return true
 	end
 	TerrainBuilder.Mound(Vector3.new(x, 0, z), radius, sink, material)
 	return true

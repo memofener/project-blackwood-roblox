@@ -19,6 +19,8 @@ Constants.Tags = {
 	Enemy = "Enemy", -- enemy models (client draws health bars and alert icons)
 	Vehicle = "Vehicle", -- drivable vehicle models (Phase 8a, VehicleService)
 	SecurityCamera = "SecurityCamera", -- Blackwood Research cameras (Phase 8a)
+	TrafficCar = "TrafficCar", -- cars driving round town (Phase 8b, TrafficService)
+	Pedestrian = "Pedestrian", -- townspeople walking the sidewalks (Phase 8b, PedestrianService)
 }
 
 Constants.Attributes = {
@@ -83,6 +85,12 @@ Constants.Attributes = {
 	CameraPeriod = "CameraPeriod", -- seconds for one sweep back and forth
 	CameraPhase = "CameraPhase", -- 0..1 offset so neighbouring cameras do not move in step
 	CameraPitch = "CameraPitch", -- degrees, negative looks down
+
+	-- Town life (model attributes, Phase 8b)
+	TrafficRoute = "TrafficRoute", -- Data/TrafficRoutes id the car drives on
+	TrafficPlan = "TrafficPlan", -- encoded motion plan (TrafficMath.EncodePlan)
+	BarkKey = "BarkKey", -- localization key of what a pedestrian just said
+	BarkAt = "BarkAt", -- server time when it was said
 
 	-- Interactables
 	InteractionType = "InteractionType",
@@ -164,6 +172,8 @@ Constants.Names = {
 	CutsceneFocus = "CutsceneFocus",
 	Enemies = "Enemies",
 	Vehicles = "Vehicles", -- Workspace folder of the drivable vehicles (Phase 8a)
+	Traffic = "Traffic", -- Workspace folder of the traffic cars (Phase 8b)
+	Pedestrians = "Pedestrians", -- Workspace folder of the pedestrians (Phase 8b)
 }
 
 return Constants

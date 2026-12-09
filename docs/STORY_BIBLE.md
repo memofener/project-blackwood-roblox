@@ -43,6 +43,27 @@ story eventually explains. Violence is never played for fun.
   campus off Route 9, officially a grid research site. Gate checkpoint with a guard,
   perimeter patrols, sweeping cameras, the main building, Lab B and a radio mast whose
   red light can be seen from town. Everything is locked; the way in belongs to Chapter 4.
+- **Pine Street (built in Phase 8b, outside only):** a dead-end street south from Main
+  Street with a turning circle. On the west side **Blackwood High School** (home of the
+  Timberwolves; the letter board says "NO CLASSES THIS WEEK / POWER OUTAGES / STAY SAFE"),
+  its gym, the football field and two school buses. On the east side **Northfield County
+  Hospital**, where Laura Miller works nights: main entrance, emergency department with
+  an ambulance bay, a helipad on the roof, staff parking. Locked from outside.
+- **Cedar Lake (built in Phase 8b):** a gravel road leaves Main Street at the west end of
+  town ("DAY USE ONLY / GATE CLOSES AT DUSK"). At the trailhead: an information kiosk with
+  Clara's missing poster on its board (she was last seen here), a vault toilet and the
+  trail to the dock on the south shore, where a rowboat is tied up. A campsite (site 3)
+  lies on the east shore.
+- **The abandoned camp (built empty in Phase 8b):** deep in the forest, south-west of the
+  Northfield fence, reached by a faint path from the logging road marked with orange
+  flagging tape. A locked travel trailer with a home-made radio mast, a tarp lean-to, a
+  clothes line, jerry cans, a tin-can trip line and a "PRIVATE / KEEP OUT" sign. Somebody
+  has been living here for weeks: this is where the party finds Dawes in Chapter 3.
+- **Townspeople (Phase 8b):** a few passers-by on the sidewalks by day, almost nobody after
+  dark, and a little traffic. What they say reflects the town's mood: the blackouts, the
+  static on the radio, the washed-out bridge, the research people, the Reyes girl, "stay
+  out of the woods". **Nobody in town knows yet that Ethan is missing** when the game
+  starts.
 - **Underground facility:** beneath the ridge north of the lookout (Phase 9, Chapter 4).
 
 ## Timeline

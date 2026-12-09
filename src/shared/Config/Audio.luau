@@ -78,6 +78,7 @@ return {
 		NorthfieldSite = { SoundId = "", Volume = 0.55 },
 		Industrial = { SoundId = "", Volume = 0.5 },
 		ResearchSite = { SoundId = "", Volume = 0.5 },
+		Lake = { SoundId = "", Volume = 0.5 }, -- Cedar Lake (Phase 8b)
 		Interior = { SoundId = "", Volume = 0.35 },
 	},
 

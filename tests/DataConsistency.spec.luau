@@ -30,6 +30,7 @@ local InventoryConfig = require(Shared.Config.Inventory)
 local SaveConfig = require(Shared.Config.Save)
 local SecurityConfig = require(Shared.Config.Security)
 local VehiclesConfig = require(Shared.Config.Vehicles)
+local PedestrianConfig = require(Shared.Config.Pedestrians)
 local InventoryModel = require(Shared.Modules.InventoryModel)
 local Constants = require(Shared.Constants)
 local Localization = require(Shared.Localization)
@@ -686,6 +687,65 @@ return function(t)
 				expect(warehouse.Center.Z - warehouse.Size.Y / 2).toBeGreaterThan(edge)
 			end
 			expect(fence.MaxZ).toBeLessThan(-edge)
+		end)
+	end)
+
+	t.describe("Pine Street, Schule, Krankenhaus und Passanten (Phase 8b)", function()
+		local pine = WorldLayout.PineStreet
+		local school = WorldLayout.School
+		local hospital = WorldLayout.Hospital
+		local main = WorldLayout.MainStreet
+		local westEdge = pine.X - pine.RoadHalfWidth - pine.SidewalkWidth
+		local eastEdge = pine.X + pine.RoadHalfWidth + pine.SidewalkWidth
+
+		t.it("die Pine Street beginnt an der Main Street und endet in der Stadt", function()
+			expect(pine.StartZ).toBe(main.RoadHalfWidth)
+			expect(pine.EndZ + pine.TurnRadius + pine.SidewalkWidth).toBeLessThan(WorldLayout.Bounds.MaxZ - 60)
+			expect(eastEdge).toBeLessThan(WorldLayout.Bounds.MaxX)
+		end)
+		t.it("Schule und Krankenhaus stehen neben der Straße, nicht auf Fahrbahn oder Gehweg", function()
+			for _, area in { school.Building, school.Gym, school.ParkingLot, school.Field } do
+				expect(area.MaxX <= westEdge).toBe(true)
+			end
+			for _, area in { hospital.Building, hospital.Emergency, hospital.AmbulanceBay, hospital.ParkingLot,
+				hospital.ServiceYard } do
+				expect(area.MinX >= eastEdge).toBe(true)
+				expect(area.MaxX).toBeLessThan(WorldLayout.Bounds.MaxX - 60)
+			end
+		end)
+		t.it("die Teile von Schule und Krankenhaus überschneiden sich nicht", function()
+			local function overlap(a, b): boolean
+				return a.MinX < b.MaxX and b.MinX < a.MaxX and a.MinZ < b.MaxZ and b.MinZ < a.MaxZ
+			end
+			local schoolParts = { school.Building, school.Gym, school.ParkingLot, school.Field }
+			local hospitalParts = { hospital.Building, hospital.Emergency, hospital.AmbulanceBay, hospital.ServiceYard,
+				hospital.ParkingLot }
+			for _, parts in { schoolParts, hospitalParts } do
+				for i = 1, #parts do
+					for j = i + 1, #parts do
+						expect(overlap(parts[i], parts[j])).toBe(false)
+					end
+				end
+			end
+		end)
+		t.it("Passanten haben übersetzte Sätze und sinnvolle Werte", function()
+			expect(isKey("npc.passerby")).toBe(true)
+			expect(#PedestrianConfig.Barks).toBeGreaterThan(3)
+			for _, key in PedestrianConfig.Barks do
+				expect(isKey(key)).toBe(true)
+			end
+			expect(PedestrianConfig.WalkSpeed.Min > 0 and PedestrianConfig.WalkSpeed.Min <= PedestrianConfig.WalkSpeed.Max)
+				.toBe(true)
+			expect(PedestrianConfig.IdleTime.Min <= PedestrianConfig.IdleTime.Max).toBe(true)
+			expect(#PedestrianConfig.Skin * #PedestrianConfig.Tops * #PedestrianConfig.Bottoms).toBeGreaterThan(0)
+			for _, band in PedestrianConfig.Density do
+				expect(band.Count >= 0).toBe(true)
+			end
+		end)
+		t.it("die Interaktionen für Passanten und Autos-Ordner sind vorhanden", function()
+			local interactions = ServerScriptService:WaitForChild("Server"):WaitForChild("Interactions")
+			expect(interactions:FindFirstChild("Chat") ~= nil).toBe(true)
+			expect(Constants.Names.Traffic ~= Constants.Names.Pedestrians).toBe(true)
 		end)
 	end)
 

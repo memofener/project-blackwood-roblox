@@ -177,8 +177,24 @@ the server decides whether the player has the item and may use it now.
   (`SaveDataSync`). Keybinds are not saved yet: nothing can change them without the
   rebinding menu.
 
-## Known limitations (Milestone 1, Phases 4 to 8a)
+## Traffic and pedestrians (Phase 8b)
 
+- **Traffic** is decided on the server only. Each car's motion is a small plan (start
+  time, distance, speed, acceleration) in a model attribute; every client computes the
+  car's position from it and the shared server clock (`workspace:GetServerTimeNow()`), so
+  all players see the same car in the same place, and a late joiner gets the current
+  plans with the models (Persistent streaming). Players never own a traffic car.
+- Cars stop for every player in their lane, for player-driven vehicles, pedestrians,
+  NPCs and enemies; they appear and vanish only far from **every** player.
+- **Pedestrians** are server-owned humanoids (like the NPCs). Talking to one is a normal
+  interaction: the line appears for everybody nearby, each in their own language.
+
+## Known limitations (Milestone 1, Phases 4 to 8b)
+
+- **Phase 8b untested.** Traffic and pedestrians have not run with several clients. The
+  cars' smoothness depends on the clients' server clock; a client whose clock jumps would
+  see a car jump (B-041). On the server the traffic cars stand at a depot, so physics
+  between a player's car and a traffic car happens only on the driver's client (B-042).
 - **Phase 8a untested.** Weather, vehicles (especially ownership hand-over between
   drivers, passengers on other clients, and a driver leaving the game while driving) and
   the security cameras have not run with several clients. A driver with a slow

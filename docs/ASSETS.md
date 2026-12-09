@@ -52,6 +52,9 @@ are licensed to use (Roblox-uploaded or Creator Store, with distribution allowed
 | CameraSpotted, CameraAlarm (Phase 8a) | A short electronic double beep; a siren or klaxon of 2–3 s, positional at the camera |
 | Ambience: Industrial (Phase 8a) | Transformer hum, wind, a distant freight car creaking |
 | Ambience: ResearchSite (Phase 8a) | Floodlight buzz, ventilation drone, a faint radio crackle |
+| Ambience: Lake (Phase 8b) | Water lapping at the dock, frogs and crickets, a loon far off, wind in reeds |
+| Traffic (Phase 8b, **no slot yet**) | The traffic cars are silent. A car engine loop that `TrafficController` could attach to each car (pitch by speed) would be the first addition |
+| Pedestrians (Phase 8b, **no slot yet**) | They talk in speech bubbles only; footsteps and short voice "barks" would help |
 
 ## Geometry — blockout primitives
 
@@ -76,6 +79,9 @@ geometry itself is meant to be replaced.
 | Items in the world (`Props.Bandage`, `Props.FirstAidKit`, `Props.Crowbar`, `Props.Crate`, `Props.BatteryPack`) | Small item meshes; the crate label is a `SurfaceGui` with a built-in font |
 | Crowbar in the hand (`RigBuilder` prop `Crowbar`) | The same crowbar mesh, welded to the right hand |
 | Dropped items (`Workspace.Drops`): a coloured block per item | The item's own mesh |
+| Pine Street (`Layout/PineStreet.luau`, Phase 8b): Blackwood High School (main building, portico, gym, field with goals, bleachers, scoreboard, light masts, flagpole, letter board), school buses, Northfield County Hospital (main block, emergency department, canopies, helipad, rooftop letters, generator, oxygen tank), ambulance | Facade kits (school brick, hospital concrete), bus and ambulance meshes, sports field kit |
+| Cedar Lake and the abandoned camp (`Layout/ForestLocations.luau`, Phase 8b): kiosk, vault toilet, bear bin, dock, rowboat, life ring, picnic tables, tents, fire rings, travel trailer, tarp, radio mast, clothes line, jerry cans | Camping and lake prop kit, a trailer mesh |
+| Traffic cars (`TrafficService`, Phase 8b): the parked-car blockout with lamp lenses | Two or three car meshes (sedan, pickup, station wagon) with separate wheels |
 
 ## Textures and materials
 
@@ -101,6 +107,10 @@ accessory asset is referenced, so they have the default blank head.
 | Faces (dynamic heads or decals) | Close-ups in conversations and cutscenes |
 | Security uniform (shirt with patch, trousers, belt) for the Northfield guards | Reading the guards as private security at a glance |
 | Talking / gesture animations | Conversations (today they only stand and turn) |
+
+**Pedestrians (Phase 8b)** are the same kind of figure with random skin, top and trouser
+colours (`Config/Pedestrians`), sometimes a cap, at night a flashlight. Clothing and hair
+variety would make them read as townspeople.
 
 NPC and guard idle and walk use the IDs of Roblox's default `Animate` script
 (`rbxassetid://507766388` idle, `rbxassetid://507777826` walk). They are expected to work

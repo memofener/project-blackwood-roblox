@@ -30,6 +30,8 @@ local modules = {
 	Controllers.InventoryController,
 	Controllers.VehicleController,
 	Controllers.SecurityCameraController,
+	Controllers.TrafficController,
+	Controllers.PedestrianController,
 }
 
 local loaded = {}

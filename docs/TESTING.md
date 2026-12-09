@@ -49,14 +49,21 @@ sie nie.
 ```
 [Localization] missing key 'test.no_such_key'
 [Localization] unsupported language 'xx'
-[Tests] N bestanden, 0 fehlgeschlagen (20 Testdateien)
+[Tests] N bestanden, 0 fehlgeschlagen (22 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
 [Industrial] removed … forest trees and bushes from Route 9 and the district
 [WorldBuilder] terrain …s, … parts, … trees, … footprints without grass, total …s
 [WorldService] world generated in …s
 [SecurityCameraService] 5 camera(s)
+[PineStreet] removed … trees and bushes from the street, the school and the hospital
+[ForestLocations] removed … forest trees and bushes from Cedar Lake and the camp
+[TrafficService] 2 route(s): MainRoute9 2236 studs, TownLoop 1989 studs
+[PedestrianService] walkways: 115 points, 110 places to stop
 ```
+
+Die `[PineStreet]`-Zeile erscheint nur, wenn dort Bäume standen. Die Zeilen erscheinen
+nicht unbedingt in dieser Reihenfolge.
 
 Die beiden `[Localization]`-Warnungen sind gewollt: Die Tests prüfen damit, dass ein
 unbekannter Schlüssel und eine nicht unterstützte Sprache sauber abgefangen werden. Die
@@ -69,6 +76,8 @@ weitere (`InventoryModel`, `QuestLogic`) und neue Datenprüfungen in `DataConsis
 Phase 7 bringt `SaveData` und neue Fälle in `Guard` und `DataConsistency`.
 Phase 8a bringt `WeatherMath`, `VehicleMath` und `SecurityCameraMath` (zusammen 20
 Testdateien) und neue Fälle in `Perception`, `DataConsistency` und `ZoneQuery`.
+Phase 8b bringt `TrafficMath` und `WalkGraph` (zusammen 22 Testdateien) und neue Fälle in
+`Forest`, `DataConsistency` und `ZoneQuery`.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
@@ -84,10 +93,10 @@ den Zeilen darunter) in den Fehlerbericht.
 | Guard | Jede Prüffunktion für Netzwerk-Argumente: NaN, Unendlich, falsche Typen, zu viele und fehlende Argumente; seit Phase 7 auch flache Tabellen (Einstellungen) |
 | StaminaModel | Verbrauch, Wartezeit vor der Erholung, Erschöpfung und Erholung, Begrenzung beim Verbrauch |
 | EnvironmentMath | Uhrzeit-Fortschreibung, Nacht über Mitternacht, Interpolation der Lichtvorgaben |
-| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone; seit Phase 8a: Pförtnerhaus und Wachen in BLACKWOOD RESEARCH, Sägewerk im INDUSTRIEGEBIET, das Straßenende in ROUTE 9 |
+| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone; seit Phase 8a: Pförtnerhaus und Wachen in BLACKWOOD RESEARCH, Sägewerk im INDUSTRIEGEBIET, das Straßenende in ROUTE 9; seit Phase 8b: Pine Street, Schule (Gebäude und Spielfeld), Krankenhaus (Gebäude und Rettungswagen-Vordach), Cedar Lake (beide Seebecken, Zeltplatz, Parkplatz) und das verlassene Lager liegen in ihren Zonen |
 | Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
-| Forest | Abstandsberechnung zum Forstweg |
-| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren. Seit Phase 8a auch: der Osten schließt an die Stadt an, Route 9 setzt die Main Street fort, Zaun und Streifenweg liegen auf der Karte, Wachen-Routen laufen außerhalb des Zauns, Kameras (Schwenk, Neigung, Phase), Flutlichtbereiche, Fahrzeuge (bekannter Typ, auf der Karte), Gebäude überschneiden die Straße nicht |
+| Forest | Abstandsberechnung zum Forstweg; seit Phase 8b: Freiflächen der Waldorte (bekannte Formen, Abstandsberechnung, See, Steg, Zeltplatz, Parkplatz, Pfade und Lager bleiben frei), der Seeweg beginnt an der Main Street, die Orte liegen weit genug von den Randhügeln, das Lager liegt außerhalb des Northfield-Zauns und sein Pfad beginnt am Forstweg |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren. Seit Phase 8a auch: der Osten schließt an die Stadt an, Route 9 setzt die Main Street fort, Zaun und Streifenweg liegen auf der Karte, Wachen-Routen laufen außerhalb des Zauns, Kameras (Schwenk, Neigung, Phase), Flutlichtbereiche, Fahrzeuge (bekannter Typ, auf der Karte), Gebäude überschneiden die Straße nicht. Seit Phase 8b auch: die Pine Street beginnt an der Main Street und endet in der Stadt, Schule und Krankenhaus stehen neben Fahrbahn und Gehweg und ihre Teile überschneiden sich nicht, Passanten haben übersetzte Sätze und sinnvolle Werte, die Interaktion „Chat“ existiert |
 | CombatMath | Winkel auf dem Boden, Angriffskegel, Prüfung der Zielrichtung des Clients, Zielauswahl (nächstes zuerst, mehrere Ziele, Reichweite), Treffer / Block / Blockbruch / Ausweichen, Abklingzeiten mit Latenz-Toleranz und Taumeln |
 | Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören; seit Phase 8a: Wetter verkürzt Sicht und Hörweite |
 | WeatherMath | Überblenden zwischen Wetterlagen, Dauer und Auswahl der nächsten Wetterlage (Gewichte, nie dieselbe zweimal), Blitzabstände und -orte, Donnerverzögerung und -lautstärke, Verlauf des Blitzlichts, Regenmenge (unter Dach weniger), alle Wetterlagen vollständig |
@@ -99,6 +108,8 @@ den Zeilen darunter) in den Fehlerbericht.
 | InventoryModel | Plätze und Stapel (wie viel passt, volle Taschen, Gruppen-Gegenstände belegen keinen Platz), Hinzufügen und Entfernen, was abgelegt werden darf, Sortierung nach Kategorie, Wahl des Heilmittels (das kleinste, das reicht, sonst das stärkste) |
 | QuestLogic | Haupt- und Nebenaufgaben unterscheiden, Schritte prüfen (auch mit Ereignissen von früher, Fortschritt zählt nie rückwärts, Skript-Schritte), welche Nebenaufgaben ein Ereignis startet (nicht doppelt, nicht erneut), Nebenaufgaben aus dem Sitzungszustand lesen (laufend, erledigt, sortiert) |
 | SaveData | Neue Spielstände, Versionen (ohne Nummer wird umgewandelt, kaputte und neuere Daten werden nie überschrieben), Einstellungen prüfen, Inventar prüfen (unbekannte und Gruppen-Gegenstände fallen weg, Plätze, die Taschenlampe bleibt), Geschichte prüfen (Flags, Zähler, Nebenaufgaben, Ereignisse), Stand der Gruppe übernehmen (wer weiter ist, behält seinen), neues Spiel, Belohnungen nur einmal, Sitzungssperre |
+| TrafficMath | Strecken (Länge, Umlauf, Abschnitt, Position, Blickrichtung, nächster Punkt), erlaubtes Tempo vor langsameren Abschnitten, Hindernisse in der Spur (nicht daneben, dahinter oder zu weit weg, um Ecken herum, kurze Kurvenstücke), Bewegungspläne (Beschleunigen, Bremsen bis zum Stillstand, nie rückwärts, genaues Halten, Tempo-Grenze vor Hindernissen), Erkennen echter Planänderungen, Kodieren und Dekodieren, Zeitbänder über Mitternacht; die Verkehrsrouten (geschlossen, ein Tempo pro Abschnitt, auf Straßenhöhe und auf der Karte, kein Knick über 20°, Rechtsverkehr, Haltepunkte vor der Kreuzung) |
+| WalkGraph | Wegnetz (gleiche Punkte werden ein Knoten, Zwischenknoten, Ecken verbinden, kürzester Weg, kein Weg, Nächster Knoten flach); die Gehwege der Stadt (zusammenhängend, auf Gehweghöhe, Abstände, Haltestellen der Passanten nie auf der Fahrbahn) |
 | Localization | Deutsch und Englisch haben dieselben Schlüssel und Platzhalter; Nachschlagen, Rückfall, Formatierung (Dezimalkomma im Deutschen), Zuordnung der Roblox-Sprache, Signal beim Sprachwechsel |
 
 ## Abkürzungen für Studio
@@ -674,6 +685,109 @@ dunkelgrauer Pickup):
 9. **Motor:** Fahr mit dem Pickup schnell an einer Wache vorbei: Sie hört den Motor
    (*„?“*), die Hupe hört sie noch weiter.
 
+## Manuell: Pine Street, Waldorte, Verkehr und Passanten (Phase 8b, ein Spieler)
+
+Für die schnellen Prüfungen `Debug.SkipLobby` und `Debug.SkipIntro` auf `true` setzen.
+Für Verkehr und Passanten bei Tag zusätzlich `Debug.ForceDaylight = true` (13 Uhr: mehr
+Autos und Passanten als am Abend). Stelle am Ende alle Abkürzungen wieder auf `false`.
+
+**Pine Street** (Südseite der Main Street, im Osten der Innenstadt; blaue Schilder
+*H HOSPITAL – PINE ST* zeigen hin):
+
+1. Ortsanzeige *PINE STREET – Schule · Krankenhaus*. Straßenschild *MAIN ST / PINE ST*,
+   Stoppschild, *NO OUTLET*, zwei Zebrastreifen, Laternen (nachts an, eine flackert), am
+   Ende ein Wendekreis mit Gehweg rundherum.
+2. **Schule** (Westseite): Ortsanzeige *BLACKWOOD HIGH SCHOOL – Heimat der Timberwolves*.
+   Hauptgebäude mit Vordach und Schrift, Fahnenmast, Anzeigetafel *NO CLASSES THIS WEEK /
+   POWER OUTAGES / STAY SAFE*, Turnhalle (*HOME OF THE TIMBERWOLVES*), Parkplatz mit zwei
+   gelben Schulbussen und *BUSES ONLY*, dahinter das Footballfeld mit Toren, Tribüne,
+   Anzeigetafel und drei Flutlichtmasten (aus).
+3. **Türen der Schule:** *„Abgeschlossen. Wegen der Stromausfälle fällt der Unterricht
+   diese Woche aus.“* und an der Turnhalle *„Abgeschlossen. Durch die Scheibe siehst du
+   die Tribünen im Dunkeln.“*
+4. **Tribüne:** Man kann die Stufen hinaufgehen und fällt hinten nicht hinunter.
+5. **Krankenhaus** (Ostseite): Ortsanzeige *KREISKRANKENHAUS – Northfield County ·
+   Notaufnahme rund um die Uhr*. Hoher Bau mit Leuchtschrift *NORTHFIELD COUNTY
+   HOSPITAL* auf dem Dach, Hubschrauberlandeplatz mit H und rot blinkendem Licht,
+   Vordach *MAIN ENTRANCE*, Notaufnahme mit leuchtendem *EMERGENCY*, Rettungswagen unter
+   dem Vordach *AMBULANCE ONLY*, Parkplatz *STAFF PARKING*, Hof mit Generator hinter
+   einem Zaun.
+6. **Türen des Krankenhauses:** Haupteingang *„Wegen der Stromausfälle ist der
+   Haupteingang zu. …“*, Notaufnahme *„Die Schiebetür reagiert nicht. …“*
+7. **Gelände prüfen:** Keine Bäume auf Straße, Höfen, Parkplätzen und Spielfeld; keine
+   Steilwände aus Gelände am Rand (BUGS B-045); geparkte Autos stehen in den Parklücken,
+   nicht in Einfahrten; nichts schwebt.
+
+**Cedar Lake** (ganz im Westen der Main Street, auf der Nordseite; braunes Schild
+*CEDAR LAKE / TRAILHEAD 1/4 MI*):
+
+1. Schotterweg nach Norden, offenes Schranktor mit *DAY USE ONLY / GATE CLOSES AT DUSK*.
+2. **Wanderparkplatz:** Ortsanzeige *CEDAR LAKE – Wanderparkplatz und Bootssteg*.
+   Infotafel mit Karte und Brett: Clara Reyes' Vermisstenplakat lässt sich lesen.
+   Toilettenhäuschen (*„Abgeschlossen. „Saisonende – …““*), Bärenmülltonne, Wegweiser
+   *CEDAR LAKE 0.3 MI / NO SWIMMING*.
+3. **Pfad** mit blauen Markierungen an Pfosten bis zum See.
+4. **See** (BUGS B-044): Wasser mit flachem Ufer, keine Löcher oder Kanten im Gelände,
+   die Wasserfläche liegt knapp unter dem Steg. Ins Wasser gehen: Man schwimmt und kommt
+   am Ufer wieder heraus.
+5. **Steg:** begehbar, am Ende eine Bank, ein Rettungsring, ein Ruderboot am Seil,
+   Schilf, Schild *NO SWIMMING*. Die Pfosten kommen nicht durch die Bretter.
+6. **Zeltplatz** (Ostufer, Pfosten *3*): kalte Feuerstelle, zwei Picknicktische, ein
+   Zelt, Bärenbox, Brennholz.
+
+**Das verlassene Lager** (auf dem Forstweg Richtung Aussichtsturm, gut 100 Studs vor der
+Lichtung steckt westlich am Wegrand ein Pfahl mit orangem Markierungsband):
+
+1. Ein schmaler Trampelpfad führt nach Westen in den Wald.
+2. Ortsanzeige *VERLASSENES LAGER – Hier hat jemand länger gewohnt*. Am Ende des Pfads
+   eine Stolperleine mit Blechdosen und ein Schild *PRIVATE / KEEP OUT*.
+3. Wohnwagen: *„Von innen verriegelt. Durch einen Spalt im Vorhang siehst du Funkgeräte,
+   Landkarten und Kaffeebecher.“*
+4. Plane als Unterstand mit Feldbett und Stuhl, kalte Feuerstelle, Funkmast mit
+   Abspannseilen und einem Antennendraht zum Wohnwagen, Wäscheleine mit grünem Hemd,
+   Kanister. Nichts steckt im Wohnwagen oder schwebt.
+
+**Verkehr** (`Debug.ForceDaylight = true`):
+
+1. Einige Sekunden nach dem Start fahren Autos (bei Tag bis zu 4, abends 3, nachts 1).
+   Im Explorer enthält `Workspace.Traffic` die Modelle `TrafficCar…`.
+2. **Rechtsverkehr:** Auf der Main Street fahren Autos nach Osten auf der Spur an der
+   Südseite (Seite der Bank), nach Westen auf der Nordseite. Die Autos stehen auf der
+   Straße (nicht schwebend, nicht im Boden), schauen in Fahrtrichtung und fahren flüssig
+   um Kurven.
+3. **Wenden:** Auf Route 9 fahren Autos bis kurz vor die Absperrung an der Brücke, wenden
+   und kommen zurück; im Westen wenden sie vor den Absperrungen am Ortsrand.
+4. **Stoppschilder:** Autos aus der Maple Street und der Pine Street halten an der
+   Haltelinie ganz an, warten etwa eine Sekunde und biegen erst ab, wenn kein anderes
+   Auto kommt.
+5. **Links abbiegen:** Ein Auto, das von der Main Street links in die Maple Street
+   abbiegt, wartet, wenn Gegenverkehr kommt.
+6. **Wendekreis:** In der Pine Street fahren Autos bis zum Wendekreis, umrunden ihn und
+   kommen auf der anderen Spur zurück.
+7. **Abstand:** Fahren zwei Autos hintereinander, hält das hintere Abstand und bremst mit.
+8. **Für dich halten:** Stell dich auf die Fahrbahn: Ein Auto bremst und bleibt vor dir
+   stehen; gehst du weg, fährt es weiter. Dasselbe mit dem Pickup quer auf der Straße.
+9. **Nachts** (`ForceDaylight = false`): Scheinwerfer und Rücklichter leuchten.
+10. **Bitte melden:** Fahren Autos rückwärts, quer, durcheinander hindurch oder durch
+    Spieler? Ruckeln oder springen sie? Tauchen sie sichtbar aus dem Nichts auf? Gibt es
+    Zeilen mit `[TrafficService]` im Output?
+
+**Passanten** (`Debug.ForceDaylight = true`):
+
+1. Auf den Gehwegen der Main Street, Maple Street und Pine Street gehen Menschen (bei Tag
+   bis zu 7, abends 3, nachts höchstens einer, dann mit Taschenlampe). Im Explorer:
+   `Workspace.Pedestrians`.
+2. Sie bleiben auf den Gehwegen, überqueren Straßen nur auf den Zebrastreifen, bleiben
+   ab und zu stehen und gehen dann weiter. Autos halten für sie.
+3. **Ansprechen:** Geh zu einem Passanten: *Sprechen* (*Passant*). Drücke E: Er bleibt
+   stehen, dreht sich zu dir, und über ihm erscheint eine Sprechblase, z. B.
+   *„Haltet euch vom Wald fern. Ich mein's ernst.“* Nach etwa 5 Sekunden verschwindet
+   sie, und er geht weiter. Sprichst du ihn noch einmal an, sagt er meist etwas anderes.
+4. **Sprache:** Stell die Sprache auf Englisch: Der nächste Satz ist englisch.
+5. **Bitte melden:** Bleiben Passanten an Bänken, Schildern oder Laternen hängen? Gehen
+   sie außerhalb der Zebrastreifen über die Fahrbahn? Erscheinen sie direkt vor dir?
+   Sehen sie aus wie Klötze (dann steht `[RigBuilder] could not build …` im Output)?
+
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
 **So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
@@ -819,6 +933,19 @@ engen Schleife ab, z. B. 100-mal
    eigenen Donner-Abstand.
 6. **Kameras:** Die Kameraköpfe zeigen bei beiden Spielern in dieselbe Richtung. Löst
    Spieler 1 einen Alarm aus, sehen beide die rote Lampe und die Warnung.
+
+**Phase 8b, Verkehr und Passanten mit mehreren Spielern** (`Debug.ForceDaylight = true`):
+
+1. **Dieselben Autos:** Stellt euch nebeneinander und schaut auf dasselbe Auto: Es ist
+   bei beiden zur selben Zeit an derselben Stelle und fährt bei beiden flüssig.
+2. **Späterer Beitritt:** Ein Spieler, der später beitritt, sieht die Autos sofort an der
+   richtigen Stelle fahren (nicht unter der Karte, nicht stehend).
+3. **Halten für jeden:** Spieler 2 stellt sich auf die Straße: Das Auto hält für ihn.
+4. **Passanten:** Beide sehen dieselben Passanten an derselben Stelle. Spricht Spieler 1
+   einen an, sehen beide die Sprechblase, jeder in seiner Sprache (Spieler 2 auf
+   Englisch stellen).
+5. **Pickup gegen Verkehrsauto:** Fahr langsam in ein Verkehrsauto: Der Pickup prallt ab.
+   Bitte melden, wie es für den Mitfahrer und von außen aussieht (BUGS B-042).
 
 ## Handy und Gamepad (Geräte-Emulator in Studio)
 

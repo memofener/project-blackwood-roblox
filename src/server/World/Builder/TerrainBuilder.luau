@@ -60,6 +60,24 @@ function TerrainBuilder.PaintStrip(from: Vector3, to: Vector3, width: number, ma
 	getTerrain():FillBlock(cf, Vector3.new(width, 4, length), material)
 end
 
+-- Lake basin (Phase 8b): a stepped bowl of water, shallow at the shore and `depth` deep in
+-- the middle, with a ring of mud round it. The water surface is at most at ground level
+-- (Y = 0). Only use it where no mound reaches (the analytic GroundHeight ignores water).
+function TerrainBuilder.Lake(center: Vector3, radius: number, depth: number)
+	local target = getTerrain()
+	target:FillCylinder(CFrame.new(center.X, -2, center.Z), 4, radius + 4, Enum.Material.Mud)
+	local steps = 4
+	for index = 0, steps - 1 do
+		local stepRadius = radius * (1 - index / steps * 0.7)
+		local bottom = -depth * (index + 1) / steps
+		local top = -1.5
+		target:FillCylinder(CFrame.new(center.X, (bottom + top) / 2, center.Z), top - bottom, stepRadius,
+			Enum.Material.Water)
+		-- the lake bed below each step
+		target:FillCylinder(CFrame.new(center.X, bottom - 1.5, center.Z), 3, stepRadius, Enum.Material.Mud)
+	end
+end
+
 -- Raised mound: a partially buried sphere. sink = fraction of the radius below ground.
 function TerrainBuilder.Mound(position: Vector3, radius: number, sink: number, material: Enum.Material)
 	local center = Vector3.new(position.X, -radius * sink, position.Z)

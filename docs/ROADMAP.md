@@ -142,11 +142,25 @@ have not been run yet. Version 0.6.0.
 **To finish Phase 8a:** run the Phase 8a part of TESTING.md (Studio, Local Server with
 2 players, gamepad), especially the vehicle directions, and run the unit tests.
 
-### Phase 8b – More town and forest — ⬜
+### Phase 8b – More town and forest — 🟡
 
-- Hospital and school exteriors.
-- More forest locations.
-- Pedestrians and traffic where appropriate.
+Code complete, **not tested in Studio**. Only the static checker (`tools/luau_check.py`)
+has run; the new unit tests (`TrafficMath.spec`, `WalkGraph.spec`, new `Forest`,
+`DataConsistency` and `ZoneQuery` cases) have not been run yet. The traffic rules were
+re-written in Python and simulated (B-041); that is a check of the algorithm, not of the
+Luau code. Version 0.7.0.
+
+| Scope from the brief | State |
+| --- | --- |
+| Hospital and school exteriors | 🟡 Pine Street (new dead-end street south of Main Street with a turning circle, sidewalks, crosswalks, stop sign, street lights). Blackwood High School: main building with portico, gym, football field with bleachers, scoreboard and light masts, flagpole, letter board, parking with two school buses. Northfield County Hospital: main block with rooftop letters, helipad and blinking beacon, main entrance canopy, emergency department with ambulance bay and ambulance, staff parking, service yard with generator. All doors locked and explained |
+| More forest locations | 🟡 Cedar Lake: gravel road from Main Street with a gate, trailhead (kiosk with map and Clara's missing poster, vault toilet, bear bin, register), trail with markers, terrain lake of two basins, dock with rowboat, campsite. The abandoned camp: a locked trailer, lean-to, radio mast, clothes line, trip line, reached by a faint flagged path from the logging road (Dawes' hideout, Chapter 3). New zones with location cards for Pine Street, the school, the hospital, Cedar Lake and the camp; the forest keeps every tree and hill elsewhere |
+| Pedestrians and traffic where appropriate | 🟡 Traffic: up to 6 cars by time of day on two loops (Main Street + Route 9; Maple, Main and Pine Street), right-hand traffic, speed limits, stop signs, a give-way left turn, stopping for players, vehicles, pedestrians and each other, headlights at night, server-decided and client-drawn. Pedestrians: up to 7 townspeople by time of day on the sidewalks and crosswalks, idle stops, talk to them for a line (10 lines, German and English), flashlights at night. Both only while the game runs and only appear out of sight |
+
+Not in 8b: the Underground Facility (Phase 9). Interiors of the new buildings come with
+the chapters that need them.
+
+**To finish Phase 8b:** run the Phase 8b part of TESTING.md (Studio, Local Server with
+2 players), look at the lake and the flattened edges, and run the unit tests.
 
 ## Phase 9 – Remaining story ⬜
 
