@@ -20,6 +20,9 @@
 
 	Every event is also recorded in a session history, and a new step first checks that
 	history: a clue found "too early" still counts when its step comes up.
+	QuestService.Forget(event, id) (Phase 9a) removes one entry from that history, for a
+	chapter that must see an event happen again (Chapter 3: entering a place the party
+	may already have visited in free roam).
 
 	Saving (Phase 7): StoryService saves ExportState() (running and finished side quests,
 	the history) with each checkpoint and puts it back with RestoreState() when a party
@@ -205,10 +208,24 @@ end
 
 -- Starts a quest. A main quest replaces the running main quest; a side quest starts only
 -- once per session (returns false if it is running or finished already).
+-- fromStepId (main quests only): start at that step instead of the first, e.g. when a
+-- saved game continues in the middle of a chapter (Phase 9a).
 -- Not named Start: the server bootstrap calls every service's Start() without arguments.
-function QuestService.StartQuest(questId: string): boolean
+function QuestService.StartQuest(questId: string, fromStepId: string?): boolean
 	local quest = Quests[questId]
 	assert(quest, ("unknown quest '%s'"):format(tostring(questId)))
+	local first = 1
+	if fromStepId then
+		assert(not isSide(questId), "only main quests can start at a later step")
+		first = 0
+		for index, step in quest.Steps do
+			if step.Id == fromStepId then
+				first = index
+				break
+			end
+		end
+		assert(first > 0, ("quest '%s' has no step '%s'"):format(questId, fromStepId))
+	end
 	local track: Track = { QuestId = questId, Step = 0, Met = {} }
 	if isSide(questId) then
 		if sides[questId] or completed[questId] then
@@ -219,7 +236,7 @@ function QuestService.StartQuest(questId: string): boolean
 	else
 		main = track
 	end
-	enterStep(track, 1)
+	enterStep(track, first)
 	return true
 end
 
@@ -243,6 +260,13 @@ end
 
 function QuestService.HasHappened(event: string, id: string): boolean
 	return history[QuestLogic.EventKey(event, id)] == true
+end
+
+-- Forgets that an event happened, so a step that needs it waits for it to happen again
+-- (Phase 9a: Chapter 3 wants the party to reach the hidden camp in Chapter 3, not count a
+-- visit from Chapter 1's free roam).
+function QuestService.Forget(event: string, id: string)
+	history[QuestLogic.EventKey(event, id)] = nil
 end
 
 -- Reports a gameplay event. Server code only.

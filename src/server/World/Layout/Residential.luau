@@ -194,6 +194,12 @@ local function buildPlayerHouse(parent: Instance, rng: Random)
 	Props.Rug(model, place(-12, 8.5), Vector2.new(10, 7), rgb(110, 60, 50))
 	Props.Television(model, place(-12, 3, math.pi))
 	Props.Couch(model, place(-12, 12.5), rgb(84, 92, 80)) -- keeps the bedroom doorway (x = -5) clear
+	-- a folded blanket on the couch: "go to sleep" at the end of Chapter 1 (Phase 9a,
+	-- StoryTrigger "SleepCouch": the party decides together in the conversation sleep_vote)
+	local blanket = Box(model, place(-9.6, 12.3) * CFrame.new(0, 1.98, 0) * CFrame.Angles(0, math.rad(6), 0),
+		Vector3.new(2.2, 0.36, 1.6), M.Fabric, rgb(150, 70, 60), { CanCollide = false, Name = "Blanket" })
+	Interactive.StoryTrigger(blanket, "sleep", "sleep_vote", "prompt.sleep", "obj.couch")
+	Interactive.StoryProp(blanket, "SleepCouch")
 	Props.Table(model, place(-12, 8.5), Vector3.new(4, 1.6, 2.4), rgb(96, 70, 50))
 	Props.Lamp(model, place(-16.5, 13.5), 5.5, 0.7)
 	Props.Bookshelf(model, place(-17.2, 7, -math.pi / 2), rng)

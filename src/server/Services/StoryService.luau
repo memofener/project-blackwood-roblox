@@ -7,8 +7,23 @@
 	  StoryService.Caption(key, seconds, speakerKey?)  subtitle for everyone in the game
 	  StoryService.Hint(hintId)                       tutorial hint (TutorialController)
 	  StoryService.GetProp(propId)                    world object tagged StoryProp
+	Phase 9a (Chapters 2 and 3):
+	  StoryService.InGamePlayers()                     players in the game
+	  StoryService.NearestPlayer(position)             closest living player and distance
+	  StoryService.MoveParty(cframes)                  puts everyone at these spots (scene
+	                                                   changes; vehicles are left first)
+	  StoryService.MovePartyHome()                     everyone into the party's house
+	  StoryService.ShareDocument(documentId)           a document someone hands the party:
+	                                                   journal entry for everyone
+	  StoryService.SetDoorLocked(propId, locked)       a door tagged StoryProp
+	  StoryService.SetTrigger(propId, active)          a StoryTrigger tagged StoryProp
+	  StoryService.PlayCutscene(id, changes?)          plays a cutscene; scene changes run
+	                                                   while it holds the screen black
+	  StoryService.WaitForPartyConversation(seconds)   until no party conversation runs
+	  StoryService.BeginChapter(number)                hands over to the next chapter
 
-	Effects registered here: Hint = "<id>" (used in dialogue data).
+	Effects registered here (used in dialogue data): Hint = "<id>",
+	ShareDocument = "<documentId>", UnlockDoor = "<propId>".
 
 	Saving (Phase 7):
 	  StoryService.ReachCheckpoint(id)   a chapter script reached a checkpoint
@@ -30,25 +45,33 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
 local Checkpoints = require(Shared.Data.Checkpoints)
+local Documents = require(Shared.Data.Documents)
 local SaveConfig = require(Shared.Config.Save)
 local SaveData = require(Shared.Modules.SaveData)
 
 local NetServer = require(script.Parent.Parent.Net.NetServer)
+local CutsceneService = require(script.Parent.CutsceneService)
+local DialogueService = require(script.Parent.DialogueService)
 local DataService = require(script.Parent.DataService)
 local EnemyService = require(script.Parent.EnemyService)
 local LobbyService = require(script.Parent.LobbyService)
 local NPCService = require(script.Parent.NPCService)
+local PlayerService = require(script.Parent.PlayerService)
 local QuestService = require(script.Parent.QuestService)
 local SessionService = require(script.Parent.SessionService)
+local VehicleService = require(script.Parent.VehicleService)
 local WorldService = require(script.Parent.WorldService)
-local Chapter1 = require(script.Parent.Parent.Story.Chapter1)
+local Story = script.Parent.Parent.Story
+local Chapter1 = require(Story.Chapter1)
+local Chapter2 = require(Story.Chapter2)
+local Chapter3 = require(Story.Chapter3)
 
 local Attr = Constants.Attributes
 
 local StoryService = {}
 
 -- Chapter scripts in story order; each may offer Resume(checkpointId) -> handled.
-local CHAPTERS = { Chapter1 }
+local CHAPTERS = { Chapter1, Chapter2, Chapter3 }
 
 local currentCheckpoint: string? = nil
 local storyDirty = false
@@ -79,6 +102,170 @@ function StoryService.GetProp(propId: string): Instance?
 		end
 	end
 	return nil
+end
+
+--[[ Tools for the chapter scripts (Phase 9a) ------------------------------------------------ ]]
+
+-- Starts a chapter. A chapter hands over to the next one through this (later chapters
+-- require the earlier ones for their RestoreWorld, so not the other way round).
+function StoryService.BeginChapter(number: number)
+	local chapter = CHAPTERS[number]
+	assert(chapter and chapter.Begin, ("no chapter %s"):format(tostring(number)))
+	chapter.Begin()
+end
+
+function StoryService.InGamePlayers(): { Player }
+	return inGamePlayers()
+end
+
+-- The living player in the game closest to a position, and the distance (math.huge if none).
+function StoryService.NearestPlayer(position: Vector3): (Player?, number)
+	local best, bestDistance = nil, math.huge
+	for _, player in inGamePlayers() do
+		local _, _, root = PlayerService.GetAliveCharacter(player)
+		if root then
+			local distance = (root.Position - position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = player, distance
+			end
+		end
+	end
+	return best, bestDistance
+end
+
+-- Puts every living player in the game at one of these spots (feet CFrames, cycled when
+-- there are more players than spots). For scene changes, best while the screen is black.
+function StoryService.MoveParty(spots: { CFrame })
+	if #spots == 0 then
+		return
+	end
+	pcall(VehicleService.EjectAll)
+	for index, player in inGamePlayers() do
+		local character, humanoid, root = PlayerService.GetAliveCharacter(player)
+		if character and humanoid and root then
+			local spot = spots[(index - 1) % #spots + 1]
+			local target = spot * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+			local ok, err = pcall(function()
+				player:RequestStreamAroundAsync(target.Position, 5)
+			end)
+			if not ok then
+				warn("[StoryService] RequestStreamAroundAsync failed:", err)
+			end
+			if character.Parent then
+				humanoid.Sit = false
+				root.AssemblyLinearVelocity = Vector3.zero
+				character:PivotTo(target)
+			end
+		end
+	end
+end
+
+-- Everyone back into the party's house (the spawn points in the living room).
+function StoryService.MovePartyHome()
+	local spots = {}
+	for slot = 1, 4 do
+		-- spawn CFrames are root positions; MoveParty wants the feet
+		local spawn = WorldService.GetSpawnCFrame(slot)
+		table.insert(spots, spawn * CFrame.new(0, -3, 0))
+	end
+	StoryService.MoveParty(spots)
+end
+
+-- Someone hands the party a document (a notebook, a printout): it goes into every
+-- player's journal (its JournalFlag), the party is told, and quests hear DocumentRead.
+function StoryService.ShareDocument(documentId: string)
+	local document = Documents[documentId]
+	if not document then
+		warn(("[StoryService] ShareDocument: unknown document '%s'"):format(tostring(documentId)))
+		return
+	end
+	if document.JournalFlag then
+		SessionService.SetFlag(document.JournalFlag, true)
+	end
+	if document.OnRead then
+		SessionService.ApplyEffects(document.OnRead)
+	end
+	for _, player in inGamePlayers() do
+		NetServer.FireClient("Notify", player, {
+			Key = "notify.journal_entry",
+			Args = { item = "doc." .. documentId .. ".title" },
+			Kind = "Story",
+		})
+	end
+	QuestService.Notify("DocumentRead", documentId, nil)
+end
+
+-- Locks or unlocks a door tagged StoryProp (Interactive.Door + Interactive.StoryProp).
+function StoryService.SetDoorLocked(propId: string, locked: boolean)
+	local door = StoryService.GetProp(propId)
+	if door then
+		door:SetAttribute(Attr.Locked, locked)
+	else
+		warn(("[StoryService] no door '%s'"):format(propId))
+	end
+end
+
+-- Shows or hides a StoryTrigger's prompt.
+function StoryService.SetTrigger(propId: string, active: boolean)
+	local trigger = StoryService.GetProp(propId)
+	if trigger then
+		trigger:SetAttribute(Attr.TriggerActive, active)
+	else
+		warn(("[StoryService] no trigger '%s'"):format(propId))
+	end
+end
+
+--[[
+	Plays a cutscene (yields until it ends) and runs scene changes during it: each change
+	{ At = seconds, Run = function } runs at its time in the cutscene, when the cutscene
+	holds the screen black (moving the party, setting the clock, placing NPCs). If the
+	party skips the cutscene, the changes that have not run yet run right after it, in
+	order, so the story always ends up in the same state. A failing change only warns.
+]]
+function StoryService.PlayCutscene(cutsceneId: string, changes: { { At: number, Run: () -> () } }?)
+	local list = changes or {}
+	local nextIndex = 1
+	local busy = false
+	local function runUpTo(limit: number)
+		while nextIndex <= limit do
+			local change = list[nextIndex]
+			nextIndex += 1
+			local ok, err = pcall(change.Run)
+			if not ok then
+				warn(("[StoryService] cutscene '%s': scene change %d failed: %s"):format(cutsceneId, nextIndex - 1,
+					tostring(err)))
+			end
+		end
+	end
+	local started = os.clock()
+	local runner = task.spawn(function()
+		for index, change in list do
+			local delay = CutsceneService.StartLead + change.At - (os.clock() - started)
+			if delay > 0 then
+				task.wait(delay)
+			end
+			busy = true
+			runUpTo(index)
+			busy = false
+		end
+	end)
+	CutsceneService.Play(cutsceneId)
+	while busy do
+		task.wait()
+	end
+	if coroutine.status(runner) == "suspended" then
+		task.cancel(runner)
+	end
+	runUpTo(#list)
+end
+
+-- Waits until no party conversation is running (at most `seconds`). Scenes that follow a
+-- conversation's last line use it, so the cutscene does not cut the line off.
+function StoryService.WaitForPartyConversation(seconds: number)
+	local deadline = os.clock() + seconds
+	while DialogueService.IsPartyActive() and os.clock() < deadline do
+		task.wait(0.25)
+	end
 end
 
 --[[ Saving --------------------------------------------------------------------------------- ]]
@@ -202,7 +389,15 @@ function StoryService.Init()
 	SessionService.RegisterEffect("Hint", function(hintId)
 		StoryService.Hint(hintId)
 	end)
-	Chapter1.Init(StoryService)
+	SessionService.RegisterEffect("ShareDocument", function(documentId)
+		StoryService.ShareDocument(documentId)
+	end)
+	SessionService.RegisterEffect("UnlockDoor", function(propId)
+		StoryService.SetDoorLocked(propId, false)
+	end)
+	for _, chapter in CHAPTERS do
+		chapter.Init(StoryService)
+	end
 	-- connected in Init: with the Studio debug shortcuts the game can start very early.
 	-- snapshot: the host's saved story state when continuing, nil for a new story.
 	LobbyService.GameStarted:Connect(function(snapshot)

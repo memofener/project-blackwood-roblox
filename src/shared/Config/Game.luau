@@ -3,7 +3,7 @@
 ]]
 
 return {
-	Version = "0.7.0 (Phase 8b)",
+	Version = "0.8.0 (Phase 9a)",
 
 	-- Co-op party size. The real cap is the place's Max Players setting
 	-- (Studio: Game Settings > Places); keep both at 4.
@@ -45,5 +45,12 @@ return {
 		ForceWeather = false,
 		-- Everyone spawns in front of the Blackwood Research gate (Phase 8a test).
 		SpawnAtResearch = false,
+		-- Phase 9a: start the story at a checkpoint from Data/Checkpoints instead of the
+		-- beginning (or the host's save), e.g. "chapter1_done" to test Chapter 2 without
+		-- playing Chapter 1. The party gets the flags a party normally has there
+		-- (the checkpoint's TestFlags). false = off.
+		StartAtCheckpoint = false,
+		-- Everyone spawns on the survey trail in front of the ridge site (Chapter 3 test).
+		SpawnAtRidge = false,
 	},
 }

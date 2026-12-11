@@ -85,10 +85,133 @@ return {
 		OnComplete = { SetFlag = "Chapter1Complete" },
 	},
 
-	-- After Chapter 1: free exploration until Chapter 2 exists (Phase 9). Never completes.
-	free_roam = {
+	-- After Chapter 1 (Phase 9a): the night goes on until the party goes to sleep on the
+	-- couch at home (a party vote, dialogue sleep_vote). Then Chapter 2 starts.
+	night_ends = {
 		Kind = "Main",
 		Chapter = 1,
+		Title = "quest.night_ends.title",
+		Steps = {
+			{
+				Id = "sleep",
+				Text = "quest.night_ends.sleep",
+				Detail = "quest.night_ends.sleep.detail",
+				Recap = "recap.night_ends.sleep",
+				Requires = { { Event = "Story", Id = "slept" } },
+			},
+		},
+	},
+
+	-- Chapter 2: The First Clue (Phase 9a). Friday morning: Arthur restores Ethan's
+	-- recording, the party asks around town (Gazette, police, Ethan's mother).
+	first_clue = {
+		Kind = "Main",
+		Chapter = 2,
+		Title = "quest.first_clue.title",
+		Steps = {
+			{
+				Id = "go_workshop",
+				Text = "quest.first_clue.go_workshop",
+				Detail = "quest.first_clue.go_workshop.detail",
+				Recap = "recap.first_clue.go_workshop",
+				Requires = { { Event = "ZoneEntered", Id = "Workshop" } },
+			},
+			{
+				Id = "talk_arthur",
+				Text = "quest.first_clue.talk_arthur",
+				Recap = "recap.first_clue.talk_arthur",
+				Requires = { { Event = "DialogueFinished", Id = "arthur_workshop" } },
+			},
+			{
+				Id = "restore",
+				Text = "quest.first_clue.restore",
+				Recap = "recap.first_clue.restore",
+				Scripted = true,
+			},
+			{
+				Id = "listen",
+				Text = "quest.first_clue.listen",
+				Recap = "recap.first_clue.listen",
+				Requires = { { Event = "DialogueFinished", Id = "arthur_signal" } },
+			},
+			{
+				Id = "investigate",
+				Text = "quest.first_clue.investigate",
+				Detail = "quest.first_clue.investigate.detail",
+				Recap = "recap.first_clue.investigate",
+				Requires = {
+					{ Event = "DocumentRead", Id = "northfield_memo" },
+					{ Event = "DialogueFinished", Id = "cole_talk" },
+					{ Event = "DialogueFinished", Id = "laura_talk" },
+				},
+			},
+			{
+				Id = "report",
+				Text = "quest.first_clue.report",
+				Detail = "quest.first_clue.report.detail",
+				Recap = "recap.first_clue.report",
+				Requires = { { Event = "DialogueFinished", Id = "arthur_report" } },
+			},
+		},
+		OnComplete = { SetFlag = "Chapter2Complete" },
+	},
+
+	-- Chapter 3: The Forest (Phase 9a). Friday night: Dawes at his hidden camp, the survey
+	-- stakes to the vent compound on the ridge, a man in a trance, the intake list.
+	the_forest = {
+		Kind = "Main",
+		Chapter = 3,
+		Title = "quest.the_forest.title",
+		Steps = {
+			{
+				Id = "find_camp",
+				Text = "quest.the_forest.find_camp",
+				Detail = "quest.the_forest.find_camp.detail",
+				Recap = "recap.the_forest.find_camp",
+				Requires = { { Event = "ZoneEntered", Id = "HiddenCamp" } },
+			},
+			{
+				Id = "meet_dawes",
+				Text = "quest.the_forest.meet_dawes",
+				Recap = "recap.the_forest.meet_dawes",
+				Requires = { { Event = "DialogueFinished", Id = "dawes_meet" } },
+			},
+			{
+				Id = "survey_line",
+				Text = "quest.the_forest.survey_line",
+				Detail = "quest.the_forest.survey_line.detail",
+				Recap = "recap.the_forest.survey_line",
+				Requires = { { Event = "ZoneEntered", Id = "RidgeSite" } },
+			},
+			{
+				Id = "watch",
+				Text = "quest.the_forest.watch",
+				Detail = "quest.the_forest.watch.detail",
+				Recap = "recap.the_forest.watch",
+				Scripted = true,
+			},
+			{
+				Id = "intake_log",
+				Text = "quest.the_forest.intake_log",
+				Detail = "quest.the_forest.intake_log.detail",
+				Recap = "recap.the_forest.intake_log",
+				Requires = { { Event = "DocumentRead", Id = "intake_log" } },
+			},
+			{
+				Id = "meet_arthur",
+				Text = "quest.the_forest.meet_arthur",
+				Detail = "quest.the_forest.meet_arthur.detail",
+				Recap = "recap.the_forest.meet_arthur",
+				Requires = { { Event = "DialogueFinished", Id = "arthur_pickup" } },
+			},
+		},
+		OnComplete = { SetFlag = "Chapter3Complete" },
+	},
+
+	-- After Chapter 3: free exploration until Chapter 4 exists (Phase 9b). Never completes.
+	free_roam = {
+		Kind = "Main",
+		Chapter = 3,
 		Title = "quest.free_roam.title",
 		Steps = {
 			{

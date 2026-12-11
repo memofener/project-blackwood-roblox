@@ -24,6 +24,10 @@ local site = WorldLayout.NorthfieldSite
 local east = WorldLayout.EastBounds
 local research = WorldLayout.ResearchSite.Fence
 local hiddenCamp = WorldLayout.HiddenCamp
+local ridge = WorldLayout.RidgeSite
+local workshopLot = WorldLayout.Workshop.Lot
+local gazetteLot = WorldLayout.Lots.Gazette
+local lotFront = WorldLayout.MainStreet.RoadHalfWidth + WorldLayout.MainStreet.SidewalkWidth
 
 return {
 	{
@@ -180,6 +184,17 @@ return {
 		Ambience = "Forest",
 		FogAdd = 0.06,
 	},
+	-- Phase 9a: the vent compound on the ridge (the trail from the lookout starts outside it)
+	{
+		Id = "RidgeSite",
+		DisplayName = "zone.ridge_site.name",
+		Subtitle = "zone.ridge_site.subtitle",
+		Center = Vector3.new(344, 100, ridge.Center.Z - 1),
+		Size = Vector3.new(96, 700, 80),
+		Priority = 3,
+		Ambience = "RidgeSite",
+		FogAdd = 0.06,
+	},
 	{
 		Id = "Home",
 		DisplayName = "zone.home.name",
@@ -206,6 +221,27 @@ return {
 		Subtitle = "zone.corner_mart.subtitle",
 		Center = Vector3.new(-131, 8, 48),
 		Size = Vector3.new(40, 16, 30),
+		Priority = 4,
+		Ambience = "Interior",
+		Interior = true,
+	},
+	-- Phase 9a: Arthur's shop and workshop (inside only), the Gazette (inside only)
+	{
+		Id = "Workshop",
+		DisplayName = "zone.workshop.name",
+		Subtitle = "zone.workshop.subtitle",
+		Center = Vector3.new((workshopLot.MinX + workshopLot.MaxX) / 2, 7, lotFront + workshopLot.Depth / 2),
+		Size = Vector3.new(workshopLot.MaxX - workshopLot.MinX - 2, 14, workshopLot.Depth - 2),
+		Priority = 4,
+		Ambience = "Interior",
+		Interior = true,
+	},
+	{
+		Id = "Gazette",
+		DisplayName = "zone.gazette.name",
+		Subtitle = "zone.gazette.subtitle",
+		Center = Vector3.new((gazetteLot.MinX + gazetteLot.MaxX) / 2, 8, -(lotFront + gazetteLot.Depth / 2)),
+		Size = Vector3.new(gazetteLot.MaxX - gazetteLot.MinX - 2, 16, gazetteLot.Depth - 2),
 		Priority = 4,
 		Ambience = "Interior",
 		Interior = true,

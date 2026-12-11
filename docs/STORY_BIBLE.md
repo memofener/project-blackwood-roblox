@@ -64,7 +64,21 @@ story eventually explains. Violence is never played for fun.
   static on the radio, the washed-out bridge, the research people, the Reyes girl, "stay
   out of the woods". **Nobody in town knows yet that Ethan is missing** when the game
   starts.
-- **Underground facility:** beneath the ridge north of the lookout (Phase 9, Chapter 4).
+- **Blackwell Radio & TV (built in Phase 9a):** Arthur's repair shop at the west end of
+  Main Street, south side. A shop at the front (counter, old radios, TVs in the window,
+  a "CLOSED" sign), his workshop at the back (workbench with an oscilloscope, a tape deck
+  and a framed photo), a yard with a tall antenna mast and a blinking red beacon, and his
+  old green pickup. Locked until Chapter 2.
+- **The Gazette (inside built in Phase 9a):** the newsroom with Dana Whitlock's desk, and
+  behind a locked door the archive with her "North side" file.
+- **Vent 1 on the ridge (built in Phase 9a):** Northfield's vent compound north-east of
+  the lookout, cut into the ridge. Survey Line 9 (orange stakes) leads there from the
+  lookout clearing. Chain-link fence with a chained gate in the west, the gatehouse
+  "GATE 1", the lift house "VENT 1 - SERVICE LIFT" with a steel roller door and two roof
+  stacks with red beacons, floodlights, two guards. A fallen tree tore a gap into the
+  east fence. The service lift goes down to the underground facility.
+- **Underground facility:** beneath the ridge north of the lookout (Phase 9b, Chapter 4).
+  Its levels: Level B (people kept apart, e.g. Ethan) and Level C (the Listeners).
 
 ## Timeline
 
@@ -111,9 +125,12 @@ ECHO runs its long tests on the same schedule. A late-game clue is the test cale
 | **Ethan Miller** (17) | The missing friend | Curious, stubborn, careful with evidence. Leaves notes in a sticky-note shorthand ("- E"). Appears in recordings, notes, and finally in person (Chapter 6) |
 | **Arthur Blackwell** (68) | Mentor | Retired radio engineer and recluse who taught Ethan radio. Hides that he built ECHO and that Clara is his granddaughter. Helps the party for real, but for his own reason: getting Clara back |
 | **Dr. Richard Hayes** (50s) | Antagonist | Director of Research at Northfield. Calm, polite, certain he is right. Never raises his voice. Revealed indirectly (see the reveal schedule) |
-| Laura Miller | Ethan's mother | Night-shift nurse at the county hospital. "Don't tell my mom" — she does not know Ethan was out |
+| Laura Miller | Ethan's mother | Night-shift nurse at the county hospital. "Don't tell my mom" — she does not know Ethan was out. In Chapter 2 the party tells her or covers for Ethan. She has seen people from the woods (barefoot, in pyjamas, freezing) brought in after blackouts and transferred to Northfield before breakfast on forms signed "R.H." |
+| Dana Whitlock | Editor of the Blackwood Gazette | Dry, quick, tired of printing Northfield's excuses. Keeps a private file ("North side") of everything she was not allowed to print. Wrote only twenty lines about Clara in 2019 and has not forgiven herself. Wants proof she can print on the front page |
+| Officer Cole | Blackwood police | Will not take a missing person report that starts with "a hum in the woods". Tells the party to forget the recording and stay out of the forest. Under pressure rather than evil (Chapter 5 may use this) |
 | Clara Reyes (17 in 2019) | Earlier victim | Missing poster in town. Alive as a long-term Listener. Her silver headphones are a recurring visual clue |
-| R. Dawes | Forest ranger | Logged the signal and left. Can be found later (Chapter 3) as a frightened witness |
+| Ray Dawes | Forest ranger | Logged the signal, reported it twice, and three days later Northfield cleared his station. Hides in the abandoned camp and counts who goes up to the ridge. Saw Ethan taken. Names Hayes in Chapter 3 |
+| The man in pyjamas | A Listener | Walks up Survey Line 9 barefoot on Friday night, past the party, into the lift. Entry "L-32" on the intake log, expected in advance |
 | Millie | Diner owner | The town's memory. Practical, warm, warns everyone off the north roads |
 | Northfield security | Human enemies | Phase 5's first enemy type. Paid to look away, not fanatics |
 
@@ -175,7 +192,7 @@ The game is German first, English second (`Shared/Localization/de.luau`, `en.lua
   (Rangerstation 4, Alter Forstweg).
 - Write German first, then English with the same meaning and the same placeholders.
 
-## Canon already in the game (Milestone 1 + Phases 4 to 6)
+## Canon already in the game (Milestone 1 + Phases 4 to 9a)
 
 Keep these consistent:
 
@@ -274,3 +291,66 @@ Keep these consistent:
   `ReadNorthfieldRoster` (the party knows the guards' names and that marker 14 is a
   boundary).
 
+**Added in Phase 9a (Chapters 2 and 3):**
+
+- **German for "Listener": „Hörer“** (intake log: "kein Hörer" = not a listener).
+- **The night after Chapter 1:** the party goes home and sleeps (a party vote on the couch).
+- **Chapter 2, Friday Oct 18, 2024:**
+  - Arthur restores Ethan's recording (SIGNAL_1017, 2:47). A low tone repeats every
+    **7.30 seconds**, off by less than a hundredth, over a carrier he cannot match to any
+    station: built, not natural. The same period as the interference on his equipment
+    before every blackout.
+  - Ethan, quietly: "… lights between the trees … they're coming closer … stay calm …"
+    Then an idling engine, doors, a shout. Arthur: people, not ghosts.
+  - Arthur will not go to the police: nobody there listens to the old man who talks about
+    a hum in the woods. He hides his Northfield past ("I used to know people at
+    Northfield. That was a long time ago."), but recognises how R.H. writes.
+  - **Dana's "North side" file** (Gazette archive): disappearances after blackouts on Thu
+    Oct 17, 1996 (a forestry worker), Thu Oct 22, 1998 (two campers at Cedar Lake), Thu Oct
+    16, 2003 (a nurse after her late shift), Thu Oct 9, 2008 (a retiree seen barefoot on the
+    logging road), Thu Oct 13, 2011 (a delivery driver, van left running on Route 9) and Thu
+    Oct 3, 2019 (Clara Reyes). Always October, always a Thursday, always after a blackout,
+    always "investigation closed".
+  - **The R.H. memo** (sent to the Gazette anonymously, Oct 2019, dated 10/4/2019): continue
+    the test series on Thursdays from 8:30 pm; declare north-side grid failures as
+    maintenance; the Cedar Lake incident of 10/3 is closed, no search parties on Northfield
+    property, police enquiries to R.H.; confiscate all recordings; nobody at the ridge
+    without ear protection during the test window. On the envelope: "I can't work for this
+    any more. Do something."
+  - **Dawes' call to Dana:** 10/4/2024, 2:14 am. Northfield takes people up to the ridge at
+    night, some walk on their own "like sleepwalkers". Follow the smoke west of the
+    logging road; come at night, no lights. His number was dead by 11 am.
+  - Flags: `HeardRecording`, `GazetteArchiveOpen`, `ReadGazetteArchive`,
+    `ReadNorthfieldMemo`, `ReadDawesMessage`, `ToldDanaAboutEthan`, `DanaWantsProof`,
+    `ToldColeAboutRecording`, `ToldLaura` or `CoveredForEthan`, `ShowedArthurMemo` or
+    `HidMemoFromArthur`; Arthur trust +1 for confessing the hidden phone and for showing
+    the memo.
+  - Ending: in the evening Arthur sits alone with the photo of Clara ("Not again."). After
+    dark he drives the party to the logging road, gives them a radio (channel 3) and waits
+    at the lookout.
+- **Chapter 3, Friday night:**
+  - **Dawes** (in his camp): saw Ethan taken at the tower just before nine (a car with no
+    lights, two men with ear protection; the boy fought back). After every hum someone
+    walks up to the ridge, most on their own. "Whoever hears it too long gets up one day
+    and starts walking." Names **Doctor Hayes**: a man in a grey coat who comes to the shaft
+    on Thursdays in a dark SUV.
+  - **Dawes' notebook:** 10/3 one person carried up at 10:40 pm; 10/10 a woman in a
+    nightgown on Survey Line 9, the gate opened before she got there; 10/11 another, with no
+    blackout; 10/17 8:50 pm the boy at the lookout. The way in: Survey Line 9, the gap in
+    the east fence, one guard at the gate, one walking rounds.
+  - **The man in pyjamas** walks past the party; the gate and the lift's roller door open
+    for him and close behind him.
+  - **Intake log, Gate 1** (Vent 1, October): L-29 (Thu 10/10, woman, about 60), L-30 (Fri
+    10/11, man, about 35), L-31 (Thu 10/17, woman, about 40, work clothes), all "came on
+    their own", Level C. **Thu 10/17, 10:41 pm: handover from the logging road patrol, male,
+    about 17, picked up 8:50 pm at the old lookout tower, phone not recovered, not a
+    listener, Level B, keep separate, Dr. Hayes informed.** Fri 10/18: expected L-32 (man,
+    pyjamas), Level C. Shift note: do not speak to or touch listeners; open the gate, clear
+    the lift; Level C handles the rest.
+  - **Arthur** at the lookout: whoever they take, they want alive, so Ethan is alive. There
+    is more than one way in under the ridge (old tunnels, maintenance shafts); he has to
+    dig out "some old plans" (he built ECHO).
+  - Flags: `MetDawes`, `KnowsHayes`, `ToldDawesAboutRecording`, `ReadDawesNotebook`,
+    `SawListener`, `ReadIntakeLog`, `ShowedArthurIntake` or `HidIntakeFromArthur` (trust
+    +1 for showing it).
+- After Chapter 3 the party is free to explore (Saturday morning) until Chapter 4.

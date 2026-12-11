@@ -10,8 +10,10 @@
 	               padlock on the cab snaps open              (scripted here)
 	  stranger     a flashlight comes up the logging road: Arthur  (scripted here)
 	  talk_arthur  the party conversation                     (quest data)
-	  -> chapter end cutscene, Arthur leaves, free roam until Chapter 2 exists
-	     (checkpoint "chapter1_done", Phase 7: a party can continue from here)
+	  -> chapter end cutscene, Arthur leaves. The party goes home: the blanket on the
+	     couch (StoryTrigger "SleepCouch") starts the vote whether to sleep (quest
+	     night_ends, Phase 9a). Sleeping starts Chapter 2 (server/Story/Chapter2).
+	     Checkpoint "chapter1_done" (Phase 7: a party can continue from here).
 
 	Everything here runs on the server and is seen by every player in the game. Each
 	scripted step completes even if something in it fails (pcall), so the party can never
@@ -169,6 +171,15 @@ local function runStranger()
 	QuestService.CompleteStep(QUEST, "stranger")
 end
 
+-- The night after the tower: go home and sleep (quest night_ends). The couch's prompt
+-- shows from now on; Chapter 2 switches it off again.
+local function startNight()
+	QuestService.StartQuest("night_ends")
+	story.SetTrigger("SleepCouch", true)
+	-- Northfield security guards the shaft west of the lookout (Phase 5 encounter)
+	EnemyService.SetGroupActive("northfield", true)
+end
+
 local function runEnding()
 	NPCService.SetDialogue("arthur", nil)
 	local target = nearestPlayerPosition(ARTHUR_PATH[#ARTHUR_PATH])
@@ -177,11 +188,8 @@ local function runEnding()
 	end
 	CutsceneService.Play("chapter1_end")
 
-	-- Arthur walks back down the road and leaves; the party is free to explore.
-	QuestService.StartQuest("free_roam")
-	-- Northfield security now guards the shaft west of the lookout (Phase 5 encounter;
-	-- Chapter 3 will take this over once it exists).
-	EnemyService.SetGroupActive("northfield", true)
+	-- Arthur walks back down the road and leaves; the party heads home.
+	startNight()
 	story.ReachCheckpoint("chapter1_done")
 	local reversed = {}
 	for index = #ARTHUR_PATH - 1, 1, -1 do
@@ -221,14 +229,10 @@ function Chapter1.Begin()
 	QuestService.StartQuest(GameConfig.FirstQuest)
 end
 
--- Continuing a saved game (StoryService): puts the world in the state the chapter left
--- it in. Returns false for checkpoints of other chapters.
-function Chapter1.Resume(checkpointId: string): boolean
-	if checkpointId ~= "chapter1_done" then
-		return false
-	end
+-- The world as Chapter 1 leaves it (continuing a saved game from this or a later chapter):
+-- the signal broke the padlock and left the radio glowing faintly.
+function Chapter1.RestoreWorld()
 	QuestService.MarkCompleted(QUEST)
-	-- the signal broke the padlock and left the radio glowing faintly
 	local padlock = story.GetProp("LookoutPadlock")
 	if padlock then
 		padlock:Destroy()
@@ -238,8 +242,17 @@ function Chapter1.Resume(checkpointId: string): boolean
 		door:SetAttribute(Attr.Locked, false)
 	end
 	switchRadio(true, 0.35)
-	QuestService.StartQuest("free_roam")
 	EnemyService.SetGroupActive("northfield", true)
+end
+
+-- Continuing a saved game (StoryService): puts the world in the state the chapter left
+-- it in. Returns false for checkpoints of other chapters.
+function Chapter1.Resume(checkpointId: string): boolean
+	if checkpointId ~= "chapter1_done" then
+		return false
+	end
+	Chapter1.RestoreWorld()
+	startNight()
 	return true
 end
 

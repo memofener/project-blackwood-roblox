@@ -142,40 +142,52 @@ have not been run yet. Version 0.6.0.
 **To finish Phase 8a:** run the Phase 8a part of TESTING.md (Studio, Local Server with
 2 players, gamepad), especially the vehicle directions, and run the unit tests.
 
-### Phase 8b – More town and forest — 🟡
+### Phase 8b – More town and forest — ✅
 
-Code complete, **not tested in Studio**. Only the static checker (`tools/luau_check.py`)
-has run; the new unit tests (`TrafficMath.spec`, `WalkGraph.spec`, new `Forest`,
-`DataConsistency` and `ZoneQuery` cases) have not been run yet. The traffic rules were
-re-written in Python and simulated (B-041); that is a check of the algorithm, not of the
-Luau code. Version 0.7.0.
+Code complete and tested in Studio by the user, who reported that everything works
+("alles läuft wie butter"). Version 0.7.0.
 
 | Scope from the brief | State |
 | --- | --- |
-| Hospital and school exteriors | 🟡 Pine Street (new dead-end street south of Main Street with a turning circle, sidewalks, crosswalks, stop sign, street lights). Blackwood High School: main building with portico, gym, football field with bleachers, scoreboard and light masts, flagpole, letter board, parking with two school buses. Northfield County Hospital: main block with rooftop letters, helipad and blinking beacon, main entrance canopy, emergency department with ambulance bay and ambulance, staff parking, service yard with generator. All doors locked and explained |
-| More forest locations | 🟡 Cedar Lake: gravel road from Main Street with a gate, trailhead (kiosk with map and Clara's missing poster, vault toilet, bear bin, register), trail with markers, terrain lake of two basins, dock with rowboat, campsite. The abandoned camp: a locked trailer, lean-to, radio mast, clothes line, trip line, reached by a faint flagged path from the logging road (Dawes' hideout, Chapter 3). New zones with location cards for Pine Street, the school, the hospital, Cedar Lake and the camp; the forest keeps every tree and hill elsewhere |
-| Pedestrians and traffic where appropriate | 🟡 Traffic: up to 6 cars by time of day on two loops (Main Street + Route 9; Maple, Main and Pine Street), right-hand traffic, speed limits, stop signs, a give-way left turn, stopping for players, vehicles, pedestrians and each other, headlights at night, server-decided and client-drawn. Pedestrians: up to 7 townspeople by time of day on the sidewalks and crosswalks, idle stops, talk to them for a line (10 lines, German and English), flashlights at night. Both only while the game runs and only appear out of sight |
+| Hospital and school exteriors | ✅ Pine Street (new dead-end street south of Main Street with a turning circle, sidewalks, crosswalks, stop sign, street lights). Blackwood High School: main building with portico, gym, football field with bleachers, scoreboard and light masts, flagpole, letter board, parking with two school buses. Northfield County Hospital: main block with rooftop letters, helipad and blinking beacon, main entrance canopy, emergency department with ambulance bay and ambulance, staff parking, service yard with generator. All doors locked and explained |
+| More forest locations | ✅ Cedar Lake: gravel road from Main Street with a gate, trailhead (kiosk with map and Clara's missing poster, vault toilet, bear bin, register), trail with markers, terrain lake of two basins, dock with rowboat, campsite. The abandoned camp: a locked trailer, lean-to, radio mast, clothes line, trip line, reached by a faint flagged path from the logging road (Dawes' hideout, Chapter 3). New zones with location cards for Pine Street, the school, the hospital, Cedar Lake and the camp; the forest keeps every tree and hill elsewhere |
+| Pedestrians and traffic where appropriate | ✅ Traffic: up to 6 cars by time of day on two loops (Main Street + Route 9; Maple, Main and Pine Street), right-hand traffic, speed limits, stop signs, a give-way left turn, stopping for players, vehicles, pedestrians and each other, headlights at night, server-decided and client-drawn. Pedestrians: up to 7 townspeople by time of day on the sidewalks and crosswalks, idle stops, talk to them for a line (10 lines, German and English), flashlights at night. Both only while the game runs and only appear out of sight |
 
 Not in 8b: the Underground Facility (Phase 9). Interiors of the new buildings come with
 the chapters that need them.
 
-**To finish Phase 8b:** run the Phase 8b part of TESTING.md (Studio, Local Server with
-2 players), look at the lake and the flattened edges, and run the unit tests.
+## Phase 9 – Remaining story
 
-## Phase 9 – Remaining story ⬜
+Split in three parts, one or two chapters each:
 
-The Underground Facility (Chapter 4's level, moved here from Phase 8) and the inside of
-the Blackwood Research main building.
-
-Chapters 2–6:
-
-- *The First Clue*
-- *The Forest*
-- *ECHO*
-- *Betrayal*
-- *The Truth*
+| Part | Chapters | Status |
+| --- | --- | --- |
+| 9a | 2 *Der erste Hinweis* [The First Clue], 3 *Der Wald* [The Forest] | 🟡 |
+| 9b | 4 *ECHO*: the Underground Facility (moved here from Phase 8) and the inside of the Blackwood Research main building | ⬜ |
+| 9c | 5 *Verrat* [Betrayal], 6 *Die Wahrheit* [The Truth], the endings | ⬜ |
 
 Also cutscenes, plot twists, party decisions and multiple endings (STORY_BIBLE.md).
+
+### Phase 9a – Chapters 2 and 3 — 🟡
+
+Nothing in 9a has run in Studio yet. Only the static checker ran (0 errors).
+
+| Item | Status |
+| --- | --- |
+| The night after Chapter 1 | 🟡 A main quest instead of free roam: go home and sleep. A story trigger on the living-room couch starts a party vote (narration without an NPC). Chapter 2 starts when the party sleeps |
+| Arthur's workshop | 🟡 *Blackwell Radio & TV* at the west end of Main Street (south side), enterable: shop at the front, workshop at the back (bench with oscilloscope, tape deck, the photo frame), back door, yard with an antenna mast (blinking beacon, guy wires), old pickup. Locked until Chapter 2 |
+| The Gazette | 🟡 Now enterable: newsroom with Dana's desk, archive behind a door Dana unlocks (two readable documents), upper floor as a shell. Officer Cole's patrol car at the police department |
+| Chapter 2 script | 🟡 Morning cutscene with a chapter card; the party brings Ethan's phone to Arthur; a short cutscene restores the recording (scope lights up, interference); Arthur sends the party into town; Dana, Officer Cole and Laura Miller (three new NPCs, party conversations with choices and flags); back to Arthur; ending cutscene (Arthur and the photo; Arthur drives the party to the logging road at night). Three checkpoints |
+| The vent compound on the ridge | 🟡 A new Northfield site north-east of the lookout, cut into the edge hills with stepped terrain cuts (`TerrainBuilder.Cut`): fence with a chained gate, gatehouse with the intake log, lift house with a roller door in an alcove, roof stacks with beacons and smoke, floodlights, yard props, a fallen tree that tore a gap into the east fence, survey stakes from the lookout. Two guards (group `ridge`, active from Chapter 3) |
+| Chapter 3 script | 🟡 Find Dawes' camp; Dawes steps out (new NPC, name revealed in the conversation, notebook); follow the survey line; a scripted scene: a man in pyjamas walks past the party, the gate and the roller door open for him and close behind him; sneak in for the intake log; Arthur waits at the lookout; ending cutscene; free roam until Chapter 4. Two checkpoints |
+| Story texts | 🟡 9 conversations, 6 documents, cutscene and quest texts in German and English |
+| Studio test shortcuts | 🟡 `Debug.StartAtCheckpoint` (start at any checkpoint with the flags a party has there), `Debug.SpawnAtRidge` |
+| Tests | 🟡 `TerrainCut` (new), new cases in `DataConsistency` and `ZoneQuery`; written, never run |
+
+Placeholders in 9a: the photo in Arthur's frame is a coloured plane, and the three new
+sounds (`RestoredSignal`, `TinCans`, `GateMotor`) and the compound's ambience have no
+sound ids yet (ASSETS.md). The lift house is an alcove behind the roller door; the shaft
+itself comes with Chapter 4.
 
 ## Phase 10 – Polish and release ⬜
 

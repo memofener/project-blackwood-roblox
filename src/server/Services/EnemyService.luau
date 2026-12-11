@@ -77,6 +77,7 @@ local LIGHT_CHECK_INTERVAL = 5
 local GROUPS = {
 	northfield = WorldLayout.NorthfieldSite.Guards,
 	research = WorldLayout.ResearchSite.Guards, -- Blackwood Research perimeter (Phase 8a)
+	ridge = WorldLayout.RidgeSite.Guards, -- the vent compound on the ridge (Chapter 3, Phase 9a)
 }
 
 local EnemyService = {}

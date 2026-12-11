@@ -55,6 +55,10 @@ are licensed to use (Roblox-uploaded or Creator Store, with distribution allowed
 | Ambience: Lake (Phase 8b) | Water lapping at the dock, frogs and crickets, a loon far off, wind in reeds |
 | Traffic (Phase 8b, **no slot yet**) | The traffic cars are silent. A car engine loop that `TrafficController` could attach to each car (pitch by speed) would be the first addition |
 | Pedestrians (Phase 8b, **no slot yet**) | They talk in speech bubbles only; footsteps and short voice "barks" would help |
+| RestoredSignal (Phase 9a) | Ethan's restored recording on Arthur's speakers, about 13 s: tape hiss, wind and footsteps, then a low tone that repeats exactly every 7.3 s, a faint carrier under it, a few whispered words (no clear language), an idling engine, a shout cut off. Positional at the workbench |
+| TinCans (Phase 9a) | Dawes' trip line: tin cans on a string rattling against each other, 1–2 s |
+| GateMotor (Phase 9a) | An electric gate or roller door motor: a start clunk, a steady whine for about 3 s, a stop clunk |
+| Ambience: RidgeSite (Phase 9a) | The vent compound: a deep ventilation drone from the stacks, floodlight buzz, wind on the ridge, now and then a faint low hum |
 
 ## Geometry — blockout primitives
 
@@ -82,8 +86,15 @@ geometry itself is meant to be replaced.
 | Pine Street (`Layout/PineStreet.luau`, Phase 8b): Blackwood High School (main building, portico, gym, field with goals, bleachers, scoreboard, light masts, flagpole, letter board), school buses, Northfield County Hospital (main block, emergency department, canopies, helipad, rooftop letters, generator, oxygen tank), ambulance | Facade kits (school brick, hospital concrete), bus and ambulance meshes, sports field kit |
 | Cedar Lake and the abandoned camp (`Layout/ForestLocations.luau`, Phase 8b): kiosk, vault toilet, bear bin, dock, rowboat, life ring, picnic tables, tents, fire rings, travel trailer, tarp, radio mast, clothes line, jerry cans | Camping and lake prop kit, a trailer mesh |
 | Traffic cars (`TrafficService`, Phase 8b): the parked-car blockout with lamp lenses | Two or three car meshes (sedan, pickup, station wagon) with separate wheels |
+| Arthur's workshop (`Layout/Workshop.luau`, Phase 9a): shop counter, radios, TVs, shelves, workbench, oscilloscope, tape deck, antenna mast with dipoles and guy wires, chain-link, the old pickup | Electronics prop kit (radios, TV sets, test gear), a lattice mast mesh |
+| The Gazette interior (`Layout/Downtown.luau`, Phase 9a): desks, monitors, filing cabinets, corkboard, archive shelves; Officer Cole's patrol car (parked-car blockout with a light bar) | Office prop kit, a police car mesh |
+| Vent 1 on the ridge (`Layout/RidgeSite.luau`, Phase 9a): chain-link fence and gate, gatehouse, lift house with roller door and cage, roof stacks, vent grilles, generator, crates, pipes, survey stakes, the fallen tree | Industrial mesh kit (shared with Shaft 2 and the industrial district), a roller door mesh, a fallen pine mesh |
 
 ## Textures and materials
+
+**Arthur's photo (Phase 9a):** the picture in the frame on Arthur's workbench is a flat
+coloured part named `Photo`. It should be a small photo of a girl of 17 with silver
+headphones (Clara Reyes) that we own, as a `Decal` or `SurfaceGui` image on that part.
 
 **Rain (Phase 8a):** `Config/Environment` Weather.Rain.Texture uses the built-in
 `rbxasset://textures/particles/sparkles_main.dds` as a stand-in. Replace it with a thin,
@@ -95,7 +106,8 @@ Fabric, Metal, Glass, Neon, plus terrain Grass, LeafyGrass, Ground, Mud and Rock
 
 ## NPCs and enemies — faceless placeholders
 
-Arthur, Millie and the Northfield guards are R15 characters built from a
+Arthur, Millie, the Northfield guards and the Phase 9a NPCs (Dana Whitlock, Officer
+Cole, Laura Miller, Ray Dawes, the man in pyjamas) are R15 characters built from a
 `HumanoidDescription` with **body part colours only** (colours stand in for clothes) and
 simple primitive props (`Server/Modules/RigBuilder`: cap, apron, flashlight; for the
 guards a dark cap with a gold band, a baton and a chest lamp). No clothing, face, hair or

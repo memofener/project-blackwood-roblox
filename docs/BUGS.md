@@ -5,7 +5,63 @@ actual behaviour, and the place file or commit.
 
 ## Open
 
-### B-001 Phases 6 to 8b not tested in Roblox Studio; phone not tested at all
+### B-047 Phase 9a: Chapters 2 and 3 have never run
+
+- **Severity:** blocker for marking Phase 9a done.
+- **Description:** Everything in Phase 9a was written and read, never run: the two chapter
+  scripts, the workshop, the Gazette interior, the ridge compound and its terrain cuts,
+  the five new NPCs, the four new cutscenes, the new tests. Only the static checker ran
+  (0 errors). Most likely to go wrong on the first run: NPCs standing in furniture or
+  facing the wrong way, NPC walks (Dawes, the man in pyjamas) getting stuck, cutscene
+  shots looking at walls or terrain, the roller door and the gate moving the wrong way.
+- **To check:** docs/TESTING.md, "Kapitel 2 und 3 (Phase 9a, ein Spieler)" and the Phase
+  9a part of the multiplayer section.
+
+### B-048 Ridge compound: terrain cuts and the analytic ground height
+
+- **Severity:** unknown (untested).
+- **Description:** The compound is cut into the edge hills with stepped cuts
+  (`TerrainBuilder.Cut`). Like `Flatten`, a cut does not change the analytic
+  `GroundHeight` the world builder uses for grass, footprints and tree placement. Trees
+  that stand on cut ground are removed (`RidgeSite.clearForest`), but grass tufts or
+  other decorations placed from `GroundHeight` near the cut could float in the air, and
+  the steps could look blocky.
+- **To check:** TESTING.md, Phase 9a, step 22 and "Bitte melden".
+
+### B-049 The man in pyjamas and the gate guard
+
+- **Severity:** unknown (untested).
+- **Description:** The man in a trance walks through the gate past the gate guard's post
+  (`WorldLayout.RidgeSite.Guards[1]`). Guards are pathfinding characters with collision;
+  the guard could stand in his way. `NPCService.WalkTo` teleports an NPC to the next
+  point when it is stuck, so the scene should still finish, but it may look wrong. The
+  guards only look for players, so they should ignore him.
+- **Action:** if it happens, move the guard post or let the scene pause the guard.
+
+### B-050 Phase 9a placeholders
+
+- **Severity:** cosmetic (placeholders, see ASSETS.md).
+- **Description:**
+  - The photo in Arthur's frame is a coloured plane, not a picture of Clara.
+  - `RestoredSignal`, `TinCans`, `GateMotor` and the `RidgeSite` ambience have no sound ids,
+    so the restoration, Dawes' trip line, the gate and the roller door are silent.
+  - The lift house is an alcove behind the roller door with a red light; there is no
+    shaft yet (Chapter 4, Phase 9b).
+  - The radio Arthur gives the party ("channel 3") is only in the dialogue, not an item;
+    his call in Chapter 3 is a caption.
+- **Action:** ASSETS.md; the shaft comes with Phase 9b.
+
+### B-051 Only one party conversation at a time
+
+- **Severity:** low (design, untested).
+- **Description:** Every Chapter 2 and 3 conversation is a party conversation. If one
+  player talks to Dana while another tries to talk to Officer Cole, the second attempt
+  does nothing until the first conversation ends (`DialogueService.StartConversation`
+  refuses a second party conversation). Nothing tells the second player why.
+- **Action:** after the multiplayer test decide whether a notice ("Die Gruppe spricht
+  gerade mit …") is needed.
+
+### B-001 Phases 6 to 8a: test status unclear; phone not tested at all
 
 - **Severity:** blocker for marking Milestone 1 and Phases 4 to 7 done.
 - **Status:** unit tests run in Studio before Phase 5 (83 passed, 0 failed). Playtests by
@@ -23,24 +79,18 @@ actual behaviour, and the place file or commit.
   `SecurityCameraMath.spec` and the new cases in `Perception`, `DataConsistency`,
   `ZoneQuery`). **Phase 8b (Pine Street, school, hospital, Cedar Lake, the abandoned camp,
   traffic, pedestrians) has not run at all**, nor its unit tests (`TrafficMath.spec`,
-  `WalkGraph.spec` and the new cases in `Forest`, `DataConsistency`, `ZoneQuery`). The
-  traffic logic was only re-run as a Python copy of the algorithm (B-041).
+  `WalkGraph.spec` and the new cases in `Forest`, `DataConsistency`, `ZoneQuery`).
+  **User report after Phase 8b:** "ich hab alles getestet, alles läuft wie butter" (I
+  tested everything, it all runs smoothly). Phase 8b counts as tested from that report
+  (B-041, B-043, B-044 and B-045 closed, see "Closed by the user's Phase 8b test"). It
+  is not clear whether "everything" also covered the open parts of Phases 6, 7 and 8a
+  listed above, so they stay open until confirmed. **Phase 9a (Chapters 2 and 3) has not
+  run at all.**
 - **Description:** The project is written without access to Studio or Rojo. Runtime API
   mistakes, layout problems and tuning issues are expected on the first Phase 6
   playtest, especially in the inventory tab, the use bar, dropped items and the new site
   office.
-- **Action:** run the Phase 6, 7, 8a and 8b parts of docs/TESTING.md and log results here.
-
-### B-041 Traffic: only the algorithm was checked, outside Roblox
-
-- **Severity:** high until tested.
-- **Description:** TrafficService and TrafficController have not run. The driving rules
-  were re-written in Python (`TrafficMath` and the service's decide/stop/give-way/deadlock
-  logic, both town routes) and simulated for 15 game minutes with 4 and 8 cars: no two
-  cars closer than 10 studs (centre to centre, the opposite lanes), every stop sign
-  honoured, no deadlock. That copy is not the Luau code; typos, Roblox API mistakes and
-  everything visual (models, lights, the depot, streaming) are untested.
-- **To check:** TESTING.md, Phase 8b, "Verkehr".
+- **Action:** confirm Phases 6, 7 and 8a; run the Phase 9a part of docs/TESTING.md and log results here.
 
 ### B-042 Traffic: what the cars do not do
 
@@ -62,37 +112,6 @@ actual behaviour, and the place file or commit.
     street that may still be visible.
 - **Action:** after the first playtest decide which of these matter.
 
-### B-043 Pedestrians: walking and rigs untested
-
-- **Severity:** medium.
-- **Description:** Pedestrians walk on straight lines down the middle of the sidewalks.
-  Street furniture is placed off those lines as far as the layout code shows, but a sign
-  or a bench might still be in the way; a stuck pedestrian waits, then turns away (or is
-  moved on if no player is within 60 studs). Their bodies come from
-  `Players:CreateHumanoidModelFromDescription` like the NPCs (block figures if that
-  fails) and use the default animation IDs (B-010). Talking gives one random line in a
-  speech bubble; there is no voice.
-- **To check:** TESTING.md, Phase 8b, "Passanten".
-
-### B-044 Cedar Lake: terrain water not seen yet
-
-- **Severity:** medium (visual).
-- **Description:** The lake is carved as four stepped discs of terrain water over a mud
-  bed (`TerrainBuilder.Lake`). Whether `FillCylinder` with water gives a clean surface at
-  Y -1.5, a sensible shore and no holes where the two basins overlap could not be seen.
-  The dock deck (Y 1.1) and the rowboat assume that water level.
-- **Action:** look at it in Studio; adjust `CedarLake.Depth` or the step radii.
-
-### B-045 Pine Street, school and hospital: flattened ground
-
-- **Severity:** low (visual).
-- **Description:** Like the east land (B-039) the new areas south of Main Street flatten
-  the terrain in their rectangles. A forest or yard hill that reaches into one is cut off
-  with a vertical face. The new forest locations take trees out after the forest is built
-  and suppress hills where they would be (`WorldLayout.ForestKeepClear`), so every other
-  tree and hill stays where it was.
-- **Action:** walk round the school field and the hospital's service yard in Studio.
-
 ### B-046 New places are exteriors only
 
 - **Severity:** design (expected).
@@ -100,7 +119,8 @@ actual behaviour, and the place file or commit.
   vault toilet at the trailhead and the trailer in the abandoned camp are locked and say
   why. Their insides and their story come with the chapters that use them (Phase 9: the
   camp is Dawes' hideout in Chapter 3).
-- **Action:** Phase 9.
+- **Action:** Phase 9. Phase 9a opened the Gazette and Arthur's workshop and uses the
+  abandoned camp (Dawes, outside only); the rest is still locked.
 
 ### B-034 Vehicle drive and steering directions are assumptions
 
@@ -413,6 +433,16 @@ actual behaviour, and the place file or commit.
 - **Description:** Characters spawn at the party spawn points in the house before the
   story starts and next to a teammate afterwards, by design. "Play Here" in Studio does
   not place you at the camera. With `Debug.SkipLobby` the game still starts in the house.
+
+## Closed by the user's Phase 8b test
+
+The user tested Phase 8b in Studio and reported that everything works. These entries were
+"untested" notes and are closed by that report:
+
+- **B-041** Traffic, which before had only been checked as a Python copy of the algorithm.
+- **B-043** Pedestrians walking, their rigs and the speech bubbles.
+- **B-044** The Cedar Lake terrain water.
+- **B-045** The flattened ground around Pine Street, the school and the hospital.
 
 ## Fixed after the first playtests (re-tested unless noted)
 

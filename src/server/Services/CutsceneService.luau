@@ -34,6 +34,9 @@ local START_LEAD = 0.35
 
 local CutsceneService = {}
 
+-- seconds between Play() and the cutscene's time 0 (clients start in sync)
+CutsceneService.StartLead = START_LEAD
+
 CutsceneService.Started = Signal.new() -- (cutsceneId)
 CutsceneService.Ended = Signal.new() -- (cutsceneId, skipped)
 

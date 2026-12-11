@@ -28,6 +28,10 @@ return {
 		SignalHum = { SoundId = "", Volume = 0.8, Group = "SFX" },
 		RadioStatic = { SoundId = "", Volume = 0.7, Group = "SFX" },
 		PadlockBreak = { SoundId = "", Volume = 0.8, Group = "SFX" },
+		-- Phase 9a: Chapters 2 and 3
+		RestoredSignal = { SoundId = "", Volume = 0.8, Group = "SFX" }, -- the recording on Arthur's speakers
+		TinCans = { SoundId = "", Volume = 0.8, Group = "SFX" }, -- Dawes' trip line rattles
+		GateMotor = { SoundId = "", Volume = 0.7, Group = "SFX" }, -- the ridge gate and lift door
 		-- dialogue / cutscenes
 		DialogueBlip = { SoundId = "", Volume = 0.35, Group = "UI" },
 		ChapterCard = { SoundId = "", Volume = 0.6, Group = "UI" },
@@ -79,6 +83,7 @@ return {
 		Industrial = { SoundId = "", Volume = 0.5 },
 		ResearchSite = { SoundId = "", Volume = 0.5 },
 		Lake = { SoundId = "", Volume = 0.5 }, -- Cedar Lake (Phase 8b)
+		RidgeSite = { SoundId = "", Volume = 0.55 }, -- the vent compound's hum (Phase 9a)
 		Interior = { SoundId = "", Volume = 0.35 },
 	},
 

@@ -38,6 +38,37 @@ function TerrainBuilder.Flatten(minX: number, maxX: number, minZ: number, maxZ: 
 	getTerrain():FillBlock(CFrame.new(center), size, Enum.Material.Air)
 end
 
+--[[
+	A cut into a hillside (Phase 9a): removes the terrain above Y = 0 in a level rectangle
+	(cf: position and yaw, size: X = width, Y = length), and above that a stepped slope:
+	every `rise` studs up the cut is `run` studs wider on each side, for `steps` steps. So
+	the sides of the cut are slopes, not cliffs. Like Flatten, it does not change the
+	analytic GroundHeight: CutSurface tells callers the new ground height near the cut.
+]]
+function TerrainBuilder.Cut(cf: CFrame, size: Vector2, rise: number, run: number, steps: number)
+	local flat = CFrame.new(cf.Position.X, 0, cf.Position.Z) * cf.Rotation
+	local top = 160
+	for index = 0, steps do
+		local bottom = index * rise
+		getTerrain():FillBlock(flat * CFrame.new(0, (bottom + top) / 2, 0),
+			Vector3.new(size.X + 2 * run * index, top - bottom, size.Y + 2 * run * index), Enum.Material.Air)
+	end
+end
+
+-- The highest the ground can be at (x, z) after a Cut with the same arguments
+-- (math.huge outside the cut's reach).
+function TerrainBuilder.CutSurface(cf: CFrame, size: Vector2, rise: number, run: number, steps: number,
+	x: number, z: number): number
+	local flat = CFrame.new(cf.Position.X, 0, cf.Position.Z) * cf.Rotation
+	local localPoint = flat:PointToObjectSpace(Vector3.new(x, 0, z))
+	local outside = math.max(math.abs(localPoint.X) - size.X / 2, math.abs(localPoint.Z) - size.Y / 2, 0)
+	local step = math.ceil(outside / run - 1e-6)
+	if step > steps then
+		return math.huge
+	end
+	return step * rise
+end
+
 -- Repaints the top layer of a rectangle without changing its height.
 function TerrainBuilder.Paint(minX: number, maxX: number, minZ: number, maxZ: number, material: Enum.Material)
 	local size = Vector3.new(maxX - minX, 4, maxZ - minZ)

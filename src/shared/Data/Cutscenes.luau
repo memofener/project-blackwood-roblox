@@ -38,6 +38,18 @@ local house = WorldLayout.AnchorCFrame(WorldLayout.PlayerHouse)
 local houseDoor = house:PointToWorldSpace(Vector3.new(-6, 4.5, 0)) -- front door (World/Layout/Residential)
 local arthurSpot = lookout + Vector3.new(-14, 0, 19) -- where Arthur stands at the end of Chapter 1
 
+-- Phase 9a: Arthur's workshop (World/Layout/Workshop; building-local -> world)
+local workshop = WorldLayout.Workshop
+local workshopFrame = WorldLayout.LotCFrame(workshop.Lot) * CFrame.new(0, 0.8 + workshop.FloorTop, 0)
+local workshopSign = workshopFrame:PointToWorldSpace(Vector3.new(0, 10.1, -0.5))
+local workshopArthur = workshopFrame:PointToWorldSpace(workshop.ArthurSpot)
+local workshopBench = workshopFrame:PointToWorldSpace(workshop.Bench)
+local scope = workshopBench + Vector3.new(0, 4.3, -0.55) -- the oscilloscope's screen
+local photo = workshopBench + Vector3.new(-2.6, 4.0, 0.6) -- the photo frame beside it
+local ridge = WorldLayout.RidgeSite
+local ventStacks = ridge.LiftHouse.Center + Vector3.new(4, 28, 0)
+local liftDoor = Vector3.new(ridge.LiftHouse.Center.X - ridge.LiftHouse.Size.X / 2, 5, ridge.LiftHouse.Center.Z)
+
 return {
 	menu = {
 		Duration = 48,
@@ -118,6 +130,117 @@ return {
 		},
 		Cards = {
 			{ At = 15, Duration = 3, Label = "chapter.1.complete", Title = "chapter.2.teaser" },
+		},
+	},
+
+	-- Phase 9a ---------------------------------------------------------------------------
+
+	-- Friday morning (Chapter 2 starts). Chapter2 moves the party home and sets the clock
+	-- while the screen is black (At 1).
+	chapter2_intro = {
+		Duration = 17,
+		Skippable = true,
+		Focus = {
+			{ At = 0, Position = house.Position },
+			{ At = 9.2, Position = workshopSign },
+		},
+		Shots = {
+			shot(0, 9.5, Vector3.new(-34, 12, 232), Vector3.new(-26, 9, 222), houseDoor, houseDoor, 55),
+			shot(9.5, 7.5, Vector3.new(-196, 9, 6), Vector3.new(-214, 8, 12), workshopSign, workshopSign, 55),
+		},
+		Fades = {
+			{ At = 0, Duration = 3.6, From = 1, To = 1 },
+			{ At = 3.6, Duration = 1.4, From = 1, To = 0 },
+			{ At = 9, Duration = 0.5, From = 0, To = 1 },
+			{ At = 9.5, Duration = 0.6, From = 1, To = 0 },
+			{ At = 15.6, Duration = 1.4, From = 0, To = 1 },
+		},
+		Captions = {
+			{ At = 4.2, Duration = 4.6, Text = "cut.ch2_intro.1" },
+			{ At = 10, Duration = 5.4, Text = "cut.ch2_intro.2" },
+		},
+		Cards = {
+			{ At = 0.4, Duration = 3, Label = "chapter.2.label", Title = "chapter.2.title" },
+		},
+	},
+
+	-- Arthur plays Ethan's recording through his filters (Chapter 2, step restore).
+	restoration = {
+		Duration = 15,
+		Skippable = true,
+		Focus = { { At = 0, Position = workshopBench } },
+		Shots = {
+			shot(0, 7, workshopArthur + Vector3.new(4.5, 6.5, -4), workshopArthur + Vector3.new(2.5, 5.8, -1.5), scope,
+				scope, 50),
+			shot(7, 8, workshopArthur + Vector3.new(-2.4, 5, 1.7), workshopArthur + Vector3.new(-1.8, 4.7, 2.1), scope,
+				scope, 38),
+		},
+		Fades = {
+			{ At = 0, Duration = 0.8, From = 1, To = 0 },
+			{ At = 14, Duration = 1, From = 0, To = 1 },
+		},
+		Captions = {
+			{ At = 1, Duration = 5, Text = "cut.restore.1", Speaker = "npc.arthur.name" },
+			{ At = 6.5, Duration = 4, Text = "cut.restore.2" },
+			{ At = 10.6, Duration = 3.4, Text = "cut.restore.3", Speaker = "speaker.ethan_recording" },
+		},
+		Cards = {},
+	},
+
+	-- Evening: Arthur alone with an old photo. Night: the drive to the logging road.
+	-- Chapter2 moves the party at At 0.8 (outside the shop) and At 12.8 (logging road).
+	chapter2_end = {
+		Duration = 19.5,
+		Skippable = true,
+		Focus = {
+			{ At = 0, Position = workshopArthur },
+			{ At = 12.5, Position = WorldLayout.DropOff.Position },
+		},
+		Shots = {
+			shot(0, 7, workshopArthur + Vector3.new(5, 5.8, -5.5), workshopArthur + Vector3.new(3.5, 5.4, -3.5),
+				workshopArthur + Vector3.new(0, 4.6, 0.5), workshopArthur + Vector3.new(-0.5, 4.4, 1), 50),
+			shot(7, 5, workshopArthur + Vector3.new(-1.4, 4.6, 2.1), workshopArthur + Vector3.new(-1.9, 4.3, 3.1), photo,
+				photo, 35),
+		},
+		Fades = {
+			{ At = 0, Duration = 1.8, From = 1, To = 1 },
+			{ At = 1.8, Duration = 1.2, From = 1, To = 0 },
+			{ At = 11, Duration = 1, From = 0, To = 1 },
+			{ At = 12, Duration = 7.5, From = 1, To = 1 },
+		},
+		Captions = {
+			{ At = 2.6, Duration = 4.4, Text = "cut.ch2_end.1" },
+			{ At = 7.6, Duration = 3.2, Text = "cut.ch2_end.2", Speaker = "npc.arthur.name" },
+			{ At = 12.4, Duration = 3.4, Text = "cut.ch2_end.3" },
+		},
+		Cards = {
+			{ At = 16, Duration = 3.5, Label = "chapter.2.complete", Title = "chapter.3.teaser" },
+		},
+	},
+
+	-- The vent stacks on the ridge; home. Chapter3 moves the party at At 13.
+	chapter3_end = {
+		Duration = 18,
+		Skippable = true,
+		Focus = {
+			{ At = 0, Position = ridge.Center },
+			{ At = 12.8, Position = house.Position },
+		},
+		Shots = {
+			shot(0, 7, Vector3.new(262, 22, -628), Vector3.new(270, 24, -634), ventStacks, ventStacks, 45),
+			shot(7, 5.5, Vector3.new(318, 14, -640), Vector3.new(322, 13, -646), liftDoor, liftDoor, 45),
+		},
+		Fades = {
+			{ At = 0, Duration = 1, From = 1, To = 0 },
+			{ At = 12, Duration = 1, From = 0, To = 1 },
+			{ At = 13, Duration = 5, From = 1, To = 1 },
+		},
+		Captions = {
+			{ At = 1, Duration = 5.5, Text = "cut.ch3_end.1", Speaker = "npc.arthur.name" },
+			{ At = 7, Duration = 4.8, Text = "cut.ch3_end.2" },
+		},
+		Cards = {
+			{ At = 13.5, Duration = 4, Label = "chapter.3.complete", Title = "chapter.4.teaser" },
 		},
 	},
 }

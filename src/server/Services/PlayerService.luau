@@ -137,6 +137,15 @@ local function researchTestSpawn(slot: number): CFrame?
 	return CFrame.lookAt(base, base + Vector3.new(0, 0, -1))
 end
 
+-- Studio only (Config/Game Debug.SpawnAtRidge): on the survey trail, facing the ridge site.
+local function ridgeTestSpawn(slot: number): CFrame?
+	if not (RunService:IsStudio() and GameConfig.Debug.SpawnAtRidge) then
+		return nil
+	end
+	local base = WorldLayout.RidgeSite.TestSpawn + Vector3.new(0, ROOT_HEIGHT, (slot - 2.5) * 3)
+	return CFrame.lookAt(base, base + Vector3.new(1, 0, 0))
+end
+
 function PlayerService.SpawnPlayer(player: Player)
 	if player.Parent ~= Players or not isInGame(player) then
 		return
@@ -146,7 +155,7 @@ function PlayerService.SpawnPlayer(player: Player)
 		spawnCFrame = teammateSpawn(player)
 	end
 	spawnCFrame = spawnCFrame or researchTestSpawn(spawnSlot(player)) or northfieldTestSpawn(spawnSlot(player))
-		or WorldService.GetSpawnCFrame(spawnSlot(player))
+		or ridgeTestSpawn(spawnSlot(player)) or WorldService.GetSpawnCFrame(spawnSlot(player))
 
 	-- Make sure the destination is streamed in before the character appears there.
 	local ok, err = pcall(function()

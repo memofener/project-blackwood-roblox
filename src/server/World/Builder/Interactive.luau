@@ -106,6 +106,24 @@ function Interactive.StoryItem(part: BasePart, itemId: string, documentId: strin
 	return part
 end
 
+--[[
+	An object the story switches on when it needs it (server/Interactions/StoryTrigger,
+	Phase 9a). Its prompt only shows while TriggerActive is true (StoryService.SetTrigger).
+	dialogueId: the party conversation using it starts; otherwise it reports the quest
+	event "Story" with triggerId.
+]]
+function Interactive.StoryTrigger(part: BasePart, triggerId: string, dialogueId: string?, actionText: string?,
+	objectText: string?)
+	tag(part, "StoryTrigger", {
+		[Attr.TriggerId] = triggerId,
+		[Attr.TriggerActive] = false,
+		[Attr.DialogueId] = dialogueId,
+		[Attr.ActionText] = actionText,
+		[Attr.ObjectText] = objectText,
+	})
+	return part
+end
+
 -- Marks an instance the chapter scripts control (found by StoryService.GetProp(propId)).
 -- A locked gate or door that never opens in this version (it only explains itself):
 -- handled by the Door interaction, which shows lockedMessage. Phase 8a.

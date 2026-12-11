@@ -59,4 +59,56 @@ return {
 		JournalFlag = "ReadNorthfieldRoster",
 		OnRead = { SetFlag = "ReadNorthfieldRoster" },
 	},
+
+	-- Chapter 2 (Phase 9a) -------------------------------------------------------------
+
+	-- Arthur's printout of the restored recording (handed over in arthur_signal).
+	restored_recording = {
+		Style = "Log",
+		Collectible = true,
+		JournalFlag = "HeardRecording",
+		OnRead = { SetFlag = "HeardRecording" },
+	},
+
+	-- The Gazette archive: the "North side" file of blackouts and disappearances.
+	gazette_archive = {
+		Style = "Newspaper",
+		Collectible = true,
+		JournalFlag = "ReadGazetteArchive",
+		OnRead = { SetFlag = "ReadGazetteArchive" },
+	},
+
+	-- A Northfield memo signed R.H., sent to the Gazette anonymously in 2019 (archive).
+	northfield_memo = {
+		Style = "Log",
+		Collectible = true,
+		JournalFlag = "ReadNorthfieldMemo",
+		OnRead = { SetFlag = "ReadNorthfieldMemo" },
+	},
+
+	-- Dana's phone note about Ranger Dawes' call (on her desk; she also hands it over).
+	dawes_message = {
+		Style = "Note",
+		Collectible = true,
+		JournalFlag = "ReadDawesMessage",
+		OnRead = { SetFlag = "ReadDawesMessage" },
+	},
+
+	-- Chapter 3 (Phase 9a) -------------------------------------------------------------
+
+	-- Dawes' field notebook (handed over in dawes_meet).
+	dawes_notebook = {
+		Style = "Log",
+		Collectible = true,
+		JournalFlag = "ReadDawesNotebook",
+		OnRead = { SetFlag = "ReadDawesNotebook" },
+	},
+
+	-- The intake list on the clipboard in the ridge site's gatehouse.
+	intake_log = {
+		Style = "Log",
+		Collectible = true,
+		JournalFlag = "ReadIntakeLog",
+		OnRead = { SetFlag = "ReadIntakeLog" },
+	},
 }

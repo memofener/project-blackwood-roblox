@@ -1,4 +1,4 @@
-# Testplan (Meilenstein 1, Phasen 4 bis 8a)
+# Testplan (Meilenstein 1, Phasen 4 bis 9a)
 
 **Stand:**
 
@@ -20,6 +20,12 @@
   (`WeatherMath`, `VehicleMath`, `SecurityCameraMath` und neue Fälle in `Perception`,
   `DataConsistency`, `ZoneQuery`) liefen nie. **Besonders unsicher:** ob der Pickup in
   die richtige Richtung fährt und lenkt (Abschnitt „Fahrzeug: Richtung“).
+- **Phase 8b (Pine Street, Waldorte, Verkehr, Passanten):** Laut deiner Meldung läuft
+  alles („läuft wie Butter“). Ob sich das „alles“ auch auf die Phasen 6, 7 und 8a bezog,
+  ist noch offen; bis du es bestätigst, bleiben die Punkte oben stehen.
+- **Phase 9a (Kapitel 2 und 3) ist gar nicht getestet.** Die Kapitel liefen nie in
+  Studio, und die neuen Unit-Tests (`TerrainCut`, neue Fälle in `DataConsistency` und
+  `ZoneQuery`) wurden nur geschrieben und gelesen, nie ausgeführt.
 
 Bitte arbeite diesen Plan durch und trage Fehler in [BUGS.md](BUGS.md) ein.
 
@@ -49,7 +55,7 @@ sie nie.
 ```
 [Localization] missing key 'test.no_such_key'
 [Localization] unsupported language 'xx'
-[Tests] N bestanden, 0 fehlgeschlagen (22 Testdateien)
+[Tests] N bestanden, 0 fehlgeschlagen (23 Testdateien)
 [Server] Blackwood server started
 [TerrainBuilder] Terrain.Decoration could not be set from script; enable it in Studio
 [Industrial] removed … forest trees and bushes from Route 9 and the district
@@ -58,6 +64,7 @@ sie nie.
 [SecurityCameraService] 5 camera(s)
 [PineStreet] removed … trees and bushes from the street, the school and the hospital
 [ForestLocations] removed … forest trees and bushes from Cedar Lake and the camp
+[RidgeSite] removed … forest trees and bushes from the vent compound and the survey trail
 [TrafficService] 2 route(s): MainRoute9 2236 studs, TownLoop 1989 studs
 [PedestrianService] walkways: 115 points, 110 places to stop
 ```
@@ -78,6 +85,8 @@ Phase 8a bringt `WeatherMath`, `VehicleMath` und `SecurityCameraMath` (zusammen 
 Testdateien) und neue Fälle in `Perception`, `DataConsistency` und `ZoneQuery`.
 Phase 8b bringt `TrafficMath` und `WalkGraph` (zusammen 22 Testdateien) und neue Fälle in
 `Forest`, `DataConsistency` und `ZoneQuery`.
+Phase 9a bringt `TerrainCut` (zusammen 23 Testdateien, 363 Testfälle laut Zählung im
+Quelltext) und neue Fälle in `DataConsistency` und `ZoneQuery`.
 
 Fehlgeschlagene Tests stehen darunter als
 `FEHLER <Datei> > <Gruppe> > <Test>: erwartet: …, erhalten: …`.
@@ -93,10 +102,11 @@ den Zeilen darunter) in den Fehlerbericht.
 | Guard | Jede Prüffunktion für Netzwerk-Argumente: NaN, Unendlich, falsche Typen, zu viele und fehlende Argumente; seit Phase 7 auch flache Tabellen (Einstellungen) |
 | StaminaModel | Verbrauch, Wartezeit vor der Erholung, Erschöpfung und Erholung, Begrenzung beim Verbrauch |
 | EnvironmentMath | Uhrzeit-Fortschreibung, Nacht über Mitternacht, Interpolation der Lichtvorgaben |
-| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone; seit Phase 8a: Pförtnerhaus und Wachen in BLACKWOOD RESEARCH, Sägewerk im INDUSTRIEGEBIET, das Straßenende in ROUTE 9; seit Phase 8b: Pine Street, Schule (Gebäude und Spielfeld), Krankenhaus (Gebäude und Rettungswagen-Vordach), Cedar Lake (beide Seebecken, Zeltplatz, Parkplatz) und das verlassene Lager liegen in ihren Zonen |
+| ZoneQuery | Vorrang zwischen Zonen; Spawnpunkte liegen in „Zu Hause“; der Aussichtsturm liegt in seiner Zone; seit Phase 8a: Pförtnerhaus und Wachen in BLACKWOOD RESEARCH, Sägewerk im INDUSTRIEGEBIET, das Straßenende in ROUTE 9; seit Phase 8b: Pine Street, Schule (Gebäude und Spielfeld), Krankenhaus (Gebäude und Rettungswagen-Vordach), Cedar Lake (beide Seebecken, Zeltplatz, Parkplatz) und das verlassene Lager liegen in ihren Zonen; seit Phase 9a: Arthurs Werkbank in BLACKWELL RADIO & TV, Danas Schreibtisch in der GAZETTE, Wachhaus, Aufzugshaus und Wachen im LÜFTUNGSSCHACHT 1, der Anfang des Pfads und der Test-Spawn außerhalb davon, Dawes' Platz im Lager |
 | Wall | Mathematik für Wandöffnungen: Flächen, keine Überlappungen, Erkennung von Überlappungen |
 | Forest | Abstandsberechnung zum Forstweg; seit Phase 8b: Freiflächen der Waldorte (bekannte Formen, Abstandsberechnung, See, Steg, Zeltplatz, Parkplatz, Pfade und Lager bleiben frei), der Seeweg beginnt an der Main Street, die Orte liegen weit genug von den Randhügeln, das Lager liegt außerhalb des Northfield-Zauns und sein Pfad beginnt am Forstweg |
-| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren. Seit Phase 8a auch: der Osten schließt an die Stadt an, Route 9 setzt die Main Street fort, Zaun und Streifenweg liegen auf der Karte, Wachen-Routen laufen außerhalb des Zauns, Kameras (Schwenk, Neigung, Phase), Flutlichtbereiche, Fahrzeuge (bekannter Typ, auf der Karte), Gebäude überschneiden die Straße nicht. Seit Phase 8b auch: die Pine Street beginnt an der Main Street und endet in der Stadt, Schule und Krankenhaus stehen neben Fahrbahn und Gehweg und ihre Teile überschneiden sich nicht, Passanten haben übersetzte Sätze und sinnvolle Werte, die Interaktion „Chat“ existiert |
+| DataConsistency | Querverweise zwischen Quests, Dokumenten, Zonen, Gegenständen, Dialogen (alle Knoten erreichbar, jeder Weg endet, Antworten gültig, Effekte bekannt), Zwischensequenzen (Zeitleisten innerhalb ihrer Dauer), NPCs, Audio, Einstellungen und Remotes; dazu, dass alle ihre Texte übersetzt sind. Seit Phase 5 auch: Gegnertypen (Requisiten, Werte, Treffer-Sound), Wachposten und Routen, Angriffs-, Block-, Ausweich- und Am-Boden-Werte, Kampftasten auf allen Geräten, „Downed“ ist kein vom Client wählbarer Bewegungszustand. Seit Phase 6 auch: Gegenstände (Namen, Beschreibungen, Kategorien, Stapelgrößen, Benutzen- und Waffenwerte, Gruppen-Gegenstände geschützt, Taschenlampe nicht ablegbar, Startausrüstung passt), Bedingungen in Dialogen (bekannt, verweisen auf echte Gegenstände und Quests), Nebenaufgaben (Zusammenfassung, Auslöser, Belohnungen, jede lässt sich starten), Inventar-Remotes nehmen nur gültige Gegenstände an. Seit Phase 7 auch: Kontrollpunkte (eindeutig, übersetzt), Sperrzeit länger als mehrere automatische Speicherungen, Start nimmt nur „Continue“ / „New“ an, alle Einstellungen passen in eine Speichernachricht, Taschenlampe geht nie verloren. Seit Phase 8a auch: der Osten schließt an die Stadt an, Route 9 setzt die Main Street fort, Zaun und Streifenweg liegen auf der Karte, Wachen-Routen laufen außerhalb des Zauns, Kameras (Schwenk, Neigung, Phase), Flutlichtbereiche, Fahrzeuge (bekannter Typ, auf der Karte), Gebäude überschneiden die Straße nicht. Seit Phase 8b auch: die Pine Street beginnt an der Main Street und endet in der Stadt, Schule und Krankenhaus stehen neben Fahrbahn und Gehweg und ihre Teile überschneiden sich nicht, Passanten haben übersetzte Sätze und sinnvolle Werte, die Interaktion „Chat“ existiert. Seit Phase 9a auch: Gespräche ohne NPC nur für die ganze Gruppe, Zeilen ohne Sprecher (Erzählung), die Effekte „ShareDocument“ (verweist auf ein echtes Dokument) und „UnlockDoor“, die neuen Sounds, die Zwischensequenzen von Kapitel 2 und 3 (vorhanden, überspringbar), die Hauptgeschichte von Kapitel 1 bis 3 ohne Lücke, Kontrollpunkte in Story-Reihenfolge mit Test-Flags, die im Spiel wirklich gesetzt werden, die Kamm-Anlage (auf der Karte, Tor im Westzaun, Lücke im Ostzaun, Gebäude und Wachrunden im Zaun und nie durch ein Gebäude), Pfad vom Turm zum Tor, der Weg des Mannes im Schlafanzug, der Absetzpunkt am Forstweg und Dawes im Lager, die Wochentage im Gazette-Archiv (Donnerstage, Deutsch und Englisch gleich) und im Übergabeprotokoll (Oktober 2024), Titel und Text der neuen Dokumente in beiden Sprachen, die Interaktion „StoryTrigger“ |
+| TerrainCut | Geländeschnitt am Kamm (`TerrainBuilder.CutSurface`): eben im Rechteck und auf dem Rand, Stufenbreite und -höhe, keine Wirkung hinter der letzten Stufe, Höhe der Mitte egal, gedrehte Schnitte, Ecken |
 | CombatMath | Winkel auf dem Boden, Angriffskegel, Prüfung der Zielrichtung des Clients, Zielauswahl (nächstes zuerst, mehrere Ziele, Reichweite), Treffer / Block / Blockbruch / Ausweichen, Abklingzeiten mit Latenz-Toleranz und Taumeln |
 | Perception | Tageslicht nach Uhrzeit, Sichtweite (Nacht, Taschenlampe, Flutlicht, Ducken), Sichtkegel, Sichtlinie, Aufmerksamkeit steigt und sinkt, Schrittgeräusche (Gehen, Sprinten, Ducken, Stillstand), Hören; seit Phase 8a: Wetter verkürzt Sicht und Hörweite |
 | WeatherMath | Überblenden zwischen Wetterlagen, Dauer und Auswahl der nächsten Wetterlage (Gewichte, nie dieselbe zweimal), Blitzabstände und -orte, Donnerverzögerung und -lautstärke, Verlauf des Blitzlichts, Regenmenge (unter Dach weniger), alle Wetterlagen vollständig |
@@ -139,6 +149,15 @@ den Zeilen darunter) in den Fehlerbericht.
 - `SpawnAtResearch = true` (Phase 8a): Alle erscheinen auf der Route 9 gegenüber dem
   Tor von **BLACKWOOD RESEARCH**, mit Blick auf das Tor. Die Wachen dort und die Kameras
   sind ab Spielstart immer aktiv (auch ohne `EnemiesFromStart`).
+- `StartAtCheckpoint = "chapter1_done"` (Phase 9a): Die Geschichte beginnt an einem
+  Kontrollpunkt statt am Anfang (oder am Spielstand des Hosts), ohne Intro. Die Gruppe
+  bekommt die Flags, die sie dort normalerweise hätte. Werte: `"chapter1_done"` (nachts zu
+  Hause nach Kapitel 1), `"chapter2_started"` (Freitagmorgen zu Hause),
+  `"chapter2_investigation"` (die Aufnahme ist wiederhergestellt, ihr sollt euch in der
+  Stadt umhören), `"chapter2_done"` (Freitagnacht am Alten Forstweg, Anfang von
+  Kapitel 3), `"chapter3_done"` (nach Kapitel 3, freie Erkundung am Morgen). `false` = aus.
+- `SpawnAtRidge = true` (Phase 9a): Alle erscheinen am Anfang der Vermessungslinie, mit
+  Blick auf den Lüftungsschacht am Kamm.
 
 `src/shared/Config/Save.luau` → `StudioStore` (Phase 7):
 
@@ -179,6 +198,13 @@ Hilfreich für Phase 8a (Server):
 - Alle Fahrzeuge zurück an ihren Platz: `require(game.ServerScriptService.Server.Services.VehicleService).ResetAll()`
 - Wachen und Kameras am Forschungsgelände aus / an:
   `require(game.ServerScriptService.Server.Services.EnemyService).SetGroupActive("research", false)` (bzw. `true`)
+
+Hilfreich für Phase 9a (Server):
+
+- Aktuellen Quest-Schritt ansehen: `print(require(game.ServerScriptService.Server.Services.QuestService).GetCurrent())`
+- Den aktuellen Schritt überspringen (nur wenn er gerade dran ist), z. B.:
+  `require(game.ServerScriptService.Server.Services.QuestService).CompleteStep("first_clue", "investigate")`
+- Wachen am Kamm aus / an: `require(game.ServerScriptService.Server.Services.EnemyService).SetGroupActive("ridge", false)` (bzw. `true`)
 
 ## Manuell, ein Spieler (Play)
 
@@ -788,6 +814,214 @@ Lichtung steckt westlich am Wegrand ein Pfahl mit orangem Markierungsband):
    sie außerhalb der Zebrastreifen über die Fahrbahn? Erscheinen sie direkt vor dir?
    Sehen sie aus wie Klötze (dann steht `[RigBuilder] could not build …` im Output)?
 
+## Manuell: Kapitel 2 und 3 (Phase 9a, ein Spieler)
+
+**Dieser Abschnitt lief noch nie in Studio.** Alles ist nur geschrieben und gelesen.
+Rechne mit Fehlern bei Kamerafahrten, bei den Plätzen der Figuren und bei Türen. Bitte
+kopiere jede Output-Zeile mit `[Chapter2]`, `[Chapter3]`, `[StoryService]`,
+`[NPCService]`, `[CutsceneService]`, `[DialogueService]` oder `[RidgeSite]` in den
+Fehlerbericht.
+
+**Abkürzungen:**
+
+- Ganzer Ablauf ohne Kapitel 1: `Debug.StartAtCheckpoint = "chapter1_done"` (die Nacht
+  nach dem Turm, zu Hause), `Debug.SkipLobby = true`.
+- Einzelne Teile: die anderen Werte von `StartAtCheckpoint` (siehe „Abkürzungen für
+  Studio“).
+- Nur das Gelände am Kamm: `Debug.SpawnAtRidge = true` und `Debug.ForceDaylight = true`.
+
+Die Kapitel stellen die Uhr selbst. Lass `ForceDaylight` für die Kapitel aus. Stelle am
+Ende alle Abkürzungen wieder auf `false`.
+
+**Die Nacht nach dem Turm** (`StartAtCheckpoint = "chapter1_done"` oder das Ende von
+Kapitel 1):
+
+1. Es ist Nacht, ihr seid zu Hause. Die Aufgabe lautet *Geht nach Hause und schlaft ein
+   paar Stunden*. Im Output steht
+   `[LobbyService] Studio test: the story starts at checkpoint 'chapter1_done'`.
+2. Auf dem Sofa im Wohnzimmer liegt eine Decke: *Schlafen* (*Sofa*). Nach E erscheint ein
+   Gruppengespräch ohne Namen: *„Es ist spät. Ethan ist weg, …“*
+   - Antwort *Noch nicht.*: *„Wenn ihr so weit seid: Die Decke liegt auf dem Sofa.“*, und
+     sonst passiert nichts.
+   - Danach noch einmal, diesmal *Schlafen. Morgen wird ein langer Tag.*:
+     *„Ihr legt euch hin. …“*
+3. Die Zwischensequenz von Kapitel 2 beginnt:
+   - Schwarzbild mit der Karte *KAPITEL ZWEI – Der erste Hinweis*.
+   - Das Haus am Morgen, Untertitel *„Freitag, 18. Oktober. …“*.
+   - Ein Schnitt zum Schild von Arthurs Werkstatt, Untertitel *„Arthur hat gesagt: morgen
+     früh, …“*.
+4. Danach ist es Morgen (etwa 8:10 Uhr), und ihr seid im Wohnzimmer. Es erscheinen
+   *Fortschritt gespeichert: Kapitel 2 – Freitagmorgen* und die Aufgabe *Geht zu Arthurs
+   Werkstatt*. Das Sofa bietet *Schlafen* nicht mehr an.
+
+**Arthurs Werkstatt** (Westende der Main Street, Südseite):
+
+5. **Außen:**
+   - Schild *BLACKWELL RADIO & TV - REPAIRS*, ein *CLOSED*-Schild, Fernseher im
+     Schaufenster.
+   - Im Hof ein hoher Antennenmast mit Spannseilen und einem rot blinkenden Licht.
+   - In der Einfahrt ein alter grüner Pickup.
+   - Die Ladentür lässt sich öffnen. Vor Kapitel 2 kam stattdessen: *„Abgeschlossen. Ein
+     Schild an der Tür: „Reparaturen nach Absprache.““*
+6. **Innen:**
+   - Ortsanzeige *BLACKWELL RADIO & TV – Arthurs Werkstatt*, Aufgabe *Sprecht mit
+     Arthur*.
+   - Vorn der Laden: Theke, Radios, Kasse, Regale. Durch einen Durchgang geht es nach
+     hinten in die Werkstatt.
+   - Arthur steht an der Werkbank. Darauf: Oszilloskop (dunkler Bildschirm),
+     Tonbandgerät, Radio, Lampe, ein Bilderrahmen.
+   - Die Hintertür führt in den Hof.
+7. **Gespräch:** *„Da seid ihr ja. Kommt rein und macht die Tür zu. …“* Die Antwort *„Wir
+   müssen Ihnen etwas sagen. …“* erscheint nur, wenn ihr Arthur in Kapitel 1 das Handy
+   verschwiegen habt. Mit `StartAtCheckpoint` habt ihr es ihm gezeigt; dort erscheint sie
+   also nicht.
+8. **Aufnahme:**
+   - Arthur dreht sich zur Werkbank. Untertitel *Arthur Blackwell: „Dann hören wir mal,
+     was da drauf ist.“*
+   - Kurze Zwischensequenz an der Werkbank: Der Bildschirm des Oszilloskops leuchtet
+     grün.
+   - Untertitel *„Bandrauschen. …“*, *„Ein tiefer Ton, alle 7,3 Sekunden …“* und
+     *Ethan (Aufnahme): „… Lichter zwischen den Bäumen …“*. Das Bild flackert kurz
+     (Störung).
+   - Der Ton `RestoredSignal` hat noch keine Sound-ID (ASSETS.md). Es bleibt also still.
+9. **Das nächste Gespräch beginnt von selbst:** *„Habt ihr das gehört? Dieser Ton, …“*
+   Dabei erscheint *Neu im Tagebuch: Ethans Aufnahme – wiederhergestellt*. Das Dokument
+   steht im Tagebuch: Zeitstempel und Arthurs Notiz am Rand.
+10. **Danach:**
+    - Aufgabe *Hört euch in der Stadt um*.
+    - Untertitel *Arthur Blackwell: „Die Gazette, die Polizei, Ethans Mutter. …“*.
+    - *Fortschritt gespeichert: Kapitel 2 – Unterwegs in der Stadt*.
+    - Arthur lässt sich jetzt nicht ansprechen.
+
+**In der Stadt** (Reihenfolge egal):
+
+11. **Gazette** (Main Street, Nordseite):
+    - Die Tür ist offen. Ortsanzeige *THE BLACKWOOD GAZETTE – Redaktion und Archiv*.
+    - Großraumbüro mit Schreibtischen, Aktenschränken und Pinnwand. Dana Whitlock sitzt
+      an ihrem Schreibtisch.
+    - Gespräch: *„Wenn ihr Praktikanten seid: Wir zahlen nichts. …“* Sie schließt dabei
+      das Archiv auf (Tür hinten links). Vorher kam dort *„Das Archiv ist
+      abgeschlossen. …“*.
+    - Sie gibt euch eine Notiz: *Neu im Tagebuch: Telefonnotiz*.
+    - Das Obergeschoss ist von außen sichtbar, aber nicht begehbar.
+12. **Archiv:**
+    - Schränke, Regale, flackerndes Licht.
+    - Auf dem Tisch zwei Dokumente: die Mappe *THE BLACKWOOD GAZETTE* (*Archiv · Mappe
+      „Nordseite“*) und die *Interne Mitteilung* von Northfield, unterschrieben „R.H.“.
+13. **Officer Cole:**
+    - Er steht vor dem Polizeirevier neben einem weißen Streifenwagen (*POLICE*,
+      Lichtbalken).
+    - Gespräch: *„Wenn ihr wegen der Stromausfälle hier seid: …“*
+14. **Laura Miller** (Ethans Mutter):
+    - Sie steht vor der Notaufnahme des Krankenhauses (Pine Street).
+    - Gespräch: *„Ihr seid doch Ethans Freunde. …“*
+15. **Zurück zu Arthur:**
+    - Sobald die Mitteilung gelesen ist und ihr mit Cole und Laura gesprochen habt,
+      erscheint die Aufgabe *Geht zurück zu Arthur*.
+    - Untertitel *„Ihr habt genug gehört. …“*.
+    - Die Mappe der Gazette ist dafür nicht nötig.
+16. **Arthur:** *„Und? Was habt ihr gefunden?“* Das Gespräch endet mit *„Ruht euch aus.
+    Nach Einbruch der Dunkelheit fahren wir. …“*
+17. **Ende von Kapitel 2:**
+    - Der Abend: Ihr steht vor der Werkstatt. Arthur ist allein drinnen und schaut auf
+      das Foto. Untertitel *„Am Abend. …“* und *Arthur Blackwell: „Nicht noch einmal.“*
+    - Schwarzbild, dann *„Nach Einbruch der Dunkelheit fährt Arthur euch zum Alten
+      Forstweg. …“*.
+    - Karte *ENDE VON KAPITEL ZWEI – Als Nächstes: Kapitel 3 – Der Wald*.
+    - Danach ist es Nacht (etwa 21:30 Uhr). Ihr steht auf dem Alten Forstweg, wo ein
+      schwacher Pfad nach Westen abzweigt.
+    - *Fortschritt gespeichert: Kapitel 3 – Nachts am Alten Forstweg*.
+    - Arthur, Dana, Cole und Laura sind nicht mehr in der Stadt.
+
+**Kapitel 3** (oder direkt `StartAtCheckpoint = "chapter2_done"`: Nach einigen Sekunden
+werdet ihr an den Forstweg versetzt):
+
+18. **Der Pfad:**
+    - Aufgabe *Findet das Lager von Ray Dawes*.
+    - Folgt dem Pfad nach Westen, südlich am Zaun von **SCHACHT 2** vorbei. Die Wachen
+      dort sind aktiv.
+19. **Im Lager:**
+    - Ortsanzeige *VERLASSENES LAGER*, Aufgabe *Sprecht mit dem Mann im Lager*.
+    - Geht weiter zur Mitte des Lagers. Dann klappern Dosen, und es kommt der Untertitel
+      *Fremder: „Licht aus! Sofort!“*.
+    - Ein Mann kommt hinter dem Wohnwagen hervor. Das Gespräch beginnt von selbst.
+    - Er heißt zuerst *Fremder*, ab *„Ray Dawes. …“* *Ray Dawes*.
+    - Im Gespräch bekommt ihr *Neu im Tagebuch: Dawes' Notizbuch* und den Hinweis zum
+      Schleichen.
+20. **Dawes geht:** Aufgabe *Folgt der Vermessungslinie 9*. Dawes geht hinter den Wohnwagen
+    und verschwindet.
+21. **Zur Vermessungslinie:**
+    - Geht zurück zum Forstweg und nach Norden zur Lichtung am Turm.
+    - Am Nordostrand der Lichtung beginnen Pflöcke mit orangefarbenen Köpfen, mit dem
+      Schild *NORTHFIELD ENERGY / SURVEY LINE 9*.
+    - Sie führen den Hang hinauf nach Nordosten.
+22. **Lüftungsschacht 1** (auch mit `SpawnAtRidge`):
+    - Ortsanzeige *LÜFTUNGSSCHACHT 1 – Northfield Energy – Sperrgebiet*.
+    - Das Gelände ist in den Hang eingeebnet. Die Ränder sind Stufen, keine Steilwände.
+    - Maschendrahtzaun mit einem Tor im Westen (Kette, Vorhängeschloss, Schild
+      *NORTHFIELD ENERGY / VENT 1 - RESTRICTED AREA / …*).
+    - Innen das Wachhäuschen *GATE 1* und das Aufzugshaus *VENT 1 - SERVICE LIFT* mit
+      Rolltor in einer Nische.
+    - Auf dem Dach zwei Schornsteine mit rot blinkenden Lichtern und Rauch. Dazu
+      Flutlichter, ein Generator, Kistenstapel, Rohre und ein Northfield-Pickup.
+    - Im Ostzaun hat ein umgestürzter Baum ein Loch gerissen.
+    - Zwei Wachen: eine steht am Tor, eine läuft Runden um die Gebäude.
+    - Tor: *„Mit Kette und Vorhängeschloss gesichert. …“*; Rolltor: *„Ein Rolltor aus
+      Stahl. …“*.
+23. **Aufgabe *Beobachtet die Anlage*:** Sobald jemand nah am Tor ist, beginnt die Szene:
+    - Untertitel *„Schritte hinter euch. …“*. Ein Mann im Schlafanzug (*Mann im
+      Schlafanzug*) geht von der Lichtung den Pfad hinauf. Das Bild flackert.
+    - Das Tor gleitet vor ihm auf (der Motor-Sound hat noch keine Sound-ID). Er geht
+      hindurch, das Tor schließt sich.
+    - Das Rolltor fährt hoch, in der Nische leuchtet rotes Licht. Er geht hinein, das
+      Rolltor schließt sich, er ist weg.
+    - Untertitel *„Das Tor ist wieder zu. Im Wachhäuschen …“*.
+    - Wer in der Nische stand, wird davor versetzt.
+24. **Das Klemmbrett:**
+    - Aufgabe *Holt das Klemmbrett aus dem Wachhäuschen*.
+    - Geht durch das Loch im Ostzaun hinein, an den Wachen vorbei (Licht aus, ducken).
+    - Die Tür des Wachhäuschens ist offen. Auf dem Schreibtisch liegt das Klemmbrett:
+      *Lesen*. Vor diesem Schritt ließ es sich nicht lesen.
+    - Es öffnet das *Übergabeprotokoll – Tor 1*.
+25. **Arthur:**
+    - Aufgabe *Trefft Arthur am Aussichtsturm*, Untertitel *Arthur Blackwell: „Ich bin am
+      Aussichtsturm. Kommt zurück. Leise.“*.
+    - Arthur steht mit Taschenlampe auf der Lichtung.
+26. **Ende von Kapitel 3:**
+    - Gespräch: *„Da seid ihr. …“*
+    - Danach die Zwischensequenz mit *Arthur Blackwell: „Unter dem Kamm ist mehr als ein
+      Lüftungsschacht. …“*, *„Hinter euch, unter dem Kamm, brummt etwas. …“* und der Karte
+      *ENDE VON KAPITEL DREI – Demnächst: Kapitel 4 – ECHO*.
+    - Danach ist es Morgen, ihr seid zu Hause. Aufgabe *Erkundet Blackwood* (*Nach dem
+      Kamm*), *Fortschritt gespeichert: Kapitel 3 abgeschlossen – freie Erkundung*.
+
+**Fortsetzen** (jeweils neu starten mit `StartAtCheckpoint`):
+
+27. `"chapter2_investigation"`:
+    - Es ist Morgen, ihr seid zu Hause.
+    - Der Bildschirm in der Werkstatt leuchtet grün. Arthur steht dort, lässt sich aber
+      nicht ansprechen.
+    - Dana, Cole und Laura lassen sich ansprechen. Aufgabe *Hört euch in der Stadt um*.
+28. `"chapter2_done"`:
+    - Es ist Nacht. Nach einigen Sekunden steht ihr am Alten Forstweg.
+    - Aufgabe *Findet das Lager von Ray Dawes*.
+29. `"chapter3_done"`:
+    - Es ist Morgen, ihr seid zu Hause. Freie Erkundung.
+    - Das Archiv der Gazette und die Werkstatt sind offen.
+    - Das Vorhängeschloss am Turm ist weg (Kapitel 1).
+    - Die Wachen am Kamm sind da.
+
+**Bitte melden:**
+
+- Stehen Figuren in Möbeln oder Wänden, oder schauen sie in die falsche Richtung?
+- Bleibt der Mann im Schlafanzug hängen? (Bleibt er stecken, springt er zum nächsten
+  Punkt.) Stellt sich ihm die Torwache in den Weg?
+- Zeigen die Zwischensequenzen etwas Sinnvolles, oder schaut die Kamera in Wände oder
+  ins Gelände?
+- Am Kamm: Schweben Bäume oder Gras über dem abgetragenen Boden? Gibt es Löcher oder
+  Steilwände im Gelände? Sieht der Rauch der Schornsteine gut aus?
+- Passen die deutschen Texte in Gesprächsfenster und Tagebuch?
+
 ## Manuell, Mehrspieler (Local Server, 2–4 Spieler)
 
 **So startest du den Test:** In Studio oben auf den Reiter **Test**. Im Bereich
@@ -946,6 +1180,32 @@ engen Schleife ab, z. B. 100-mal
    Englisch stellen).
 5. **Pickup gegen Verkehrsauto:** Fahr langsam in ein Verkehrsauto: Der Pickup prallt ab.
    Bitte melden, wie es für den Mitfahrer und von außen aussieht (BUGS B-042).
+
+**Phase 9a, Kapitel 2 und 3 mit mehreren Spielern** (`Debug.StartAtCheckpoint =
+"chapter1_done"`):
+
+1. **Schlafen:** Spieler 1 drückt am Sofa E. Beide sehen das Gespräch und stimmen ab.
+   Bei Gleichstand zählt die Stimme des Hosts.
+2. **Zwischensequenzen:**
+   - Überspringen geht nur, wenn alle zustimmen.
+   - Nach dem Überspringen müssen trotzdem alle am richtigen Ort sein, und die Uhrzeit
+     muss stimmen:
+     - nach *Kapitel 2*: morgens zu Hause
+     - nach dem Ende von Kapitel 2: nachts am Forstweg
+     - nach dem Ende von Kapitel 3: morgens zu Hause
+3. **Gespräche:** Alle Gespräche in Kapitel 2 und 3 sind Gruppengespräche. Beide sehen sie
+   und stimmen über die Antworten ab.
+4. **Getrennte Wege:** Spieler 1 spricht mit Dana, Spieler 2 versucht gleichzeitig, Cole
+   anzusprechen. Es läuft immer nur ein Gruppengespräch. Bitte melden, was Spieler 2 dabei
+   sieht.
+5. **Szene am Tor:** Beide sehen den Mann im Schlafanzug zur selben Zeit an derselben
+   Stelle, und beide sehen das Tor und das Rolltor.
+6. **Späterer Beitritt:**
+   - Tritt ein Spieler während Kapitel 2 bei, sieht er Arthur, die offenen Türen, den
+     grünen Bildschirm (falls die Aufnahme schon lief) und die aktuelle Aufgabe.
+   - Tritt er während Kapitel 3 bei, erscheint er neben einem Mitspieler im Wald, mit
+     der aktuellen Aufgabe. Läuft gerade die Szene am Tor, sieht er den Mann im
+     Schlafanzug dort, wo er gerade ist.
 
 ## Handy und Gamepad (Geräte-Emulator in Studio)
 

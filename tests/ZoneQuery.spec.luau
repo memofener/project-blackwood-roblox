@@ -83,6 +83,27 @@ return function(t)
 			expect(ZoneQuery.Find(Zones, WorldLayout.HiddenCamp.Center + Vector3.new(0, 3, 0)).Id).toBe("HiddenCamp")
 		end)
 
+		t.it("die Orte von Kapitel 2 und 3 liegen in ihren Zonen (Phase 9a)", function()
+			local up = Vector3.new(0, 3, 0)
+			local workshop = WorldLayout.Workshop
+			local arthur = WorldLayout.LotCFrame(workshop.Lot):PointToWorldSpace(workshop.ArthurSpot + up)
+			expect(ZoneQuery.Find(Zones, arthur).Id).toBe("Workshop")
+			local gazetteFrame = WorldLayout.LotCFrame(WorldLayout.Lots.Gazette)
+			local dana = gazetteFrame:PointToWorldSpace(WorldLayout.GazetteInterior.DanaSpot + up)
+			expect(ZoneQuery.Find(Zones, dana).Id).toBe("Gazette")
+
+			local ridge = WorldLayout.RidgeSite
+			expect(ZoneQuery.Find(Zones, ridge.Gatehouse.Center + up).Id).toBe("RidgeSite")
+			expect(ZoneQuery.Find(Zones, ridge.LiftHouse.Center + up).Id).toBe("RidgeSite")
+			for _, guard in ridge.Guards do
+				expect(ZoneQuery.Find(Zones, guard.Post + up).Id).toBe("RidgeSite")
+			end
+			-- entering the zone completes "follow the survey line": the trail starts outside it
+			expect(ZoneQuery.Find(Zones, ridge.Trail[1] + up).Id ~= "RidgeSite").toBe(true)
+			expect(ZoneQuery.Find(Zones, ridge.TestSpawn + up).Id ~= "RidgeSite").toBe(true)
+			expect(ZoneQuery.Find(Zones, WorldLayout.DawesSpot.Meet + up).Id).toBe("HiddenCamp")
+		end)
+
 		t.it("die Lichtung am Turm liegt in der Zone RangerLookout", function()
 			local zone = ZoneQuery.Find(Zones, WorldLayout.RangerLookout.Center + Vector3.new(0, 3, 0))
 			expect(zone.Id).toBe("RangerLookout")

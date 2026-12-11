@@ -48,6 +48,8 @@ local KNOWN_EFFECTS = {
 	GiveItem = true, -- InventoryService
 	TakeItem = true, -- InventoryService
 	RewardItems = true, -- InventoryService
+	ShareDocument = true, -- StoryService (Phase 9a)
+	UnlockDoor = true, -- StoryService (Phase 9a)
 }
 -- Condition names SessionService.CheckCondition understands (built in or registered).
 local KNOWN_CONDITIONS = {
@@ -76,6 +78,8 @@ local SOUNDS_USED = {
 	"GuardSuspicious", "GuardAlert", "GuardKnockout", "PlayerDowned", "Revived",
 	-- Phase 6: inventory
 	"BatteryPickup", "PryOpen", "ItemEquip", "UseMedical", "DoorLocked", "DoorOpen", "DoorClose",
+	-- Phase 9a: Chapters 2 and 3
+	"RestoredSignal", "TinCans", "GateMotor",
 }
 
 local function isKey(key: any): boolean
@@ -114,6 +118,10 @@ local function checkEffects(expect, effects)
 			expect(Quests[value] ~= nil).toBe(true)
 		elseif name == "GiveItem" or name == "TakeItem" or name == "RewardItems" then
 			checkItemCounts(expect, value)
+		elseif name == "ShareDocument" then
+			expect(Documents[value] ~= nil).toBe(true)
+		elseif name == "UnlockDoor" then
+			expect(type(value) == "string" and #value > 0).toBe(true)
 		end
 	end
 end
@@ -331,17 +339,25 @@ return function(t)
 	end)
 
 	t.describe("Dialoge", function()
-		t.it("gehören zu einem NPC und beginnen bei einem vorhandenen Knoten", function()
+		t.it("gehören zu einem NPC (oder sind Erzählung für die Gruppe) und beginnen bei einem vorhandenen Knoten", function()
 			for _, dialogue in Dialogues do
-				expect(NPCs[dialogue.NPC] ~= nil).toBe(true)
 				expect(dialogue.Mode == "Party" or dialogue.Mode == "Personal").toBe(true)
+				if dialogue.NPC == nil then
+					-- narration without an NPC (e.g. sleep_vote) is only possible for the whole party
+					expect(dialogue.Mode).toBe("Party")
+				else
+					expect(NPCs[dialogue.NPC] ~= nil).toBe(true)
+				end
 				expect(dialogue.Nodes[dialogue.Start] ~= nil).toBe(true)
 			end
 		end)
-		t.it("jeder Knoten hat einen Sprecher, eine übersetzte Zeile und genau einen Weg weiter", function()
+		t.it("jeder Knoten hat einen gültigen Sprecher (oder keinen), eine übersetzte Zeile und genau einen Weg weiter", function()
 			for _, dialogue in Dialogues do
 				for _, node in dialogue.Nodes do
-					expect(NPCs[node.Speaker] ~= nil).toBe(true)
+					-- no speaker = narration (shown without a name)
+					if node.Speaker ~= nil then
+						expect(NPCs[node.Speaker] ~= nil).toBe(true)
+					end
 					expect(isKey(node.Text)).toBe(true)
 					local ways = (if node.End then 1 else 0) + (if node.Next then 1 else 0)
 						+ (if node.Choices then 1 else 0)
@@ -400,6 +416,14 @@ return function(t)
 			expect(Cutscenes.menu ~= nil and Cutscenes.menu.Loop == true).toBe(true)
 			expect(Cutscenes.intro ~= nil).toBe(true)
 			expect(Cutscenes.chapter1_end ~= nil).toBe(true)
+		end)
+		t.it("die Zwischensequenzen von Kapitel 2 und 3 existieren und lassen sich überspringen (Phase 9a)", function()
+			for _, id in { "chapter2_intro", "restoration", "chapter2_end", "chapter3_end" } do
+				local cutscene = Cutscenes[id]
+				expect(cutscene ~= nil).toBe(true)
+				expect(cutscene.Skippable).toBe(true)
+				expect(cutscene.Loop == true).toBe(false)
+			end
 		end)
 		t.it("Zeitleisten bleiben innerhalb der Dauer und Texte sind übersetzt", function()
 			for _, cutscene in Cutscenes do
@@ -787,6 +811,263 @@ return function(t)
 		t.it("die Startgegenstände passen in die Plätze, die Taschenlampe kann nie verloren gehen", function()
 			expect(InventoryModel.SlotsUsed(Items, InventoryConfig.StarterItems) <= InventoryConfig.Slots).toBe(true)
 			expect(Items.flashlight.Droppable).toBe(false)
+		end)
+	end)
+
+	t.describe("Kapitel 2 und 3 (Phase 9a)", function()
+		local ridge = WorldLayout.RidgeSite
+		local fence = ridge.Fence
+		local bounds = WorldLayout.Bounds
+		local STORY_YEAR = 2024 -- docs/STORY_BIBLE.md: the game starts on Thu Oct 17, 2024
+
+		local function inRect(rect, position: Vector3, margin: number?): boolean
+			local m = margin or 0
+			return position.X >= rect.MinX + m and position.X <= rect.MaxX - m
+				and position.Z >= rect.MinZ + m and position.Z <= rect.MaxZ - m
+		end
+		local function boxRect(center: Vector3, size: Vector2)
+			return {
+				MinX = center.X - size.X / 2,
+				MaxX = center.X + size.X / 2,
+				MinZ = center.Z - size.Y / 2,
+				MaxZ = center.Z + size.Y / 2,
+			}
+		end
+		local function overlap(a, b): boolean
+			return a.MinX < b.MaxX and b.MinX < a.MaxX and a.MinZ < b.MaxZ and b.MinZ < a.MaxZ
+		end
+		local function flat(position: Vector3): Vector3
+			return Vector3.new(position.X, 0, position.Z)
+		end
+		-- Sakamoto's method: 0 = Sunday, 4 = Thursday, 5 = Friday
+		local MONTH_OFFSET = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 }
+		local function weekday(year: number, month: number, day: number): number
+			if month < 3 then
+				year -= 1
+			end
+			return (year + math.floor(year / 4) - math.floor(year / 100) + math.floor(year / 400)
+				+ MONTH_OFFSET[month] + day) % 7
+		end
+
+		t.it("die Wochentagsrechnung stimmt (bekannte Daten)", function()
+			expect(weekday(2024, 10, 17)).toBe(4) -- Spielbeginn, Donnerstag
+			expect(weekday(2024, 10, 18)).toBe(5) -- Freitag
+			expect(weekday(2024, 10, 14)).toBe(1) -- Montag (dritter Stromausfall)
+			expect(weekday(2019, 10, 3)).toBe(4) -- Clara Reyes
+			expect(weekday(2000, 1, 1)).toBe(6) -- Samstag
+		end)
+
+		t.it("die Hauptgeschichte führt ohne Lücke von Kapitel 1 bis 3", function()
+			local chain = { { "night_ends", 1 }, { "first_clue", 2 }, { "the_forest", 3 }, { "free_roam", 3 } }
+			for _, entry in chain do
+				local quest = Quests[entry[1]]
+				expect(quest ~= nil).toBe(true)
+				expect(quest.Kind or "Main").toBe("Main")
+				expect(quest.Chapter).toBe(entry[2])
+			end
+			expect(Quests.first_clue.OnComplete.SetFlag).toBe("Chapter2Complete")
+			expect(Quests.the_forest.OnComplete.SetFlag).toBe("Chapter3Complete")
+			-- free play after Chapter 3 never completes on its own
+			expect(#Quests.free_roam.Steps).toBe(1)
+			expect(Quests.free_roam.Steps[1].Scripted).toBe(true)
+		end)
+
+		t.it("die Kontrollpunkte folgen der Geschichte, und jedes Test-Flag wird im Spiel wirklich gesetzt", function()
+			local setFlags = {}
+			local function collect(effects)
+				if effects == nil then
+					return
+				end
+				if effects.SetFlag then
+					setFlags[effects.SetFlag] = true
+				end
+				for _, flag in effects.SetFlags or {} do
+					setFlags[flag] = true
+				end
+			end
+			for _, dialogue in Dialogues do
+				for _, node in dialogue.Nodes do
+					collect(node.Effects)
+					for _, choice in node.Choices or {} do
+						collect(choice.Effects)
+					end
+				end
+			end
+			for _, document in Documents do
+				collect(document.OnRead)
+				if document.JournalFlag then
+					setFlags[document.JournalFlag] = true
+				end
+			end
+			for _, quest in Quests do
+				collect(quest.OnComplete)
+				for _, step in quest.Steps do
+					collect(step.OnComplete)
+				end
+			end
+
+			local lastChapter = 0
+			for _, checkpoint in Checkpoints do
+				expect(checkpoint.Chapter >= lastChapter).toBe(true)
+				lastChapter = checkpoint.Chapter
+				expect(type(checkpoint.TestFlags)).toBe("table")
+				local seen = {}
+				for _, flag in checkpoint.TestFlags do
+					expect(seen[flag]).toBeNil()
+					seen[flag] = true
+					local npcId = string.match(flag, "^Known_(.+)$")
+					local itemId = string.match(flag, "^Item_(.+)$")
+					if npcId then
+						expect(NPCs[npcId] ~= nil).toBe(true)
+					elseif itemId then
+						expect(Items[itemId] ~= nil).toBe(true)
+					else
+						expect(setFlags[flag]).toBe(true)
+					end
+				end
+			end
+		end)
+
+		t.it("die Kamm-Anlage liegt auf der Karte, mit dem Tor im Westzaun und der Lücke im Ostzaun", function()
+			local pad = ridge.Pad
+			expect(pad.MinX >= bounds.MinX and pad.MaxX <= bounds.MaxX).toBe(true)
+			expect(pad.MinZ >= bounds.MinZ and pad.MaxZ <= bounds.MaxZ).toBe(true)
+			-- the levelled pad reaches past the fence on every side
+			expect(pad.MinX < fence.MinX and pad.MaxX > fence.MaxX).toBe(true)
+			expect(pad.MinZ < fence.MinZ and pad.MaxZ > fence.MaxZ).toBe(true)
+			expect(inRect(fence, ridge.Center)).toBe(true)
+			expect(fence.GateZ - fence.GateWidth / 2 > fence.MinZ).toBe(true)
+			expect(fence.GateZ + fence.GateWidth / 2 < fence.MaxZ).toBe(true)
+			expect(ridge.Gap.MinZ < ridge.Gap.MaxZ).toBe(true)
+			expect(ridge.Gap.MinZ > fence.MinZ and ridge.Gap.MaxZ < fence.MaxZ).toBe(true)
+		end)
+
+		t.it("Wachhaus, Aufzugshaus und Wachen stehen im Zaun; keine Wachrunde läuft durch ein Gebäude", function()
+			local gatehouse = boxRect(ridge.Gatehouse.Center, ridge.Gatehouse.Size)
+			local lift = boxRect(ridge.LiftHouse.Center, ridge.LiftHouse.Size)
+			for _, rect in { gatehouse, lift } do
+				expect(rect.MinX > fence.MinX and rect.MaxX < fence.MaxX).toBe(true)
+				expect(rect.MinZ > fence.MinZ and rect.MaxZ < fence.MaxZ).toBe(true)
+			end
+			expect(overlap(gatehouse, lift)).toBe(false)
+			local function clear(position: Vector3): boolean
+				return inRect(fence, position, 1) and not inRect(gatehouse, position) and not inRect(lift, position)
+			end
+			expect(#ridge.Guards).toBeGreaterThan(0)
+			for _, guard in ridge.Guards do
+				expect(Enemies[guard.Type] ~= nil).toBe(true)
+				expect(clear(guard.Post)).toBe(true)
+				local route = guard.Route or {}
+				for index, point in route do
+					local nextPoint = route[index % #route + 1]
+					local length = (nextPoint - point).Magnitude
+					for step = 0, math.ceil(length) do
+						local sample = point:Lerp(nextPoint, if length > 0 then math.min(step / length, 1) else 0)
+						expect(clear(sample)).toBe(true)
+					end
+				end
+			end
+		end)
+
+		t.it("der Pfad beginnt auf der Lichtung am Turm und endet am Tor; der Mann im Schlafanzug geht bis vor den Aufzug", function()
+			local lookout = WorldLayout.RangerLookout
+			local function onClearing(position: Vector3): boolean
+				return (flat(position) - flat(lookout.Center)).Magnitude <= lookout.ClearingRadius
+			end
+			local function atGate(position: Vector3): boolean
+				return math.abs(position.X - fence.MinX) <= 3 and math.abs(position.Z - fence.GateZ) <= fence.GateWidth / 2
+			end
+			expect(onClearing(ridge.Trail[1])).toBe(true)
+			expect(atGate(ridge.Trail[#ridge.Trail])).toBe(true)
+			expect(onClearing(ridge.TestSpawn)).toBe(true)
+
+			local path = ridge.ListenerPath
+			expect(onClearing(path[1])).toBe(true)
+			local throughGate = false
+			for _, point in path do
+				throughGate = throughGate or atGate(point)
+			end
+			expect(throughGate).toBe(true)
+			-- the last point is in front of the lift house's west wall (the alcove door)
+			local lift = boxRect(ridge.LiftHouse.Center, ridge.LiftHouse.Size)
+			local last = path[#path]
+			expect(last.X < lift.MinX and lift.MinX - last.X <= 6).toBe(true)
+			expect(math.abs(last.Z - ridge.LiftHouse.Center.Z) <= 3.5).toBe(true)
+			-- the scene starts before the party can reach the gate
+			expect(ridge.ListenerTriggerRadius).toBeGreaterThan(20)
+		end)
+
+		t.it("Arthur setzt die Gruppe am Forstweg ab, wo der Pfad zum Lager beginnt; Dawes wartet im Lager", function()
+			local road = WorldLayout.LoggingRoad
+			local drop = WorldLayout.DropOff.Position
+			expect(math.abs(drop.X - road.X) <= road.Width / 2).toBe(true)
+			expect(drop.Z <= road.StartZ and drop.Z >= road.EndZ).toBe(true)
+			local camp = WorldLayout.HiddenCamp
+			expect((flat(drop) - flat(camp.Path[1])).Magnitude).toBeLessThan(12)
+			expect((flat(WorldLayout.DawesSpot.Meet) - flat(camp.Center)).Magnitude <= camp.Radius).toBe(true)
+			expect((flat(WorldLayout.DawesSpot.Hidden) - flat(camp.Center)).Magnitude <= camp.Radius + 4).toBe(true)
+		end)
+
+		t.it("die Daten im Gazette-Archiv fallen auf einen Donnerstag, auf Deutsch wie auf Englisch", function()
+			local de = Localization.GetTable("de") :: { [string]: string }
+			local en = Localization.GetTable("en") :: { [string]: string }
+			local function dates(text: string, pattern: string)
+				local list = {}
+				for day, year in string.gmatch(text, pattern) do
+					table.insert(list, { tonumber(year), tonumber(day) })
+				end
+				return list
+			end
+			local german = dates(de["doc.gazette_archive.body"], "Do%., (%d+)%. Oktober (%d+)")
+			local english = dates(en["doc.gazette_archive.body"], "Thu, October (%d+), (%d+)")
+			expect(#german).toBeGreaterThan(3)
+			expect(#english).toBe(#german)
+			local hasClara = false
+			for index, date in german do
+				expect(weekday(date[1], 10, date[2])).toBe(4)
+				expect(english[index][1]).toBe(date[1])
+				expect(english[index][2]).toBe(date[2])
+				hasClara = hasClara or (date[1] == 2019 and date[2] == 3)
+			end
+			-- Clara Reyes disappeared on Thu Oct 3, 2019 (doc.missing_clara)
+			expect(hasClara).toBe(true)
+		end)
+
+		t.it("die Wochentage im Übergabeprotokoll passen zum Oktober 2024", function()
+			local de = Localization.GetTable("de") :: { [string]: string }
+			local en = Localization.GetTable("en") :: { [string]: string }
+			local germanDays = { Do = 4, Fr = 5 }
+			local englishDays = { Thu = 4, Fri = 5 }
+			local germanCount, englishCount = 0, 0
+			for name, day in string.gmatch(de["doc.intake_log.body"], "(%a%a)%. (%d+)%.10%.") do
+				germanCount += 1
+				expect(germanDays[name] ~= nil).toBe(true)
+				expect(weekday(STORY_YEAR, 10, tonumber(day) :: number)).toBe(germanDays[name])
+			end
+			for name, day in string.gmatch(en["doc.intake_log.body"], "(%a%a%a) 10/(%d+)") do
+				englishCount += 1
+				expect(englishDays[name] ~= nil).toBe(true)
+				expect(weekday(STORY_YEAR, 10, tonumber(day) :: number)).toBe(englishDays[name])
+			end
+			expect(germanCount).toBeGreaterThan(0)
+			expect(englishCount).toBe(germanCount)
+		end)
+
+		t.it("die Dokumente von Kapitel 2 und 3 haben Titel und Text in beiden Sprachen", function()
+			local ids = { "restored_recording", "gazette_archive", "northfield_memo", "dawes_message", "dawes_notebook",
+				"intake_log" }
+			for _, id in ids do
+				expect(Documents[id] ~= nil).toBe(true)
+				for _, language in Localization.Languages do
+					expect(Localization.Has("doc." .. id .. ".title", language)).toBe(true)
+					expect(Localization.Has("doc." .. id .. ".body", language)).toBe(true)
+				end
+			end
+		end)
+
+		t.it("die Interaktion für Story-Auslöser ist vorhanden", function()
+			local interactions = ServerScriptService:WaitForChild("Server"):WaitForChild("Interactions")
+			expect(interactions:FindFirstChild("StoryTrigger") ~= nil).toBe(true)
 		end)
 	end)
 end

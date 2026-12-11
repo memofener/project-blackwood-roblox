@@ -32,6 +32,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared.Constants)
+local Checkpoints = require(Shared.Data.Checkpoints)
 local SaveData = require(Shared.Modules.SaveData)
 local EnvironmentConfig = require(Shared.Config.Environment)
 local GameConfig = require(Shared.Config.Game)
@@ -99,6 +100,27 @@ local function refreshHostCheckpoint()
 	SessionService.Set(Attr.HostCheckpoint, if data then data.Story.Checkpoint else nil)
 end
 
+-- Studio only (Config/Game Debug.StartAtCheckpoint): a made-up saved story at that
+-- checkpoint, with the flags a party normally has there (the checkpoint's TestFlags).
+local function debugSnapshot()
+	local checkpointId = GameConfig.Debug.StartAtCheckpoint
+	if not RunService:IsStudio() or type(checkpointId) ~= "string" then
+		return nil
+	end
+	local checkpoint = SaveData.GetCheckpoint(Checkpoints, checkpointId)
+	if not checkpoint then
+		warn(("[LobbyService] Debug.StartAtCheckpoint: unknown checkpoint '%s'"):format(checkpointId))
+		return nil
+	end
+	local story = SaveData.DefaultStory()
+	story.Checkpoint = checkpointId
+	for _, flag in checkpoint.TestFlags or {} do
+		story.Flags[flag] = true
+	end
+	print(("[LobbyService] Studio test: the story starts at checkpoint '%s'"):format(checkpointId))
+	return story
+end
+
 -- mode: "Continue" (from the host's checkpoint, if any) or "New" (start over).
 local function startGame(mode: string)
 	if starting or SessionService.GetPhase() ~= Phases.Lobby then
@@ -124,6 +146,7 @@ local function startGame(mode: string)
 		warn("[LobbyService] the host's data is not loaded; starting a new story without it")
 	end
 	refreshHostCheckpoint()
+	snapshot = debugSnapshot() or snapshot
 
 	-- the story always opens at the same hour, however long the lobby took
 	EnvironmentService.SetClock(EnvironmentConfig.StartClockTime, false)

@@ -400,6 +400,118 @@ function WorldLayout.LotCFrame(lot): CFrame
 	return CFrame.lookAt(position, position + Vector3.new(0, 0, -1))
 end
 
+--[[ Chapters 2 and 3 (Phase 9a) ------------------------------------------------------------ ]]
+
+-- Arthur's radio repair shop at the west end of Main Street (south side): a shop at the
+-- front, his workshop at the back, an antenna mast in the yard. Building-local space as in
+-- Structures (origin = front-wall centre at ground level, +Z = into the building); for a
+-- south-side lot that is world X = centre X + x, world Z = front Z + z.
+WorldLayout.Workshop = {
+	Lot = { Side = "South", MinX = -264, MaxX = -212, Depth = 34 },
+	Height = 12,
+	FloorTop = 0.2, -- above the sidewalk (0.8), like the downtown buildings
+	-- Arthur stands at his workbench (local), facing the back wall
+	ArthurSpot = Vector3.new(-2, 0, 27.5),
+	Bench = Vector3.new(-2, 0, 31.5), -- the middle of the workbench, against the back wall
+	MastBase = Vector3.new(-14, 0, 48), -- antenna mast in the back yard
+	Truck = { Position = Vector3.new(-205, 0.15, 52), Facing = Vector3.new(0, 0, -1) },
+}
+
+-- The Blackwood Gazette (Phase 9a: enterable). Front office with Dana Whitlock's desk,
+-- the archive behind a locked door. North-side lot: world X = centre X - x,
+-- world Z = -(front Z + z).
+WorldLayout.GazetteInterior = {
+	Height = 13,
+	FloorTop = 0.2,
+	ArchiveWallZ = 19, -- partition between the office and the archive
+	DanaSpot = Vector3.new(5, 0, 12), -- behind her desk, facing the door
+}
+
+-- Officer Cole by his patrol car in front of the police department (Chapter 2).
+WorldLayout.PoliceCruiser = { Position = Vector3.new(-213, 0.2, -14.5), Facing = Vector3.new(-1, 0, 0) }
+WorldLayout.ColeSpot = { Position = Vector3.new(-213, 0.8, -21.5), LookAt = Vector3.new(-200, 0.8, -21.5) }
+
+-- Laura Miller after her night shift, at the emergency entrance (Chapter 2).
+WorldLayout.LauraSpot = { Position = Vector3.new(323, 0.2, 139.5), LookAt = Vector3.new(300, 0.2, 128) }
+
+-- Where Arthur drops the party on the logging road at night (start of Chapter 3), at the
+-- faint path to the hidden camp. Facing: west, along the path.
+WorldLayout.DropOff = { Position = Vector3.new(229, 0, -474), Facing = Vector3.new(-1, 0, -0.45) }
+
+-- Feet CFrames for up to four players at the drop-off, two by two, facing the path.
+function WorldLayout.DropOffSpots(): { CFrame }
+	local drop = WorldLayout.DropOff
+	local base = CFrame.lookAt(drop.Position, drop.Position + drop.Facing)
+	local spots = {}
+	for _, offset in { Vector3.new(-2, 0, 0), Vector3.new(2, 0, 0), Vector3.new(-2, 0, 3.5), Vector3.new(2, 0, 3.5) } do
+		table.insert(spots, base * CFrame.new(offset))
+	end
+	return spots
+end
+
+-- Where Dawes steps out of the trees when the party comes into his camp (Chapter 3).
+WorldLayout.DawesSpot = {
+	Hidden = Vector3.new(-30, 0, -616), -- behind the trailer
+	Meet = Vector3.new(-26, 0, -602),
+}
+
+-- Northfield's vent compound, cut into the ridge north-east of the lookout (Chapter 3).
+-- Survey stakes lead to it from the lookout clearing. MinZ is the north side; the gate is
+-- in the west fence. The fence is closed: the way in is the gap a fallen tree tore into
+-- the east fence. The guards (group "ridge") come with Chapter 3.
+WorldLayout.RidgeSite = {
+	Center = Vector3.new(348, 0, -667),
+	Fence = { MinX = 320, MaxX = 376, MinZ = -694, MaxZ = -640, GateZ = -667, GateWidth = 10 },
+	-- flattened into the hillside (Layout/RidgeSite); trees inside are taken out
+	Pad = { MinX = 308, MaxX = 388, MinZ = -704, MaxZ = -630 },
+	Gatehouse = { Center = Vector3.new(331, 0, -651), Size = Vector2.new(10, 8) }, -- door faces south
+	LiftHouse = { Center = Vector3.new(359, 0, -676), Size = Vector2.new(18, 14) }, -- door faces west
+	Gap = { MinZ = -660, MaxZ = -652 }, -- in the east fence
+	-- survey stakes from the lookout clearing's north-east edge to the gate
+	Trail = {
+		Vector3.new(262, 0, -650),
+		Vector3.new(282, 0, -660),
+		Vector3.new(302, 0, -666),
+		Vector3.new(318, 0, -667),
+	},
+	TrailWidth = 4,
+	-- the man in a trance: from the lookout clearing, past the party, through the gate into
+	-- the lift house (Chapter 3)
+	ListenerPath = {
+		Vector3.new(248, 0, -640),
+		Vector3.new(262, 0, -650),
+		Vector3.new(282, 0, -660),
+		Vector3.new(302, 0, -666),
+		Vector3.new(318, 0, -667),
+		Vector3.new(334, 0, -669),
+		Vector3.new(346, 0, -676),
+	},
+	ListenerTriggerRadius = 60, -- a player this close to the gate starts the scene
+	LitAreas = {
+		{ Position = Vector3.new(324, 0, -667), Radius = 14 },
+		{ Position = Vector3.new(347, 0, -676), Radius = 12 },
+	},
+	-- Studio test spawn (Config/Game Debug.SpawnAtRidge): where the survey trail leaves the
+	-- lookout clearing (flat ground), facing the site.
+	TestSpawn = Vector3.new(258, 0, -646),
+	Guards = {
+		-- gate guard inside the gate, looking down the trail
+		{ Type = "NorthfieldGuard", Post = Vector3.new(326, 0, -664), Facing = Vector3.new(-1, 0, 0) },
+		-- patrol round the lift house and the gatehouse
+		{
+			Type = "NorthfieldGuard",
+			Post = Vector3.new(372, 0, -688),
+			Facing = Vector3.new(0, 0, 1),
+			Route = {
+				Vector3.new(372, 0, -688),
+				Vector3.new(372, 0, -646),
+				Vector3.new(342, 0, -646),
+				Vector3.new(342, 0, -690),
+			},
+		},
+	},
+}
+
 -- Every floodlit circle (guards see as well as by day inside them at night).
 function WorldLayout.LitAreas(): { { Position: Vector3, Radius: number } }
 	local list = {}
@@ -407,6 +519,9 @@ function WorldLayout.LitAreas(): { { Position: Vector3, Radius: number } }
 		table.insert(list, area)
 	end
 	for _, area in WorldLayout.ResearchSite.LitAreas do
+		table.insert(list, area)
+	end
+	for _, area in WorldLayout.RidgeSite.LitAreas do
 		table.insert(list, area)
 	end
 	return list

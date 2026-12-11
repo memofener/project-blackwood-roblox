@@ -1,8 +1,9 @@
 --[[
 	Downtown
-	Main Street's buildings. Two are enterable in this milestone (Millie's Diner and the
-	Corner Mart); the rest are solid façades with locked, interactive doors. The gas
-	station and the parking lot complete the strip.
+	Main Street's buildings. Millie's Diner and the Corner Mart are enterable, and since
+	Phase 9a the Blackwood Gazette too (locked until Chapter 2); the rest are solid façades
+	with locked, interactive doors. The gas station and the parking lot complete the strip,
+	Officer Cole's patrol car stands in front of the police department.
 
 	Building-local coordinates follow Structures (origin = front-wall centre at sidewalk
 	level, +Z = into the building, X = width).
@@ -21,6 +22,7 @@ local Interactive = require(Builder.Interactive)
 
 local Box = Primitives.Box
 local M = Enum.Material
+local DECOR = { CanCollide = false, CastShadow = false }
 
 local Downtown = {}
 
@@ -194,6 +196,136 @@ local function buildCornerMart(parent: Instance, rng: Random)
 	end
 end
 
+--[[ The Blackwood Gazette (enterable, Phase 9a) ----------------------------------------- ]]
+
+-- Front office with Dana Whitlock's desk; the archive behind a locked door (StoryProp
+-- "GazetteArchiveDoor", Dana unlocks it in Chapter 2). The front door is the StoryProp
+-- "GazetteDoor": locked until Chapter 2. North-side lot: world X = -54 - x,
+-- world Z = -32 - z.
+local function buildGazette(parent: Instance, rng: Random)
+	local interior = WorldLayout.GazetteInterior
+	local cf, width, depth = lotFrame(Lots.Gazette)
+	local paper = rgb(92, 60, 52)
+	local trim = rgb(214, 206, 188)
+	local building = Structures.Enterable(parent, cf, {
+		Name = "BlackwoodGazette",
+		Width = width,
+		Depth = depth,
+		Height = interior.Height,
+		FloorTop = interior.FloorTop,
+		WallMaterial = M.Brick,
+		WallColor = paper,
+		TrimColor = trim,
+		FloorMaterial = M.WoodPlanks,
+		FloorColor = rgb(110, 84, 62),
+		CeilingColor = rgb(214, 208, 194),
+		Roof = "Flat",
+		GlassTransparency = 0.55,
+		Openings = {
+			Front = {
+				{ X = -9, Y = 0, Width = 5, Height = 8.5, Kind = "Door" },
+				{ X = 4.5, Y = 2.5, Width = 15, Height = 5.5, Kind = "Window" },
+			},
+			Left = { { X = -9, Y = 3, Width = 5, Height = 4, Kind = "Window" } }, -- archive (z 24)
+		},
+	}, rng)
+	local model = building.Model
+	local floor = building.FloorTop
+	local ceiling = building.WallTop - 0.4
+
+	-- the second storey (offices nobody uses any more): a shell on top of the ground floor
+	local upperBottom = building.WallTop + 0.5
+	local upperTop = 24
+	Box(model, cf * CFrame.new(0, (upperBottom + upperTop) / 2, depth / 2),
+		Vector3.new(width, upperTop - upperBottom, depth), M.Brick, paper)
+	for index = 1, 3 do
+		local x = -width / 2 + width * (index - 0.5) / 3
+		Structures.DecorWindow(model, cf, x, upperBottom + 6, 4, 5, trim, index == 2 and rng:NextNumber() < 0.5)
+	end
+	Structures.FlatRoof(model, cf, width, depth, upperTop, paper, 2.5, trim, rng)
+
+	local door = Interactive.Door(model, building.DoorFrames.Front[1], 5, 8.5, {
+		Locked = true, LockedMessage = "locked.gazette", Glass = true, Color = rgb(40, 34, 30),
+		ObjectText = "Blackwood Gazette",
+	})
+	Interactive.StoryProp(door, "GazetteDoor")
+	Structures.FacadeSign(model, cf, {
+		Text = "THE BLACKWOOD GAZETTE", Width = 26, Height = 2.4, Y = 10.4, Font = Enum.Font.Garamond,
+		TextColor = rgb(232, 226, 210), Background = rgb(20, 20, 22),
+	})
+
+	-- front office: Dana's desk facing the door, two empty desks, filing cabinets
+	local dana = interior.DanaSpot
+	Props.Table(model, cf * CFrame.new(dana.X, floor, dana.Z - 2.5), Vector3.new(6, 2.8, 3), rgb(120, 92, 64))
+	Box(model, cf * CFrame.new(dana.X + 1.4, floor + 3.7, dana.Z - 2.2), Vector3.new(1.8, 1.6, 1.4), M.SmoothPlastic,
+		rgb(206, 200, 186))
+	Box(model, cf * CFrame.new(dana.X - 1.2, floor + 2.95, dana.Z - 3), Vector3.new(1.6, 0.3, 1.2), M.SmoothPlastic,
+		rgb(236, 232, 220), DECOR)
+	Props.Chair(model, cf * CFrame.new(dana.X, floor, dana.Z + 1.8))
+	for _, x in { -6, -12 } do
+		Props.Table(model, cf * CFrame.new(x, floor, 14), Vector3.new(5, 2.8, 3), rgb(120, 92, 64))
+		Props.Chair(model, cf * CFrame.new(x, floor, 16.2))
+	end
+	for index = 0, 2 do
+		Box(model, cf * CFrame.new(14.6, floor + 2.3, 4 + index * 2.6), Vector3.new(1.8, 4.6, 2.4), M.Metal,
+			rgb(120, 124, 120))
+	end
+	-- the corkboard with clippings behind the empty desks
+	local board = Box(model, cf * CFrame.new(-15.4, floor + 5.5, 12) * CFrame.Angles(0, -math.pi / 2, 0),
+		Vector3.new(7, 3.6, 0.2), M.Fabric, rgb(150, 112, 74))
+	board.Name = "Corkboard"
+	for index = 0, 5 do
+		Box(model, board.CFrame * CFrame.new(-2.6 + (index % 3) * 2.3, if index < 3 then 0.8 else -0.8, -0.12),
+			Vector3.new(1.4, 1.1, 0.04), M.SmoothPlastic, rgb(232, 226, 206), DECOR)
+	end
+	Props.CeilingLight(model, point(cf, 6, ceiling, 8), { Brightness = 0.9, Range = 18 })
+	Props.CeilingLight(model, point(cf, -8, ceiling, 12), { Brightness = 0.7, Range = 16, Shadows = false })
+
+	-- the archive behind its locked door
+	local wallZ = interior.ArchiveWallZ
+	local frames = Structures.Partition(model, cf, floor, interior.Height, Vector2.new(-15.5, wallZ),
+		Vector2.new(15.5, wallZ), { { X = -10, Y = 0, Width = 4, Height = 8, Kind = "Door" } }, rgb(200, 190, 170))
+	local archiveDoor = Interactive.Door(model, frames[1], 4, 8, {
+		Locked = true, LockedMessage = "locked.gazette_archive", ObjectText = "obj.gazette_archive",
+	})
+	Interactive.StoryProp(archiveDoor, "GazetteArchiveDoor")
+	for index = 0, 5 do
+		Box(model, cf * CFrame.new(-1 + index * 2.6, floor + 2.3, depth - 2.2), Vector3.new(2.4, 4.6, 2.2), M.Metal,
+			rgb(110, 116, 112))
+	end
+	Props.Bookshelf(model, cf * CFrame.new(-13.6, floor, depth - 1.7), rng)
+	Props.Bookshelf(model, cf * CFrame.new(-9.4, floor, depth - 1.7), rng)
+	Props.Table(model, cf * CFrame.new(-2, floor, 23.5), Vector3.new(7, 2.8, 3.5), rgb(108, 82, 58))
+	Props.Chair(model, cf * CFrame.new(-2, floor, 26))
+	Interactive.Readable(Props.Paper(model, cf * CFrame.new(-4, floor + 2.8, 23.4), rgb(222, 214, 190)),
+		"gazette_archive", "prompt.read_newspaper")
+	Interactive.Readable(Props.Paper(model, cf * CFrame.new(0.4, floor + 2.8, 23.6), rgb(236, 232, 214)),
+		"northfield_memo")
+	Props.CeilingLight(model, point(cf, -2, ceiling, 24), { Brightness = 0.7, Range = 14, Flicker = true })
+end
+
+--[[ Officer Cole's patrol car (Phase 9a) ----------------------------------------------- ]]
+
+local function buildPoliceCruiser(parent: Instance)
+	local spot = WorldLayout.PoliceCruiser
+	local base = CFrame.lookAt(spot.Position, spot.Position + spot.Facing)
+	local car = Props.ParkedCar(parent, base, rgb(226, 228, 230))
+	car.Name = "PoliceCruiser"
+	-- light bar (dark: parked) and the doors' lettering
+	Box(car, base * CFrame.new(0, 5.25, 0.6), Vector3.new(4.6, 0.4, 1), M.SmoothPlastic, rgb(40, 40, 44))
+	for _, data in { { -1.15, rgb(150, 30, 30) }, { 1.15, rgb(30, 50, 150) } } do
+		Box(car, base * CFrame.new(data[1], 5.5, 0.6), Vector3.new(2, 0.3, 0.8), M.Glass, data[2],
+			{ Transparency = 0.2, CanCollide = false, CastShadow = false })
+	end
+	for _, side in { -1, 1 } do
+		local plate = Box(car, base * CFrame.new(side * 3.22, 2.2, 0.6) * CFrame.Angles(0, -side * math.pi / 2, 0),
+			Vector3.new(5, 1.2, 0.05), M.SmoothPlastic, rgb(226, 228, 230), DECOR)
+		Primitives.Sign(plate, Enum.NormalId.Front, "POLICE", {
+			Font = Enum.Font.GothamBlack, TextColor = rgb(24, 34, 70), Background = rgb(226, 228, 230),
+		})
+	end
+end
+
 --[[ Solid storefronts ----------------------------------------------------------------- ]]
 
 local SOLID_BUILDINGS = {
@@ -211,12 +343,6 @@ local SOLID_BUILDINGS = {
 		Sign = { Text = "PINE HARDWARE", Width = 22, Height = 2.4, Y = 12, TextColor = rgb(236, 228, 200),
 			Background = rgb(40, 66, 44) },
 		Awning = rgb(46, 84, 56),
-	},
-	{
-		Lot = "Gazette", Height = 24, Floors = 2, Material = M.Brick, Color = rgb(92, 60, 52), LitChance = 0.15,
-		Door = { X = -9, LockedMessage = "locked.gazette", ObjectText = "Blackwood Gazette" },
-		Sign = { Text = "THE BLACKWOOD GAZETTE", Width = 26, Height = 2.4, Y = 10.4, Font = Enum.Font.Garamond,
-			TextColor = rgb(232, 226, 210), Background = rgb(20, 20, 22) },
 	},
 	{
 		Lot = "Pharmacy", Height = 14, Material = M.Concrete, Color = rgb(190, 186, 176), Storefront = true,
@@ -392,7 +518,9 @@ function Downtown.Build(parent: Instance, rng: Random)
 	local folder = Primitives.Folder(parent, "Downtown")
 	buildDiner(folder, rng)
 	buildCornerMart(folder, rng)
+	buildGazette(folder, rng)
 	buildSolidStorefronts(folder, rng)
+	buildPoliceCruiser(folder)
 	buildGasStation(folder, rng)
 	buildParkingLot(folder, rng)
 	return folder

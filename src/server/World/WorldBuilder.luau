@@ -9,7 +9,9 @@
 	     forest: it flattens forest hills out of the district and removes forest trees there.
 	     So do Pine Street (school, hospital) and the forest locations (Cedar Lake, the hidden
 	     camp; Phase 8b): the forest keeps mounds out of the locations without changing its
-	     random numbers, and the locations remove the trees that stand in them.
+	     random numbers, and the locations remove the trees that stand in them. The ridge
+	     vent compound (Phase 9a) cuts itself into the north hills last and removes the
+	     trees standing on the ground it took away.
 	  2. Parts are built into an UNPARENTED folder and parented to Workspace once, at the
 	     end: one replication burst instead of thousands, and CollectionService tag signals
 	     (interactables, lights) fire only when the finished world appears.
@@ -37,6 +39,8 @@ local Industrial = require(Layout.Industrial)
 local ResearchSite = require(Layout.ResearchSite)
 local PineStreet = require(Layout.PineStreet)
 local ForestLocations = require(Layout.ForestLocations)
+local Workshop = require(Layout.Workshop)
+local RidgeSite = require(Layout.RidgeSite)
 
 local WorldBuilder = {}
 
@@ -56,6 +60,7 @@ function WorldBuilder.Build(): Folder
 	ResearchSite.Terrain()
 	PineStreet.Terrain() -- Phase 8b: after Forest, like the east land
 	ForestLocations.Terrain()
+	RidgeSite.Terrain() -- Phase 9a: cuts the vent compound and its trail into the ridge
 	local terrainTime = os.clock() - started
 
 	local world = Instance.new("Folder")
@@ -72,6 +77,8 @@ function WorldBuilder.Build(): Folder
 	ResearchSite.Build(world, Random.new(SEED + 9))
 	PineStreet.Build(world, Random.new(SEED + 10)) -- after Forest: clears its outskirt trees
 	ForestLocations.Build(world, Random.new(SEED + 11)) -- after Forest: clears trees at the locations
+	Workshop.Build(world, Random.new(SEED + 12)) -- Phase 9a: Arthur's shop on Main Street
+	RidgeSite.Build(world, Random.new(SEED + 13)) -- Phase 9a, after Forest: clears trees on the cuts
 	treeCount += eastTrees
 	local partCount = Primitives.GetCreatedCount() - before
 

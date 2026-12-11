@@ -53,11 +53,12 @@ ServerScriptService
                   DialogueService, EnemyService, VehicleService, SecurityCameraService, TrafficService,
                   PedestrianService, LobbyService, InteractionService, StoryService
     Modules/      RigBuilder (humanoid bodies and primitive props for NPCs, enemies and pedestrians)
-    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, Talk, Revive, Vehicle, Chat (handlers for InteractionService)
-    Story/        Chapter1 (scripted moments of chapter 1)
+    Interactions/ Door, LightSwitch, Pickup, Readable, StoryItem, StoryTrigger, Talk, Revive, Vehicle, Chat
+                  (handlers for InteractionService)
+    Story/        Chapter1, Chapter2, Chapter3 (scripted moments of each chapter)
     World/        WorldBuilder + Builder/ (primitives, walls, structures, props, nature, terrain, vehicles)
                   + Layout/ (Streets, Downtown, Residential, Forest, NorthfieldSite, Industrial, ResearchSite,
-                  PineStreet, ForestLocations)
+                  PineStreet, ForestLocations, Workshop, RidgeSite)
 ServerStorage
   Tests          src: tests/ (TestKit + *.spec)
 StarterPlayer
@@ -132,7 +133,9 @@ Inventory → Vehicle → SecurityCamera → Traffic → Pedestrian.
    game skips the intro.
 4. **Playing:** `LobbyService.GameStarted(snapshot)` fires; `StoryService` starts chapter
    1 (`QuestService.StartQuest(GameConfig.FirstQuest)`) or, with the host's saved story
-   state, restores it and lets the chapter put its world back (`Chapter1.Resume`).
+   state, restores it and lets the chapter that owns the checkpoint put its world back
+   (`ChapterN.Resume(checkpointId)`; each chapter calls the earlier chapters'
+   `RestoreWorld`).
 5. **Late join:** a player who arrives later sees a recap in the menu and presses Join
    (`RequestJoinGame`). They spawn next to a living teammate.
 
@@ -245,7 +248,9 @@ All of them run on the server; clients only display.
 - **Effects** are small data tables (`{ SetFlag = "MetArthur", AddCounter = { ArthurTrust = 1 } }`)
   applied by `SessionService.ApplyEffects`. Flags and counters are built in; other services
   register their own effect names (`QuestEvent`, `StartQuest`, `RevealName`, `Hint`,
-  `GiveItem`, `TakeItem`, `RewardItems`), so data files can trigger them without code.
+  `GiveItem`, `TakeItem`, `RewardItems`; Phase 9a: `ShareDocument` puts a document into
+  everyone's journal, `UnlockDoor` unlocks a door tagged as a story prop), so data files
+  can trigger them without code.
 - **Conditions** work the same way (`SessionService.CheckCondition`, every entry must
   hold): `Flag`, `NotFlag` and `MinCounter` are built in; `InventoryService` registers
   `Item` / `NoItem` (checked for the player who chose, or the party for story items) and
@@ -263,9 +268,30 @@ All of them run on the server; clients only display.
   game takes part; lines advance when all pressed continue or after a reading time;
   choices are a timed vote (majority, tie to the host's vote). Personal mode: one player,
   no timers on lines, ends when they walk away or idle.
-- **StoryService** and `Story/Chapter1` script the chapter's moments (captions, the signal
-  event with `Workspace.SignalInterference`, Arthur's arrival, the ending). Each scripted
-  step completes even if something inside it fails, so a party can never get stuck.
+- **StoryService** and `Story/Chapter1` to `Chapter3` script the chapters' moments
+  (captions, the signal event with `Workspace.SignalInterference`, NPC arrivals and walks,
+  doors, the endings). Each scripted step completes even if something inside it fails, so
+  a party can never get stuck. A chapter reacts to `QuestService.StepStarted` and checks
+  that its step is still the current one (a step can complete the moment it starts, from
+  the event history). Tools the chapters share (Phase 9a):
+  - `StoryService.PlayCutscene(id, changes)` plays a cutscene and runs world changes
+    (`{ At, Run }`) at their time, normally while the screen is black. If the cutscene is
+    skipped, the remaining changes run right after it, so the world is always in the
+    state the cutscene left it in.
+  - `WaitForPartyConversation(seconds)`, `BeginChapter(n)` (a chapter starts the next one
+    without requiring it), `MoveParty(feet CFrames)` / `MovePartyHome()`,
+    `SetDoorLocked(propId)`, `SetTrigger(propId)`, `ShareDocument(id)`, `GetProp(propId)`.
+  - `QuestService.Forget(event, id)` removes one entry from the event history, for a
+    chapter that needs an event to happen again (Chapter 3 forgets earlier visits to the
+    camp and the ridge).
+  - Story props: parts tagged `StoryProp` with a `PropId` (`Interactive.StoryProp`). A
+    `StoryTrigger` (`Interactive.StoryTrigger`, `Interactions/StoryTrigger`) shows its
+    prompt only while the story switches it on, and then starts a party conversation or
+    reports a `Story` quest event (the couch in the house).
+  - Dialogues without an NPC (party narration, e.g. the vote to sleep) and lines without a
+    speaker are allowed.
+  - Studio only: `Debug.StartAtCheckpoint` starts the story at any checkpoint with the flags
+    a party normally has there (`Data/Checkpoints` `TestFlags`).
 
 ## Combat and enemies (Phase 5)
 
@@ -526,6 +552,14 @@ the player and sets `BarkKey` + `BarkAt`; every client shows the line in its own
    (`WorldLayout.ForestKeepClear`, the hill is drawn and skipped) and the location
    modules remove the trees inside their shapes afterwards. `TerrainBuilder.Lake` carves
    the lake as stepped discs of water over a mud bed.
+6. Phase 9a adds Arthur's workshop (`Layout/Workshop`), the Gazette interior
+   (`Layout/Downtown`) and the vent compound on the ridge (`Layout/RidgeSite`). The ridge
+   site keeps the edge hills (it is not in `ForestKeepClear`) and is cut into them instead:
+   `TerrainBuilder.Cut` removes the terrain above a level rectangle and, around it, a
+   stepped slope (every `rise` studs up the cut is `run` studs wider), so its sides are
+   slopes, not cliffs. Like `Flatten`, a cut does not change the analytic ground height;
+   `TerrainBuilder.CutSurface` gives the highest the ground can be near the cut, and
+   `RidgeSite` removes the trees that would stand on cut ground.
 
 Builders are layered:
 

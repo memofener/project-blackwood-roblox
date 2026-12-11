@@ -94,18 +94,34 @@
       (untested).
 - [x] Traffic on two loops with stop signs and give-way, pedestrians with speech bubbles
       (untested; the traffic rules were re-run in Python only, B-041).
-- [ ] Studio test of everything above (TESTING.md, Phase 8b), with 2 clients for the
-      traffic sync.
-- [ ] Look at the lake water and the flattened edges (B-044, B-045).
+- [x] Studio test of everything above (user's report: everything works).
 - [ ] Decide on the traffic limits in B-042 (guards' view, yielding to players).
 - [ ] Lake ambience, car engine, pedestrian footsteps and voices (ASSETS.md).
 
-## Next: Phase 9 (remaining story)
+## Phase 9a follow-ups (Chapters 2 and 3)
 
-- [ ] The Underground Facility and the inside of Blackwood Research (Chapter 4).
-- [ ] Chapters 2 to 6; Dawes in the abandoned camp (Chapter 3).
+- [x] The night after Chapter 1, Chapter 2 and Chapter 3 with their places, NPCs,
+      conversations, documents, cutscenes and checkpoints (code complete, untested).
+- [ ] Studio test: TESTING.md "Kapitel 2 und 3", single player and multiplayer (B-047).
+- [ ] Check the ridge terrain cuts and decorations near them (B-048), the man in pyjamas
+      and the gate guard (B-049).
+- [ ] Decide whether a second player needs a notice while the party talks to someone
+      else (B-051).
+- [ ] A photo of Clara for Arthur's frame; sounds `RestoredSignal`, `TinCans`,
+      `GateMotor` and the `RidgeSite` ambience (ASSETS.md, B-050).
+- [ ] Confirm whether the user's "everything works" also covered Phases 6, 7 and 8a (B-001).
+
+## Next: Phase 9b (Chapter 4: ECHO)
+
+- [ ] The Underground Facility under the ridge (the lift at Vent 1, Levels B and C) and
+      the inside of Blackwood Research.
+- [ ] Chapter 4: the ECHO archive, Hayes on the PA, Arthur's name on the design documents.
 - [ ] Server position correction once there is playtest data (BUGS B-002, B-004).
 - [ ] B-013: add players to a running party conversation when their personal one ends.
+
+## Then: Phase 9c (Chapters 5 and 6, endings)
+
+- [ ] Betrayal, the truth, the final vote and the four endings (STORY_BIBLE.md).
 
 ## Later
 

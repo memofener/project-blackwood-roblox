@@ -113,6 +113,11 @@ Constants.Attributes = {
 	KeyItem = "KeyItem", -- item id that opens a locked door (e.g. "crowbar")
 	DropExpiresAt = "DropExpiresAt", -- server time a dropped item disappears
 	PropId = "PropId", -- StoryProp tag
+	-- StoryTrigger interactables (Phase 9a): the prompt shows only while TriggerActive is
+	-- true; using it starts the party conversation DialogueId, or else reports the quest
+	-- event "Story" with TriggerId
+	TriggerId = "TriggerId",
+	TriggerActive = "TriggerActive",
 
 	-- NPCs
 	NPCId = "NPCId",

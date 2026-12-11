@@ -84,6 +84,24 @@ drop or use them up, so nobody can "steal" progress from the others.
   can never get stuck.
 - Every player sees texts in their own language.
 
+**Chapters 2 and 3 (Phase 9a)** follow the same rules:
+
+- **Every conversation is a party conversation** (Arthur, Dana, Cole, Laura, Dawes), and
+  so is the vote to go to sleep on the couch. Only one party conversation runs at a time:
+  while the party talks to Dana, nobody can start one with Cole (B-051).
+- **Documents** Arthur or Dana hand over, and Dawes' notebook, go into every player's
+  journal at once (`ShareDocument`). Readable documents in the world count for the party
+  when any player reads them.
+- **Scene changes during cutscenes** (moving the party home, to the logging road, setting
+  the clock) run on the server at their time in the cutscene, or right after it when the
+  party skips it, so every player ends up in the same place either way.
+- **NPC scenes** (Dawes stepping out, the man in pyjamas walking to the lift) start when
+  the first player comes close and are seen by everyone in the game. A player who joins
+  during such a scene sees the NPC where it is at that moment.
+- **Checkpoints** inside the chapters: Friday morning, the town investigation, the start
+  and the end of Chapter 3. Continuing from the start of Chapter 3 moves the party to the
+  logging road once their characters are there.
+
 ## Combat in co-op (Phase 5)
 
 - **Downed instead of dead.** A lethal hit downs a player while at least one other
@@ -189,12 +207,13 @@ the server decides whether the player has the item and may use it now.
 - **Pedestrians** are server-owned humanoids (like the NPCs). Talking to one is a normal
   interaction: the line appears for everybody nearby, each in their own language.
 
-## Known limitations (Milestone 1, Phases 4 to 8b)
+## Known limitations (Milestone 1, Phases 4 to 9a)
 
-- **Phase 8b untested.** Traffic and pedestrians have not run with several clients. The
-  cars' smoothness depends on the clients' server clock; a client whose clock jumps would
-  see a car jump (B-041). On the server the traffic cars stand at a depot, so physics
-  between a player's car and a traffic car happens only on the driver's client (B-042).
+- **Phase 9a untested.** Chapters 2 and 3 have not run at all, alone or with several
+  clients (B-047).
+- **Phase 8b** was tested by the user ("everything runs smoothly"). On the server the
+  traffic cars stand at a depot, so physics between a player's car and a traffic car
+  happens only on the driver's client (B-042).
 - **Phase 8a untested.** Weather, vehicles (especially ownership hand-over between
   drivers, passengers on other clients, and a driver leaving the game while driving) and
   the security cameras have not run with several clients. A driver with a slow

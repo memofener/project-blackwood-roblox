@@ -7,18 +7,20 @@ town, and to a research programme nobody is supposed to know about.
 
 > **Status: Milestone 1 (Phases 1–3), Phase 4 (Chapter 1), Phase 5 (combat and
 > enemies), Phase 6 (inventory and quests), Phase 7 (save system), Phase 8a (weather,
-> vehicles, industrial district, Blackwood Research) and Phase 8b (school, hospital,
-> Cedar Lake, the abandoned camp, traffic, pedestrians), version 0.7.0.**
+> vehicles, industrial district, Blackwood Research), Phase 8b (school, hospital, Cedar
+> Lake, the abandoned camp, traffic, pedestrians) and Phase 9a (Chapters 2 and 3),
+> version 0.8.0.**
 > The code is complete for these phases and passes the project's static checker. It is
 > written without access to Roblox Studio.
 > - **Tested in Studio (by the user):** the unit tests up to Phase 4 (83 passed),
->   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad;
->   from Phase 6 only that the inventory opens with the gamepad and the journal with J.
-> - **Not tested yet:** phone, **almost all of Phase 6**, **all of Phase 7** (saves,
->   the real DataStore), **all of Phase 8a** (weather, driving, the east of the map,
->   security cameras) and **all of Phase 8b** (the new places, traffic, pedestrians),
->   including their unit tests. The traffic rules were only re-run as a Python copy of
->   the algorithm.
+>   Chapter 1 (steps 1 to 7), Phase 5 combat, multiplayer (Local Server) and gamepad,
+>   and Phase 8b ("everything runs smoothly"); from Phase 6 only that the inventory opens
+>   with the gamepad and the journal with J.
+> - **Not confirmed yet:** whether the Phase 8b report also covered phone, Phase 6,
+>   Phase 7 (saves, the real DataStore) and Phase 8a (weather, driving, the east of the
+>   map, security cameras).
+> - **Not tested at all:** **Phase 9a** (Chapters 2 and 3, Arthur's workshop, the
+>   Gazette, the ridge compound) and its unit tests.
 >
 > Run the test plan in [docs/TESTING.md](docs/TESTING.md) and see
 > [docs/BUGS.md](docs/BUGS.md).
@@ -26,6 +28,22 @@ town, and to a research programme nobody is supposed to know about.
 The game is **German first, English second**; players pick the language in the settings
 (or "Automatic" from their Roblox locale), and players with different languages can play
 together.
+
+## What is in Phase 9a
+
+| Area | Implemented |
+| --- | --- |
+| The night after Chapter 1 | Go home and sleep: the party votes on the couch, and the story moves to Friday morning |
+| Chapter 2 *Der erste Hinweis* [The First Clue] | Bring Ethan's phone to Arthur; a cutscene restores the recording (a tone every 7.3 seconds: built, not natural); ask around town: the Gazette archive (Dana Whitlock), Officer Cole, Ethan's mother Laura at the hospital; report back; Arthur drives the party into the forest at night |
+| Chapter 3 *Der Wald* [The Forest] | Find Ray Dawes in his hidden camp; follow Survey Line 9 to Northfield's vent compound on the ridge; watch a man in pyjamas walk through the gate into the lift; sneak in for the intake log (Ethan is alive, on Level B); meet Arthur at the lookout; free roam until Chapter 4 |
+| New places | Arthur's radio and TV repair shop with workshop and antenna mast (enterable); the Gazette's newsroom and archive (enterable); the vent compound cut into the ridge (fence, gatehouse, lift house with roller door, roof stacks, guards) |
+| Story content | 5 new NPCs (Dana, Cole, Laura, Dawes, the man in pyjamas), 9 party conversations with choices that set flags and Arthur's trust, 6 documents, 4 cutscenes with chapter cards, all in German and English |
+| Saves | 5 new checkpoints; continuing puts the world back (open doors, the restored recording, where the party stands) |
+| Studio testing | `Debug.StartAtCheckpoint` starts at any checkpoint with the flags a party has there; `Debug.SpawnAtRidge` |
+
+Placeholders: the photo in Arthur's frame, the new sounds and the compound's ambience
+(ASSETS.md). The lift goes nowhere yet (Chapter 4). Not tested in Studio (BUGS B-047 to
+B-051).
 
 ## What is in Phase 8b
 
@@ -40,8 +58,8 @@ together.
 | Pedestrians | Townspeople on the sidewalks by day (almost nobody at night): they walk, stop, cross on the crosswalks, and say a line when you talk to them (speech bubble, German or English) |
 
 Placeholders: all new places are blockout geometry, the lake ambience and the car engine
-have no sound, pedestrians are colour-only figures (ASSETS.md). Not tested in Studio
-(BUGS B-001, B-041 to B-046).
+have no sound, pedestrians are colour-only figures (ASSETS.md). Tested in Studio by the
+user (BUGS, "Closed by the user's Phase 8b test").
 
 ## What is in Phase 8a
 
